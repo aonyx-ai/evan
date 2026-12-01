@@ -50,7 +50,7 @@ runs:
         fi
 
     - name: Install the tools
-      uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       # When the binary of mise on the runner is not the version below, the
       # action runs `mise self-update`, which asks the API of GitHub for the
       # release. Without a token, that call can run into the rate limit of
