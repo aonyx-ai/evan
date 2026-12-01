@@ -1,0 +1,47 @@
+---
+name: Rakko
+
+# An update of Rakko can change the tools that the mounted actions declare.
+# Rakko then stops every command except the help and `doctor` until
+# `doctor --fix` writes the tool pins again. In a pull request of Renovate,
+# the action runs that update and commits the new tool pins to its branch.
+# It pushes with a token of the GitHub App rakko-update, so the push starts
+# the checks of the pull request without an approval.
+
+"on":
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: rakko-update-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  update:
+    name: Update the tool pins
+    runs-on: [self-hosted, linux, ARM64]
+
+    # The action changes only the pull request of a bot in this repository.
+    # Skip the job for every other pull request, so that the token of the app
+    # is created only where the action can use it. A fork gets no secrets.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(fromJSON('["renovate[bot]", "dependabot[bot]"]'), github.event.pull_request.user.login)
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Create the token of the app
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.RAKKO_UPDATE_APP_ID }}
+          private-key: ${{ secrets.RAKKO_UPDATE_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Update the tool pins
+        uses: aonyx-ai/rakko-update@ba2f6b6e50272b73906dce79303c50cc815a95b9 # v0.1.0
+        with:
+          token: ${{ steps.app-token.outputs.token }}
