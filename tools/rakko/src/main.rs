@@ -39,11 +39,12 @@ use rakko::Bundle;
 ///
 /// The exit code of the process is the exit code of the command that ran.
 ///
-/// The only Rust in the template is this harness, which is a binary, so it
-/// mounts the binary bundle beside the baseline. A project that grows out of
-/// the template and publishes a library swaps it for the library bundle,
-/// which contains everything that the binary bundle carries. A harness stops
-/// when two bundles give it two actions of one name, so it never mounts both.
+/// The only Rust in this repository is this harness, which is a binary, so it
+/// mounts the binary bundle beside the baseline. When the repository adds the
+/// crate of Evan, which is a library, the harness swaps the binary bundle for
+/// the library bundle, which contains everything that the binary bundle
+/// carries. A harness stops when two bundles give it two actions of one name,
+/// so it never mounts both.
 fn main() -> ExitCode {
     let pre_commit = PreCommit::new(actions_that_guard_a_commit());
 
