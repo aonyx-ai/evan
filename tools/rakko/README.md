@@ -35,11 +35,11 @@ The harness mounts two bundles:
   the linters for the files that any repository holds, whatever language it is
   written in.
 - [`aonyx-rakko-rust-binary`][aonyx-rakko-rust-binary] carries everything that
-  a Rust project runs. The harness is the only Rust in the template, so the
-  bundle formats, lints, and tests the harness itself.
+  a Rust project runs. The harness is the only Rust in this repository, so
+  the bundle formats, lints, and tests the harness itself.
 
-A project that grows out of this template and publishes a library mounts
-[`aonyx-rakko-rust-library`][aonyx-rakko-rust-library] instead of
+When the repository adds the crate of Evan, which is a library, the harness
+mounts [`aonyx-rakko-rust-library`][aonyx-rakko-rust-library] instead of
 `aonyx-rakko-rust-binary`. The library bundle contains everything that the
 binary bundle carries, and a harness stops when two bundles give it two
 actions of one name.

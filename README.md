@@ -1,46 +1,24 @@
-# Template Repository
+# Event Sourcing for Rust
 
-This repository is a template for creating new repositories. It comes
-preconfigured with a default developer experience, including pre-commit hooks
-and GitHub Actions.
+Evan is an embeddable event log for Rust applications, backed by PostgreSQL.
+It records events and returns them in order without depending on
+application-specific types.
 
-## Usage
+## License
 
-When creating a new repository in [otterbuild/den], set `from_template` to
-`true` to create the repository from this template.
+Copyright (c) 2026 Aonyx B.V.
 
-```terraform
-from_template = true
-```
+Licensed under either of
 
-## Development
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE)
+  or <http://www.apache.org/licenses/LICENSE-2.0>)
+- MIT license ([LICENSE-MIT](LICENSE-MIT)
+  or <http://opensource.org/licenses/MIT>)
 
-[Mise] provisions every tool that this repository needs, at the versions that
-`mise.toml` pins:
+at your option.
 
-```console
-mise install
-```
+## Contribution
 
-Activate mise in your shell, as the [mise documentation][mise-activate]
-describes. Activation puts the pinned tools on your `PATH`, and with them the
-`bin` directory of the repository, which holds a stub for every mise task.
-
-[Rakko] provides the maintenance tasks. The package in `tools/rakko` is the
-harness: it mounts the actions that maintain this repository, and it turns
-each of them into a command. A run without a command lists them:
-
-```console
-mise run rakko
-```
-
-Where mise supplies its environment, `rakko` is the same command from every
-directory of the repository.
-
-`pre-commit install` installs the Git hook, which runs
-`rakko pre-commit --fix` before every commit.
-
-[mise]: https://mise.jdx.dev
-[mise-activate]: https://mise.jdx.dev/getting-started.html#activate-mise
-[otterbuild/den]: https://github.com/otterbuild/den
-[rakko]: https://github.com/aonyx-ai/rakko
+Unless you explicitly state otherwise, any contribution intentionally submitted
+for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
+dual licensed as above, without any additional terms or conditions.

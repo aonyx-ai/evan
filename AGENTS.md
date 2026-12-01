@@ -1,9 +1,8 @@
-# Template Repository
+# Evan
 
-This repository is the template that new repositories of Aonyx start from. It
-holds no product code. It carries the configuration, the tooling, and the
-conventions that every repository shares. A repository that grows out of the
-template replaces this section with a description of its own project.
+Evan is an embeddable event log for Rust applications, backed by PostgreSQL.
+It records events and returns them in order without depending on
+application-specific types. The [README][readme] describes the project.
 
 ## Engineering
 
@@ -93,3 +92,4 @@ commands, or `rakko` where mise supplies its environment.
 [git-style-guide]: https://tbaggery.com/2008/04/19/a-note-about-git-commit-messages.html
 [mise]: https://mise.jdx.dev
 [rakko]: https://github.com/aonyx-ai/rakko
+[readme]: README.md
