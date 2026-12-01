@@ -54,7 +54,7 @@ jq = "1.8.2"
 # uv is one of the tools that mise provisions, and for pipx when it is not.
 # Not every machine carries pipx, so without this pin the provisioning can
 # stop at those two.
-uv = "0.13.10"
+uv = "0.13.11"
 
 [settings]
 # The lockfile records the version, the download, and the checksum that each
