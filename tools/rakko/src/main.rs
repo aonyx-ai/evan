@@ -39,18 +39,18 @@ use rakko::Bundle;
 ///
 /// The exit code of the process is the exit code of the command that ran.
 ///
-/// The only Rust in this repository is this harness, which is a binary, so it
-/// mounts the binary bundle beside the baseline. When the repository adds the
-/// crate of Evan, which is a library, the harness swaps the binary bundle for
-/// the library bundle, which contains everything that the binary bundle
-/// carries. A harness stops when two bundles give it two actions of one name,
-/// so it never mounts both.
+/// Evan publishes a library, so the harness mounts the library bundle beside
+/// the baseline. The library bundle contains everything that the binary bundle
+/// carries, and it adds the checks that a published library needs: its lowest
+/// dependency versions, its minimum supported Rust version, and its
+/// documentation tests. A harness stops when two bundles give it two actions of
+/// one name, so it never mounts both.
 fn main() -> ExitCode {
     let pre_commit = PreCommit::new(actions_that_guard_a_commit());
 
     rakko_cli::builder()
         .mount(aonyx_rakko_baseline::bundle())
-        .mount(aonyx_rakko_rust_binary::bundle())
+        .mount(aonyx_rakko_rust_library::bundle())
         .mount(pre_commit)
         .run()
 }

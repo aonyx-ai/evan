@@ -1,0 +1,20 @@
+[package]
+name = "evan"
+description = "An embeddable event log for Rust applications"
+
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+categories = ["database"]
+keywords = ["event-log", "event-sourcing", "events"]
+
+[dependencies]
+bon = { workspace = true }
+getset = { workspace = true }
+typed-fields = { workspace = true }
+
+[lints]
+workspace = true
