@@ -1,8 +1,8 @@
 # Evan
 
 Evan is the start of an embeddable event log for Rust applications. It
-defines the event that the log will record, and it does not depend on the
-types of an application.
+records events, returns them in the order of recording, and does not depend
+on the types of an application.
 
 An `Event` carries a kind and an encoded payload. The application chooses a
 kind that stays stable when it renames its Rust types, and it chooses how to
@@ -10,17 +10,33 @@ encode the payload. Evan keeps both exactly as it receives them, so a reader
 that does not know the types of the application can still carry an event and
 show its kind.
 
+The `memory` module holds a log that keeps its events in the memory of the
+process. The application appends events to a `Log`. A `Subscription` returns
+these events from the beginning of the log, in the order of recording. When a
+subscription has returned all events, `next` returns `None`. If the log records
+more events after that, a later call to `next` returns them. The functions are
+asynchronous, so they work with any executor of futures.
+
 ## Usage
 
 ```rust
 use evan::Event;
+use evan::memory::Log;
 
-let event = Event::builder()
-    .kind("account.opened")
-    .payload(br#"{"owner":"Ada"}"#)
-    .build();
+async fn record_and_read() {
+    let log = Log::new();
 
-assert_eq!(event.kind().get(), "account.opened");
+    let event = Event::builder()
+        .kind("account.opened")
+        .payload(br#"{"owner":"Ada"}"#)
+        .build();
+    log.append(event).await;
+
+    let mut subscription = log.subscribe();
+    while let Some(event) = subscription.next().await {
+        assert_eq!(event.kind().get(), "account.opened");
+    }
+}
 ```
 
 ## License
