@@ -34,15 +34,14 @@ The harness mounts two bundles:
 - [`aonyx-rakko-baseline`][aonyx-rakko-baseline] carries the formatters and
   the linters for the files that any repository holds, whatever language it is
   written in.
-- [`aonyx-rakko-rust-binary`][aonyx-rakko-rust-binary] carries everything that
-  a Rust project runs. The harness is the only Rust in this repository, so
-  the bundle formats, lints, and tests the harness itself.
+- [`aonyx-rakko-rust-library`][aonyx-rakko-rust-library] carries everything
+  that a Rust project runs, and the checks that a published library needs:
+  its lowest dependency versions, its minimum supported Rust version, and its
+  documentation tests.
 
-When the repository adds the crate of Evan, which is a library, the harness
-mounts [`aonyx-rakko-rust-library`][aonyx-rakko-rust-library] instead of
-`aonyx-rakko-rust-binary`. The library bundle contains everything that the
-binary bundle carries, and a harness stops when two bundles give it two
-actions of one name.
+The library bundle contains everything that
+[`aonyx-rakko-rust-binary`][aonyx-rakko-rust-binary] carries. A harness stops
+when two bundles give it two actions of one name, so it never mounts both.
 
 ## Commands
 
@@ -69,10 +68,13 @@ contributor runs them by name, and CI runs them on every pull request.
 
 ## Layout
 
-The crate is a member of the Cargo workspace at the root of the repository,
-so the Rust actions that the harness mounts check it like any other crate. The
-binary is named `rakko`, and the package is named `harness`, because a package
-that depends on the `rakko` crates cannot carry that name as well.
+The package is a workspace of its own, outside the workspace at the root of
+the repository, and it carries its own `Cargo.lock`. So a build or a test of
+the crates of Evan does not compile the harness and its dependencies. The
+Rust actions that the harness mounts find both workspaces, and they check the
+harness like any other crate. The binary is named `rakko`, and the package is
+named `harness`, because a package that depends on the `rakko` crates cannot
+carry that name as well.
 
 The crates of Rakko come from crates.io, and each dependency requires a
 release. Renovate moves the requirements, and in its pull request the

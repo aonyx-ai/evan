@@ -30,7 +30,9 @@ node = "26.14.0"
 # `--locked` refuses a pin that the lockfile does not hold. Mise installs both
 # through rustup, so an action that names a toolchain reaches it through the
 # proxy of rustup. The `rust-src` component carries the source of the standard
-# library, which rust-analyzer reads.
+# library, which rust-analyzer reads. The third toolchain is the oldest that
+# the crates promise to support, the `rust-version` of the root `Cargo.toml`,
+# on which `check-msrv` compiles them. It changes together with that field.
 rust = [
   { version = "1.100.1", components = [
     "clippy",
@@ -40,6 +42,7 @@ rust = [
   { version = "nightly-2026-11-30", components = [
     "rustfmt",
   ] },
+  { version = "1.88.0" },
 ]
 
 jq = "1.8.2"

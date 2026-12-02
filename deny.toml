@@ -1,12 +1,9 @@
 [licenses]
-# Add a license here when a dependency needs it, and only when it is OSI- or
+# The harness in `tools/rakko` is a workspace of its own with its own deny.toml,
+# so this file answers only for the crates of the repository. Add a license
+# here when a dependency of a crate needs it, and only when it is OSI- or
 # FSF-approved.
-allow = ["Apache-2.0", "BSD-3-Clause", "ISC", "MIT", "MPL-2.0", "Unicode-3.0"]
-exceptions = [{ crate = "webpki-root-certs", allow = ["CDLA-Permissive-2.0"] }]
-
-[licenses.private]
-# The harness is never published and carries no license expression of its own.
-ignore = true
+allow = ["Apache-2.0", "MIT", "Unicode-3.0"]
 
 [bans]
 # Two versions of one crate build and link both, which grows the binary and

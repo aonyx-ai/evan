@@ -1,12 +1,24 @@
 [workspace]
-members = ["tools/rakko"]
+members = ["crates/*"]
 
 # Opt-in to the new feature resolver introduced in Rust 1.85 and Edition 2024.
 # https://doc.rust-lang.org/cargo/reference/resolver.html#resolver-versions
 resolver = "3"
 
 [workspace.package]
+version = "0.1.0"
 edition = "2024"
+
+license = "Apache-2.0 OR MIT"
+repository = "https://github.com/aonyx-ai/evan.git"
+
+# bon 3.10 requires Rust 1.88 or higher
+rust-version = "1.88.0"
+
+[workspace.dependencies]
+bon = "3.0.0"
+getset = "0.1.0"
+typed-fields = "0.7.0"
 
 [workspace.lints.clippy]
 # Require documentation on private items as well, since that helps with long-term maintainability.
