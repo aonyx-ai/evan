@@ -214,7 +214,13 @@ commands, or `rakko` where mise supplies its environment.
   whose name starts with `build-`, `check-`, `format-`, `lint-`, or `test-`,
   so a mounted action with one of these prefixes becomes a required check.
 - `mise run rakko -- pre-commit` runs the actions that guard a commit, and
-  `--fix` lets the formatters repair what they find. The Git hook runs it.
+  `--fix` lets the formatters repair what they find. The Git hook runs it. It
+  does not run the tests, so run `mise run rakko -- test-rust` before you open
+  a pull request.
+- The tests of `evan-postgres` need a running PostgreSQL server. Set
+  `DATABASE_URL` to a user that can create databases, such as
+  `postgres://postgres@localhost/postgres`. Each test creates a database of
+  its own. `check-latest-deps` and `check-minimal-deps` run the tests as well.
 
 ## Version Control
 

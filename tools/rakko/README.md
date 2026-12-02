@@ -66,6 +66,10 @@ again, such as `check-latest-deps`. Each of them reaches the network and takes
 minutes, which belongs in a job and not in front of every commit. A
 contributor runs them by name, and CI runs them on every pull request.
 
+The list also leaves out the tests. The tests of the PostgreSQL log need a
+running database, and they take more time as they grow. A contributor runs
+them with `test-rust`, and CI runs them on every pull request.
+
 ## Layout
 
 The package is a workspace of its own, outside the workspace at the root of

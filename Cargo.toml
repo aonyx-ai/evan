@@ -12,12 +12,21 @@ edition = "2024"
 license = "Apache-2.0 OR MIT"
 repository = "https://github.com/aonyx-ai/evan.git"
 
-# bon 3.10 requires Rust 1.88 or higher
-rust-version = "1.88.0"
+# sqlx 0.9 requires Rust 1.94 or higher
+rust-version = "1.94.0"
 
 [workspace.dependencies]
 bon = "3.0.0"
+evan = { path = "crates/evan", version = "0.1.0" }
 getset = "0.1.0"
+# The library embeds its migrations, which needs `macros` and `migrate`. It
+# enables no runtime and no TLS, because the application chooses both.
+sqlx = { version = "0.9.0", default-features = false, features = [
+  "macros",
+  "migrate",
+  "postgres",
+] }
+thiserror = "2.0.18"
 typed-fields = "0.7.0"
 
 [workspace.lints.clippy]

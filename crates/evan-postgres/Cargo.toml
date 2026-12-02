@@ -1,0 +1,24 @@
+[package]
+name = "evan-postgres"
+description = "A PostgreSQL event log for Evan"
+
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+categories = ["database"]
+keywords = ["event-log", "event-sourcing", "events", "postgres"]
+
+[dependencies]
+evan = { workspace = true }
+sqlx = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+# The tests need a runtime, and the library enables none.
+sqlx = { workspace = true, features = ["runtime-tokio"] }
+
+[lints]
+workspace = true

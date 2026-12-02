@@ -32,7 +32,6 @@ use aonyx_rakko_lint_rust::LintRust;
 use aonyx_rakko_lint_toml::LintToml;
 use aonyx_rakko_lint_yaml::LintYaml;
 use aonyx_rakko_pre_commit::PreCommit;
-use aonyx_rakko_test_rust::TestRust;
 use rakko::Bundle;
 
 /// Builds the command line of this repository and runs it
@@ -61,6 +60,10 @@ fn main() -> ExitCode {
 /// as `check-latest-deps`, which resolves the dependencies of the project
 /// again, belongs in CI and not in front of every commit.
 ///
+/// The list also leaves out the tests. The tests of the PostgreSQL log need a
+/// running database, and they take more time as they grow. A contributor runs
+/// them with `test-rust`, and CI runs them on every pull request.
+///
 /// The pre-commit command runs the actions that write before the actions that
 /// read, so the list needs no order between the two. A formatter that a
 /// project adds can overlap with these in the files that it writes, and then
@@ -77,5 +80,4 @@ fn actions_that_guard_a_commit() -> Bundle {
         .with(LintRust)
         .with(LintToml)
         .with(LintYaml)
-        .with(TestRust)
 }

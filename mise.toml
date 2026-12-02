@@ -42,7 +42,7 @@ rust = [
   { version = "nightly-2026-11-30", components = [
     "rustfmt",
   ] },
-  { version = "1.88.0" },
+  { version = "1.94.0" },
 ]
 
 jq = "1.8.2"

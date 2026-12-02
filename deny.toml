@@ -3,7 +3,7 @@
 # so this file answers only for the crates of the repository. Add a license
 # here when a dependency of a crate needs it, and only when it is OSI- or
 # FSF-approved.
-allow = ["Apache-2.0", "MIT", "Unicode-3.0"]
+allow = ["Apache-2.0", "MIT", "Unicode-3.0", "Zlib"]
 
 [bans]
 # Two versions of one crate build and link both, which grows the binary and
