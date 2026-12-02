@@ -29,7 +29,7 @@ pub use self::payload::Payload;
 ///
 /// assert_eq!(event.kind().get(), "account.opened");
 /// ```
-#[derive(Debug, Builder, Getters)]
+#[derive(Clone, Eq, PartialEq, Debug, Builder, Getters)]
 #[builder(derive(Debug))]
 pub struct Event {
     /// The kind of the event, which tells a reader how to decode the payload
