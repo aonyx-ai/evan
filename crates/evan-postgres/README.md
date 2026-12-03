@@ -103,19 +103,86 @@ handled before.
 
 Use each name in only one process at a time. Two subscriptions with the same
 name each save their own place, so the last acknowledgment replaces the
-other.
+other. If several processes read with the same name, use a
+`TransactionalSubscription`.
+
+## Reading Events in a Transaction
+
+A `TransactionalSubscription` is a name and a list of kinds. Its function
+`advance` runs in a transaction of the application. It locks the place of
+the name, returns the next event whose kind is in the list, and moves the
+place. Several processes can advance the same name.
+
+```rust
+use evan::Kind;
+use evan_postgres::TransactionalSubscription;
+use sqlx::PgPool;
+
+async fn count_open_accounts(pool: &PgPool) -> Result<(), Box<dyn std::error::Error>> {
+    let subscription = TransactionalSubscription::builder()
+        .name("open-accounts")
+        .kinds([Kind::new("account.opened"), Kind::new("account.closed")])
+        .build();
+
+    loop {
+        let mut transaction = pool.begin().await?;
+        let Some(event) = subscription.advance(&mut transaction).await? else {
+            return Ok(());
+        };
+
+        let change = if event.kind().get() == "account.opened" { 1 } else { -1 };
+        sqlx::query("UPDATE statistics SET open_accounts = open_accounts + $1")
+            .bind(change)
+            .execute(&mut *transaction)
+            .await?;
+        transaction.commit().await?;
+    }
+}
+```
+
+The commit saves the new place together with the changes that the application
+made for the event. Thus the committed data contains the changes of each
+event one time.
+
+A rollback returns the place to its value before the transaction, so a later
+call returns the same events again. Thus the code that handles an event can
+run more than one time. A rollback does not undo an effect outside the
+database, such as a request to a different service.
+
+The lock stays until the transaction ends. A second transaction that advances
+the same name waits for the first one. Then it continues after the events
+that the first one committed. Commit after one event or after a small number
+of events, so that the lock and the connection are free again quickly.
+Advance only one name in a transaction, so that two transactions cannot wait
+for each other.
+
+`advance` needs an open transaction on the connection. Without one,
+PostgreSQL rejects the first statement of `advance`. Then `advance` returns
+an error and changes nothing in the database.
+
+The database keeps one place for a name, not one place for each kind. Thus
+give the full list of kinds that the reader handles, and use the same list
+for a name in each process. If a kind is added to the list later, the
+subscription does not return the events of that kind that are before its
+place. To read these events, use a new name.
+
+Do not use a name with a `TransactionalSubscription` and with a subscription
+of a log at the same time.
 
 ## Errors
 
-`append`, `next`, and `acknowledge` return the errors of the `evan` crate. The variant
-`StoreUnavailable` means that the database cannot be reached, or that the
-pool has no open connection. A later call can succeed. The variant
+`append`, `next`, and `acknowledge` return the errors of the `evan` crate.
+The variant `StoreUnavailable` means that the database cannot be reached, or
+that the pool has no open connection. A later call can succeed. The variant
 `StoreFailed` is each other fault.
+
+`advance` returns an `AdvanceSubscriptionError`, which has the same two
+variants.
 
 The source of an error is the error of `sqlx`. If PostgreSQL rejected a
 statement, this error contains the diagnostic of the server, with its
-SQLSTATE code. For example, the code `42P01` tells that the table of events
-does not exist, because the application did not call `migrate`.
+SQLSTATE code. For example, the code `42P01` tells that a table does not
+exist. Usually, the application did not call `migrate`.
 
 PostgreSQL does not accept the NUL character in text. Thus `append` fails
 for an event whose kind contains this character.
