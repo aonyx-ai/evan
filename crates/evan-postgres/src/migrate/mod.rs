@@ -86,6 +86,7 @@ mod tests {
     use std::borrow::Cow;
 
     use evan::{Event, Log};
+    use indoc::indoc;
     use sqlx::migrate::{Migration, MigrationType, Migrator};
     use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
     use sqlx::{PgPool, SqlStr};
@@ -111,16 +112,20 @@ mod tests {
             1,
             Cow::Borrowed("create accounts"),
             MigrationType::Simple,
-            SqlStr::from_static("CREATE TABLE accounts (id BIGINT PRIMARY KEY)"),
+            SqlStr::from_static(indoc! {"
+                CREATE TABLE accounts (
+                    id BIGINT PRIMARY KEY
+                )
+            "}),
             false,
         )])
     }
 
     async fn record_unknown_migration(pool: &PgPool) {
-        sqlx::query(
-            "INSERT INTO evan_migrations (version, description, success, checksum, \
-             execution_time) VALUES (9999, 'unknown', TRUE, ''::bytea, 0)",
-        )
+        sqlx::query(indoc! {"
+            INSERT INTO evan_migrations (version, description, success, checksum, execution_time)
+            VALUES (9999, 'unknown', TRUE, ''::BYTEA, 0)
+        "})
         .execute(pool)
         .await
         .expect("the insert should succeed");

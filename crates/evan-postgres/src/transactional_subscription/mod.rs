@@ -17,6 +17,7 @@ mod advance_subscription_error;
 
 use bon::Builder;
 use evan::{Event, EventId, Kind, SubscriptionName};
+use indoc::indoc;
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
 
@@ -37,22 +38,39 @@ const REQUIRE_TRANSACTION: &str = "LOCK TABLE evan_subscriptions IN ACCESS SHARE
 /// creates one before the first event. If another transaction creates the
 /// same place at the same time, the statement waits until that transaction
 /// ends.
-const CREATE_PLACE: &str = "INSERT INTO evan_subscriptions (name, position) VALUES ($1, 0) ON \
-                            CONFLICT (name) DO NOTHING";
+const CREATE_PLACE: &str = indoc! {"
+    INSERT INTO evan_subscriptions (name, position)
+    VALUES ($1, 0)
+    ON CONFLICT (name) DO NOTHING
+"};
 
 /// The statement that locks the place of a name and reads its position
 ///
 /// The statement waits while another transaction holds the lock. PostgreSQL
 /// holds the lock until the transaction of the caller ends.
-const LOCK_PLACE: &str = "SELECT position FROM evan_subscriptions WHERE name = $1 FOR UPDATE";
+const LOCK_PLACE: &str = indoc! {"
+    SELECT position
+    FROM evan_subscriptions
+    WHERE name = $1
+    FOR UPDATE
+"};
 
 /// The statement that reads the first event of the given kinds after a
 /// position
-const SELECT_NEXT_EVENT: &str = "SELECT position, id, kind, payload FROM evan_events WHERE \
-                                 position > $1 AND kind = ANY($2) ORDER BY position LIMIT 1";
+const SELECT_NEXT_EVENT: &str = indoc! {"
+    SELECT position, id, kind, payload
+    FROM evan_events
+    WHERE position > $1 AND kind = ANY($2)
+    ORDER BY position
+    LIMIT 1
+"};
 
 /// The statement that moves the place of a name to a position
-const MOVE_PLACE: &str = "UPDATE evan_subscriptions SET position = $2 WHERE name = $1";
+const MOVE_PLACE: &str = indoc! {"
+    UPDATE evan_subscriptions
+    SET position = $2
+    WHERE name = $1
+"};
 
 /// A subscription that advances in a transaction of the application
 ///
@@ -321,6 +339,7 @@ mod tests {
     #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
 
     use evan::{Event, Kind, Log, SubscriptionName};
+    use indoc::indoc;
     use sqlx::postgres::PgConnection;
     use sqlx::{PgPool, Postgres, Transaction};
 
@@ -417,10 +436,13 @@ mod tests {
     }
 
     async fn saved_places(pool: &PgPool) -> i64 {
-        sqlx::query_scalar::<_, i64>("SELECT count(*) FROM evan_subscriptions")
-            .fetch_one(pool)
-            .await
-            .expect("the count should succeed")
+        sqlx::query_scalar::<_, i64>(indoc! {"
+            SELECT count(*)
+            FROM evan_subscriptions
+        "})
+        .fetch_one(pool)
+        .await
+        .expect("the count should succeed")
     }
 
     /// Makes a wait for a lock fail in the transaction of a connection
@@ -435,9 +457,13 @@ mod tests {
     }
 
     async fn move_to_second_event(connection: &mut PgConnection) {
-        let position = sqlx::query_scalar::<_, i64>(
-            "SELECT position FROM evan_events ORDER BY position OFFSET 1 LIMIT 1",
-        )
+        let position = sqlx::query_scalar::<_, i64>(indoc! {"
+            SELECT position
+            FROM evan_events
+            ORDER BY position
+            OFFSET 1
+            LIMIT 1
+        "})
         .fetch_one(&mut *connection)
         .await
         .expect("the log should hold a second event");
