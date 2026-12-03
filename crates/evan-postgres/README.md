@@ -68,9 +68,13 @@ compiles, so the application needs no file at run time.
 
 `migrate` applies the migrations that the database does not have yet, with
 the migrations of `sqlx`. The first call creates the tables `evan_events` and
-`evan_subscriptions`.
-After an update of the crate, the next call applies the new migrations. Thus
-the application can call `migrate` at each start.
+`evan_subscriptions`. After an update of the crate, the next call applies the
+migrations that the update added. Thus the application can call `migrate` at
+each start.
+
+Before the first release, the schema can change without a migration from the
+earlier version. Then `migrate` returns the error `SchemaMismatched` for a
+database that an earlier version created. Create this database again.
 
 `migrate` records each applied migration in the table `evan_migrations`. It
 does not use `_sqlx_migrations`, the table that `sqlx` uses by default. Thus
