@@ -1,0 +1,236 @@
+//! The error of a migration of the schema
+
+use std::error::Error;
+
+use sqlx::migrate::MigrateError;
+
+use crate::store_fault::StoreFault;
+
+/// An error that [`migrate`] returns when it cannot migrate the schema of the
+/// log
+///
+/// Each variant keeps the error of the database driver as its `source`. Thus
+/// a reporter that shows the chain of sources shows the details of the
+/// database.
+///
+/// Each migration runs in a transaction of its own. Thus after an error, the
+/// database contains each migration either fully or not at all. A later call
+/// to [`migrate`] continues with the first migration that is not applied.
+///
+/// [`migrate`]: crate::migrate()
+///
+/// # Examples
+///
+/// ```
+/// use evan_postgres::{MigrateSchemaError, migrate};
+///
+/// # async fn example(pool: sqlx::PgPool) -> Result<(), MigrateSchemaError> {
+/// let mut result = migrate(&pool).await;
+/// if let Err(MigrateSchemaError::StoreUnavailable { .. }) = result {
+///     result = migrate(&pool).await;
+/// }
+///
+/// result?;
+/// # Ok(())
+/// # }
+/// ```
+#[derive(Debug, thiserror::Error)]
+pub enum MigrateSchemaError {
+    /// The database cannot be reached, or the pool has no open connection
+    #[error("failed to reach the database")]
+    StoreUnavailable {
+        /// The error of the database driver
+        source: Box<dyn Error + Send + Sync>,
+    },
+
+    /// The record of applied migrations does not agree with this version of
+    /// the crate
+    ///
+    /// For example, a newer version of the crate applied a migration that
+    /// this version does not contain.
+    #[error("failed to migrate the schema, because its record does not agree with the crate")]
+    SchemaMismatched {
+        /// The error of the migrations of the database driver
+        source: Box<dyn Error + Send + Sync>,
+    },
+
+    /// The database refused a statement of the migration and returned an
+    /// error
+    ///
+    /// For example, the user of the connection has no permission to create a
+    /// table.
+    #[error("failed to migrate the schema, because the database rejected a statement")]
+    StatementRejected {
+        /// The error of the database driver
+        source: Box<dyn Error + Send + Sync>,
+    },
+
+    /// The database driver reported a different fault
+    #[error("failed to migrate the schema")]
+    StoreFailed {
+        /// The error of the database driver
+        source: Box<dyn Error + Send + Sync>,
+    },
+}
+
+impl MigrateSchemaError {
+    /// Returns the variant that agrees with an error of the migrations
+    ///
+    /// A statement that failed goes to the variant of its fault. A record
+    /// that does not agree with the embedded migrations becomes
+    /// [`MigrateSchemaError::SchemaMismatched`].
+    pub(super) fn from_migrate_error(error: MigrateError) -> Self {
+        match error {
+            MigrateError::Execute(error) | MigrateError::ExecuteMigration(error, _) => {
+                Self::from_fault(StoreFault::classify(error))
+            }
+            MigrateError::VersionMissing(_)
+            | MigrateError::VersionMismatch(_)
+            | MigrateError::VersionNotPresent(_)
+            | MigrateError::VersionTooOld(..)
+            | MigrateError::VersionTooNew(..)
+            | MigrateError::Dirty(_) => Self::SchemaMismatched {
+                source: Box::new(error),
+            },
+            MigrateError::Source(_)
+            | MigrateError::ForceNotSupported
+            | MigrateError::CreateSchemasNotSupported(_)
+            | MigrateError::SkipNotSupported() => Self::StoreFailed {
+                source: Box::new(error),
+            },
+            _ => Self::StoreFailed {
+                source: Box::new(error),
+            },
+        }
+    }
+
+    /// Returns the variant that agrees with the class of a fault
+    ///
+    /// A migration creates the tables that it needs, so a missing table is
+    /// not a missing schema here. The function treats it as a rejected
+    /// statement.
+    fn from_fault(fault: StoreFault) -> Self {
+        match fault {
+            StoreFault::Unavailable { source } => Self::StoreUnavailable { source },
+            StoreFault::SchemaMissing { source } | StoreFault::Rejected { source } => {
+                Self::StatementRejected { source }
+            }
+            StoreFault::DriverFailed { source } => Self::StoreFailed { source },
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
+
+    use std::error::Error;
+    use std::io;
+
+    use sqlx::migrate::MigrateError;
+
+    use super::MigrateSchemaError;
+
+    fn cause() -> Box<dyn Error + Send + Sync> {
+        Box::new(io::Error::other("connection refused"))
+    }
+
+    fn variant(error: &MigrateSchemaError) -> &'static str {
+        match error {
+            MigrateSchemaError::StoreUnavailable { .. } => "store unavailable",
+            MigrateSchemaError::SchemaMismatched { .. } => "schema mismatched",
+            MigrateSchemaError::StatementRejected { .. } => "statement rejected",
+            MigrateSchemaError::StoreFailed { .. } => "store failed",
+        }
+    }
+
+    #[test]
+    fn from_migrate_error_with_failed_statement_returns_the_variant_of_its_fault() {
+        let error = MigrateError::ExecuteMigration(sqlx::Error::PoolClosed, 1);
+
+        let error = MigrateSchemaError::from_migrate_error(error);
+
+        assert_eq!(variant(&error), "store unavailable");
+    }
+
+    #[test]
+    fn from_migrate_error_with_modified_migration_returns_schema_mismatched() {
+        let error = MigrateError::VersionMismatch(1);
+
+        let error = MigrateSchemaError::from_migrate_error(error);
+
+        assert_eq!(variant(&error), "schema mismatched");
+    }
+
+    #[test]
+    fn implements_send() {
+        fn assert_send<T: Send>() {}
+
+        assert_send::<MigrateSchemaError>();
+    }
+
+    #[test]
+    fn implements_sync() {
+        fn assert_sync<T: Sync>() {}
+
+        assert_sync::<MigrateSchemaError>();
+    }
+
+    #[test]
+    fn implements_unpin() {
+        fn assert_unpin<T: Unpin>() {}
+
+        assert_unpin::<MigrateSchemaError>();
+    }
+
+    #[test]
+    fn source_returns_the_cause() {
+        let error = MigrateSchemaError::StoreUnavailable { source: cause() };
+
+        let source = error.source().map(ToString::to_string);
+
+        assert_eq!(source, Some("connection refused".to_owned()));
+    }
+
+    #[test]
+    fn to_string_with_schema_mismatched_states_the_record() {
+        let error = MigrateSchemaError::SchemaMismatched { source: cause() };
+
+        let message = error.to_string();
+
+        assert_eq!(
+            message,
+            "failed to migrate the schema, because its record does not agree with the crate"
+        );
+    }
+
+    #[test]
+    fn to_string_with_statement_rejected_states_the_rejection() {
+        let error = MigrateSchemaError::StatementRejected { source: cause() };
+
+        let message = error.to_string();
+
+        assert_eq!(
+            message,
+            "failed to migrate the schema, because the database rejected a statement"
+        );
+    }
+
+    #[test]
+    fn to_string_with_store_failed_states_the_failed_migration() {
+        let error = MigrateSchemaError::StoreFailed { source: cause() };
+
+        let message = error.to_string();
+
+        assert_eq!(message, "failed to migrate the schema");
+    }
+
+    #[test]
+    fn to_string_with_store_unavailable_states_the_unreachable_database() {
+        let error = MigrateSchemaError::StoreUnavailable { source: cause() };
+
+        let message = error.to_string();
+
+        assert_eq!(message, "failed to reach the database");
+    }
+}

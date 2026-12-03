@@ -25,7 +25,6 @@ aonyx-rakko-lint-toml = "0.1"
 aonyx-rakko-lint-yaml = "0.1"
 aonyx-rakko-pre-commit = "0.1"
 aonyx-rakko-rust-library = "0.1"
-aonyx-rakko-test-rust = "0.1"
 rakko = "0.1"
 rakko-cli = "0.1"
 

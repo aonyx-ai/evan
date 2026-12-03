@@ -1018,7 +1018,6 @@ dependencies = [
  "aonyx-rakko-lint-yaml",
  "aonyx-rakko-pre-commit",
  "aonyx-rakko-rust-library",
- "aonyx-rakko-test-rust",
  "rakko",
  "rakko-cli",
 ]

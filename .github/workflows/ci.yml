@@ -83,6 +83,29 @@ jobs:
       matrix:
         command: ${{ fromJson(needs.commands.outputs.commands) }}
 
+    # The tests of the PostgreSQL log need a server. Every command gets one,
+    # and not only the commands that run tests today, so that a command which
+    # starts to run tests needs no change to this file. The image is a plain
+    # string, without an expression that starts it for some commands only,
+    # because Renovate updates only an image that it can read.
+    services:
+      postgres:
+        image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+        env:
+          # The server lives for one job and holds only what the tests write,
+          # so the password protects nothing.
+          POSTGRES_PASSWORD: postgres
+        # Docker picks a free port on the runner, because several jobs can
+        # share one machine, and a fixed port would let only one of them start.
+        ports:
+          - 5432
+        # The job waits until the server accepts connections.
+        options: >-
+          --health-cmd "pg_isready --username postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -104,8 +127,12 @@ jobs:
         # would pass while auditing less than it reports. The token is granted
         # to every command rather than to that one alone, so that renaming a
         # command cannot quietly take the audits away again.
+        #
+        # The tests read the address of the PostgreSQL server from
+        # `DATABASE_URL`, and create a database of their own for each test.
         env:
           COMMAND: ${{ matrix.command }}
+          DATABASE_URL: postgres://postgres:postgres@localhost:${{ job.services.postgres.ports['5432'] }}/postgres
           GH_TOKEN: ${{ github.token }}
         run: mise run rakko -- "$COMMAND"
 
