@@ -11,8 +11,8 @@ use std::error::Error;
 ///
 /// An error does not prove that the log did not record the event. For
 /// example, a database can lose its connection after it committed the event.
-/// Then a second append of the event records it two times. A later
-/// subscription shows if the log contains the event.
+/// To make sure that the log contains the event, keep a clone and append it
+/// again. The log records an event with a given id only one time.
 ///
 /// [`Log::append`]: crate::Log::append
 /// [`Store`]: super::Store
@@ -24,7 +24,7 @@ use std::error::Error;
 ///
 /// fn advice(error: &AppendEventError) -> &'static str {
 ///     match error {
-///         AppendEventError::StoreUnavailable { .. } => "read the log before you append again",
+///         AppendEventError::StoreUnavailable { .. } => "append the same event again",
 ///         AppendEventError::StoreFailed { .. } => "read the source of the error",
 ///     }
 /// }

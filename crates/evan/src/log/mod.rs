@@ -76,10 +76,15 @@ impl Log {
     /// return the event. This includes a subscription that existed before the
     /// call.
     ///
+    /// The log records an event with a given id only one time. If the log
+    /// already contains an event with the id of this event, the function
+    /// records nothing and returns `Ok`.
+    ///
     /// # Errors
     ///
     /// Returns an [`AppendEventError`] if the store cannot record the event.
-    /// An error does not prove that the log did not record the event.
+    /// An error does not prove that the log did not record the event. To make
+    /// sure that the log contains the event, append a clone of it again.
     ///
     /// # Examples
     ///
@@ -142,6 +147,10 @@ mod tests {
         Event::builder().kind(kind).payload(Vec::new()).build()
     }
 
+    fn kind(event: Option<&Event>) -> Option<&str> {
+        event.map(|event| event.kind().get())
+    }
+
     fn variant(error: &AppendEventError) -> &'static str {
         match error {
             AppendEventError::StoreUnavailable { .. } => "store unavailable",
@@ -158,7 +167,7 @@ mod tests {
         let next =
             block_on(Log::new(store).subscribe("reader").next()).expect("next should succeed");
 
-        assert_eq!(next, Some(event("account.opened")));
+        assert_eq!(kind(next.as_ref()), Some("account.opened"));
     }
 
     #[test]
@@ -178,7 +187,7 @@ mod tests {
         block_on(clone.append(event("account.opened"))).expect("append should succeed");
         let next = block_on(log.subscribe("reader").next()).expect("next should succeed");
 
-        assert_eq!(next, Some(event("account.opened")));
+        assert_eq!(kind(next.as_ref()), Some("account.opened"));
     }
 
     #[test]

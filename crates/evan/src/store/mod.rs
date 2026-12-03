@@ -52,8 +52,11 @@ use crate::{Event, SubscriptionName};
 /// - Each [`Reader`] of the store returns the events in this one order.
 /// - After `append` returns `Ok`, each reader of the store can return the
 ///   event. This includes a reader that existed before the call.
-/// - A reader returns each event with the kind and the payload that the
-///   store received.
+/// - A reader returns each event with the id, the kind, and the payload that
+///   the store received.
+/// - The store records an event with a given id only one time. If it already
+///   holds an event with the id of a new event, `append` records nothing and
+///   returns `Ok`.
 /// - The store keeps the place that a reader saves under its name for as long
 ///   as it keeps its events. A reader with a name starts at the place that
 ///   the store keeps for this name.

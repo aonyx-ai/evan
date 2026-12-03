@@ -10,6 +10,10 @@ encode the payload. Evan keeps both exactly as it receives them, so a reader
 that does not know the types of the application can still carry an event and
 show its kind.
 
+Each event also has an id, which is a random UUID that the builder creates.
+The id identifies the event in each process, for example in a message of a
+logger. A log records an event with a given id only one time.
+
 The application appends events to a `Log`. A `Subscription` returns these
 events in the order of recording. When a subscription has returned all events,
 `next` returns `None`. If the log records more events after that, a later call
@@ -69,8 +73,8 @@ The source of the error gives the details of the store.
 
 An error of `append` does not prove that the log did not record the event. A
 store can record the event and then lose the connection before it confirms
-the append. Then a second append records the event two times. A later
-subscription shows if the log contains the event.
+the append. To make sure that the log contains the event, keep a clone and
+append it again. The log does not record the same event two times.
 
 ## Stores
 

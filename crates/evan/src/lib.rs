@@ -8,7 +8,7 @@ pub mod memory;
 mod store;
 mod subscription;
 
-pub use self::event::{Event, Kind, Payload};
+pub use self::event::{Event, EventId, Kind, ParseEventIdError, Payload};
 pub use self::log::Log;
 pub use self::store::{AcknowledgeEventsError, AppendEventError, ReadEventError, Reader, Store};
 pub use self::subscription::{Subscription, SubscriptionName};

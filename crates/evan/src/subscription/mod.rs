@@ -186,6 +186,10 @@ mod tests {
         Event::builder().kind(kind).payload(Vec::new()).build()
     }
 
+    fn kind(event: Option<&Event>) -> Option<&str> {
+        event.map(|event| event.kind().get())
+    }
+
     fn acknowledge_variant(error: &AcknowledgeEventsError) -> &'static str {
         match error {
             AcknowledgeEventsError::StoreUnavailable { .. } => "store unavailable",
@@ -211,7 +215,7 @@ mod tests {
         block_on(subscription.acknowledge()).expect("acknowledge should succeed");
         let next = block_on(log.subscribe("reader").next()).expect("next should succeed");
 
-        assert_eq!(next, Some(event("account.closed")));
+        assert_eq!(kind(next.as_ref()), Some("account.closed"));
     }
 
     #[test]
@@ -252,7 +256,7 @@ mod tests {
 
         let next = block_on(subscription.next()).expect("next should succeed");
 
-        assert_eq!(next, Some(event("account.opened")));
+        assert_eq!(kind(next.as_ref()), Some("account.opened"));
     }
 
     #[test]

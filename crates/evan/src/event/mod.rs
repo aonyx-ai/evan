@@ -1,11 +1,13 @@
 //! An event and the parts that it carries
 
+mod event_id;
 mod kind;
 mod payload;
 
 use bon::Builder;
-use getset::Getters;
+use getset::{CopyGetters, Getters};
 
+pub use self::event_id::{EventId, ParseEventIdError};
 pub use self::kind::Kind;
 pub use self::payload::Payload;
 
@@ -16,6 +18,13 @@ pub use self::payload::Payload;
 /// a reader that does not know the types of the application can still carry an
 /// event and show its kind. Evan does not check that the payload agrees with
 /// the kind. The application encodes and decodes both together.
+///
+/// Each event has an id. The builder gives a new event a random id, so two
+/// events that the application builds are different, also with the same kind
+/// and payload. A clone of an event is the same event, with the same id. A
+/// log records an event with a given id only one time. Thus an application
+/// can append the same event again after an error, and the log does not
+/// contain it two times.
 ///
 /// # Examples
 ///
@@ -29,9 +38,17 @@ pub use self::payload::Payload;
 ///
 /// assert_eq!(event.kind().get(), "account.opened");
 /// ```
-#[derive(Clone, Eq, PartialEq, Debug, Builder, Getters)]
+#[derive(Clone, Eq, PartialEq, Debug, Builder, CopyGetters, Getters)]
 #[builder(derive(Debug))]
 pub struct Event {
+    /// The id of the event, which is different for each event
+    ///
+    /// A store sets the id when it reads an event. An application usually
+    /// lets the builder create a random id.
+    #[builder(default = EventId::random())]
+    #[getset(get_copy = "pub")]
+    id: EventId,
+
     /// The kind of the event, which tells a reader how to decode the payload
     #[builder(into)]
     #[getset(get = "pub")]
@@ -47,7 +64,35 @@ pub struct Event {
 mod tests {
     #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
 
-    use super::Event;
+    use super::{Event, EventId};
+
+    #[test]
+    fn build_with_id_keeps_the_id() {
+        let id = EventId::from_bytes([0x67; 16]);
+
+        let event = Event::builder()
+            .id(id)
+            .kind("account.opened")
+            .payload(Vec::new())
+            .build();
+
+        assert_eq!(event.id(), id);
+    }
+
+    #[test]
+    fn build_without_id_gives_each_event_a_different_id() {
+        let first = Event::builder()
+            .kind("account.opened")
+            .payload(Vec::new())
+            .build();
+
+        let second = Event::builder()
+            .kind("account.opened")
+            .payload(Vec::new())
+            .build();
+
+        assert_ne!(first.id(), second.id());
+    }
 
     #[test]
     fn implements_send() {

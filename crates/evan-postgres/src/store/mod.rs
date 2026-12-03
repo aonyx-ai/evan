@@ -3,13 +3,19 @@
 use async_trait::async_trait;
 use evan::{AppendEventError, Event, SubscriptionName};
 use sqlx::PgPool;
+use sqlx::types::Uuid;
 
 use crate::database;
 use crate::lock;
 use crate::reader::Reader;
 
 /// The statement that records an event at the end of the table of events
-const INSERT_EVENT: &str = "INSERT INTO evan_events (kind, payload) VALUES ($1, $2)";
+///
+/// If the table already holds an event with the same id, the statement
+/// records nothing. Such an attempt still takes a position, which stays
+/// unused.
+const INSERT_EVENT: &str = "INSERT INTO evan_events (id, kind, payload) VALUES ($1, $2, $3) ON \
+                            CONFLICT (id) DO NOTHING";
 
 /// A store that keeps the events of a log in a PostgreSQL database
 ///
@@ -35,6 +41,10 @@ const INSERT_EVENT: &str = "INSERT INTO evan_events (kind, payload) VALUES ($1, 
 /// An append opens a transaction and takes an advisory lock of the log. Then
 /// it inserts the event and commits. The lock makes appends wait for each
 /// other, so only one append records an event at a time.
+///
+/// The table has a unique constraint on the id of an event. If the table
+/// already holds an event with the same id, the append records nothing and
+/// returns `Ok`.
 ///
 /// PostgreSQL does not accept the NUL character in text. Thus an append fails
 /// for an event whose kind contains this character.
@@ -108,6 +118,7 @@ impl Store {
 
         lock::acquire(&mut transaction).await?;
         sqlx::query(INSERT_EVENT)
+            .bind(Uuid::from_bytes(event.id().to_bytes()))
             .bind(event.kind().get())
             .bind(event.payload().get())
             .execute(&mut *transaction)
@@ -141,6 +152,7 @@ mod tests {
     use evan::{AppendEventError, Event, Log, Subscription};
     use sqlx::PgPool;
     use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
+    use sqlx::types::Uuid;
 
     use super::{INSERT_EVENT, Store};
     use crate::database;
@@ -155,6 +167,10 @@ mod tests {
 
     fn event(kind: &str) -> Event {
         Event::builder().kind(kind).payload(Vec::new()).build()
+    }
+
+    fn kind(event: Option<&Event>) -> Option<&str> {
+        event.map(|event| event.kind().get())
     }
 
     fn variant(error: &AppendEventError) -> &'static str {
@@ -298,6 +314,35 @@ mod tests {
     }
 
     #[sqlx::test(migrations = false)]
+    async fn append_of_recorded_event_records_nothing(pool: PgPool) {
+        let log = migrated_log(pool).await;
+        let event = event("account.opened");
+        log.append(event.clone())
+            .await
+            .expect("append should succeed");
+
+        log.append(event).await.expect("append should succeed");
+        let kinds = remaining_kinds(&mut log.subscribe("reader")).await;
+
+        assert_eq!(kinds, ["account.opened"]);
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn append_of_second_event_with_equal_kind_and_payload_records_both(pool: PgPool) {
+        let log = migrated_log(pool).await;
+        log.append(event("account.opened"))
+            .await
+            .expect("append should succeed");
+
+        log.append(event("account.opened"))
+            .await
+            .expect("append should succeed");
+        let kinds = remaining_kinds(&mut log.subscribe("reader")).await;
+
+        assert_eq!(kinds, ["account.opened", "account.opened"]);
+    }
+
+    #[sqlx::test(migrations = false)]
     async fn append_records_an_equal_event(pool: PgPool) {
         let log = migrated_log(pool).await;
         let event = Event::builder()
@@ -351,9 +396,11 @@ mod tests {
         lock::acquire(&mut earlier)
             .await
             .expect("the lock should be taken");
+        let opened = event("account.opened");
         sqlx::query(INSERT_EVENT)
-            .bind("account.opened")
-            .bind(Vec::<u8>::new())
+            .bind(Uuid::from_bytes(opened.id().to_bytes()))
+            .bind(opened.kind().get())
+            .bind(opened.payload().get())
             .execute(&mut *earlier)
             .await
             .expect("the insert should succeed");
@@ -424,7 +471,8 @@ mod tests {
     async fn append_with_rejected_insert_returns_the_sqlstate_of_the_rejection(pool: PgPool) {
         sqlx::query(
             "CREATE TABLE evan_events (position BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, \
-             kind TEXT NOT NULL CHECK (kind <> 'account.opened'), payload BYTEA NOT NULL)",
+             id UUID NOT NULL UNIQUE, kind TEXT NOT NULL CHECK (kind <> 'account.opened'), \
+             payload BYTEA NOT NULL)",
         )
         .execute(&pool)
         .await
@@ -468,7 +516,7 @@ mod tests {
             .await
             .expect("next should succeed");
 
-        assert_eq!(next, Some(event("account.opened")));
+        assert_eq!(kind(next.as_ref()), Some("account.opened"));
     }
 
     #[test]
