@@ -3,6 +3,9 @@
 mod event_id;
 mod kind;
 mod payload;
+mod tag;
+
+use std::collections::BTreeSet;
 
 use bon::Builder;
 use getset::{CopyGetters, Getters};
@@ -10,6 +13,7 @@ use getset::{CopyGetters, Getters};
 pub use self::event_id::{EventId, ParseEventIdError};
 pub use self::kind::Kind;
 pub use self::payload::Payload;
+pub use self::tag::Tag;
 
 /// A fact that an application records, as a kind and an encoded payload
 ///
@@ -18,6 +22,10 @@ pub use self::payload::Payload;
 /// a reader that does not know the types of the application can still carry an
 /// event and show its kind. Evan does not check that the payload agrees with
 /// the kind. The application encodes and decodes both together.
+///
+/// An event can have tags. A tag tells what the event is about, such as one
+/// account, in a form that a reader can use without the payload. A reader
+/// can then select the events of one thing. Evan does not interpret a tag.
 ///
 /// Each event has an id. The builder gives a new event a random id, so two
 /// events that the application builds are different, also with the same kind
@@ -38,6 +46,20 @@ pub use self::payload::Payload;
 ///
 /// assert_eq!(event.kind().get(), "account.opened");
 /// ```
+///
+/// An event can have tags, which tell what the event is about:
+///
+/// ```
+/// use evan::{Event, Tag};
+///
+/// let event = Event::builder()
+///     .kind("account.opened")
+///     .tags([Tag::new("account:123"), Tag::new("user:ada")])
+///     .payload(br#"{"owner":"Ada"}"#)
+///     .build();
+///
+/// assert!(event.tags().contains(&Tag::new("account:123")));
+/// ```
 #[derive(Clone, Eq, PartialEq, Debug, Builder, CopyGetters, Getters)]
 #[builder(derive(Debug))]
 pub struct Event {
@@ -54,6 +76,14 @@ pub struct Event {
     #[getset(get = "pub")]
     kind: Kind,
 
+    /// The tags of the event, which tell what the event is about
+    ///
+    /// The tags are a set, so the event keeps each tag one time, and the
+    /// order of the tags has no meaning. An event without tags is valid.
+    #[builder(default, with = FromIterator::from_iter)]
+    #[getset(get = "pub")]
+    tags: BTreeSet<Tag>,
+
     /// The details of the event, in the encoding that the application chose
     #[builder(into)]
     #[getset(get = "pub")]
@@ -64,7 +94,7 @@ pub struct Event {
 mod tests {
     #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
 
-    use super::{Event, EventId};
+    use super::{Event, EventId, Tag};
 
     #[test]
     fn build_with_id_keeps_the_id() {
@@ -80,6 +110,36 @@ mod tests {
     }
 
     #[test]
+    fn build_with_repeated_tag_keeps_the_tag_one_time() {
+        let event = Event::builder()
+            .kind("account.opened")
+            .tags([Tag::new("account:123"), Tag::new("account:123")])
+            .payload(Vec::new())
+            .build();
+
+        let tags = event.tags();
+
+        assert_eq!(tags.len(), 1);
+    }
+
+    #[test]
+    fn build_with_tags_in_a_different_order_gives_equal_tags() {
+        let first = Event::builder()
+            .kind("account.opened")
+            .tags([Tag::new("account:123"), Tag::new("user:ada")])
+            .payload(Vec::new())
+            .build();
+
+        let second = Event::builder()
+            .kind("account.opened")
+            .tags([Tag::new("user:ada"), Tag::new("account:123")])
+            .payload(Vec::new())
+            .build();
+
+        assert_eq!(first.tags(), second.tags());
+    }
+
+    #[test]
     fn build_without_id_gives_each_event_a_different_id() {
         let first = Event::builder()
             .kind("account.opened")
@@ -92,6 +152,18 @@ mod tests {
             .build();
 
         assert_ne!(first.id(), second.id());
+    }
+
+    #[test]
+    fn build_without_tags_gives_an_event_without_tags() {
+        let event = Event::builder()
+            .kind("account.opened")
+            .payload(Vec::new())
+            .build();
+
+        let tags = event.tags();
+
+        assert!(tags.is_empty());
     }
 
     #[test]

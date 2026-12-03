@@ -113,10 +113,19 @@ other. If several processes read with the same name, use a
 
 ## Reading Events in a Transaction
 
-A `TransactionalSubscription` is a name and a list of kinds. Its function
-`advance` runs in a transaction of the application. It locks the place of
-the name, returns the next event whose kind is in the list, and moves the
-place. Several processes can advance the same name.
+A `TransactionalSubscription` is a name, a list of kinds, and a list of
+tags. Its function `advance` runs in a transaction of the application. It
+locks the place of the name, returns the next event that the subscription
+selects, and moves the place. Several processes can advance the same name.
+
+The subscription selects an event if the kind of the event is in the list of
+kinds, and the event has each tag in the list of tags. The list of tags is
+optional. Without tags, the subscription selects the events of its kinds with
+any tags.
+
+The database compares kinds, tags, and names of subscriptions byte by byte.
+Their columns have the collation `C`, so the collation of the database does
+not change which texts are equal.
 
 ```rust
 use evan::Kind;
@@ -165,11 +174,11 @@ for each other.
 PostgreSQL rejects the first statement of `advance`. Then `advance` returns
 an error and changes nothing in the database.
 
-The database keeps one place for a name, not one place for each kind. Thus
-give the full list of kinds that the reader handles, and use the same list
-for a name in each process. If a kind is added to the list later, the
-subscription does not return the events of that kind that are before its
-place. To read these events, use a new name.
+The database keeps one place for a name, not one place for each kind or tag.
+Thus give the full list of kinds that the reader handles, and use the same
+kinds and tags for a name in each process. If the lists change later so that
+the subscription selects more events, it does not return the new events that
+are before its place. To read these events, use a new name.
 
 Do not use a name with a `TransactionalSubscription` and with a subscription
 of a log at the same time.
@@ -190,7 +199,7 @@ SQLSTATE code. For example, the code `42P01` tells that a table does not
 exist. Usually, the application did not call `migrate`.
 
 PostgreSQL does not accept the NUL character in text. Thus `append` fails
-for an event whose kind contains this character.
+for an event whose kind or tag contains this character.
 
 ## Order of Events
 

@@ -10,6 +10,10 @@ encode the payload. Evan keeps both exactly as it receives them, so a reader
 that does not know the types of the application can still carry an event and
 show its kind.
 
+An event can also have tags. A tag is a text that tells what the event is
+about, such as `account:123`. A reader can use tags to select the events of
+one thing, and Evan does not interpret them.
+
 Each event also has an id, which is a random UUID that the builder creates.
 The id identifies the event in each process, for example in a message of a
 logger. A log records an event with a given id only one time.

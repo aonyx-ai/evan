@@ -1,7 +1,7 @@
 //! The store that keeps the events of a log in PostgreSQL
 
 use async_trait::async_trait;
-use evan::{AppendEventError, Event, SubscriptionName};
+use evan::{AppendEventError, Event, SubscriptionName, Tag};
 use indoc::indoc;
 use sqlx::PgPool;
 use sqlx::types::Uuid;
@@ -16,8 +16,8 @@ use crate::reader::Reader;
 /// records nothing. Such an attempt still takes a position, which stays
 /// unused.
 const INSERT_EVENT: &str = indoc! {"
-    INSERT INTO evan_events (id, kind, payload)
-    VALUES ($1, $2, $3)
+    INSERT INTO evan_events (id, kind, tags, payload)
+    VALUES ($1, $2, $3, $4)
     ON CONFLICT (id) DO NOTHING
 "};
 
@@ -51,7 +51,7 @@ const INSERT_EVENT: &str = indoc! {"
 /// returns `Ok`.
 ///
 /// PostgreSQL does not accept the NUL character in text. Thus an append fails
-/// for an event whose kind contains this character.
+/// for an event whose kind or tag contains this character.
 ///
 /// # Errors
 ///
@@ -120,10 +120,13 @@ impl Store {
     async fn record(&self, event: &Event) -> Result<(), sqlx::Error> {
         let mut transaction = self.pool.begin().await?;
 
+        let tags: Vec<&str> = event.tags().iter().map(Tag::get).collect();
+
         lock::acquire(&mut transaction).await?;
         sqlx::query(INSERT_EVENT)
             .bind(Uuid::from_bytes(event.id().to_bytes()))
             .bind(event.kind().get())
+            .bind(tags)
             .bind(event.payload().get())
             .execute(&mut *transaction)
             .await?;
@@ -153,7 +156,7 @@ mod tests {
 
     use std::cell::Cell;
 
-    use evan::{AppendEventError, Event, Log, Subscription};
+    use evan::{AppendEventError, Event, Log, Subscription, Tag};
     use indoc::indoc;
     use sqlx::PgPool;
     use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
@@ -405,6 +408,7 @@ mod tests {
         sqlx::query(INSERT_EVENT)
             .bind(Uuid::from_bytes(opened.id().to_bytes()))
             .bind(opened.kind().get())
+            .bind(Vec::<String>::new())
             .bind(opened.payload().get())
             .execute(&mut *earlier)
             .await
@@ -473,12 +477,27 @@ mod tests {
     }
 
     #[sqlx::test(migrations = false)]
+    async fn append_with_nul_in_tag_returns_the_sqlstate_of_the_rejection(pool: PgPool) {
+        let log = migrated_log(pool).await;
+        let event = Event::builder()
+            .kind("account.opened")
+            .tags([Tag::new("account:\0")])
+            .payload(Vec::new())
+            .build();
+
+        let error = log.append(event).await.expect_err("append should fail");
+
+        assert_eq!(sqlstate(&error).as_deref(), Some("22021"));
+    }
+
+    #[sqlx::test(migrations = false)]
     async fn append_with_rejected_insert_returns_the_sqlstate_of_the_rejection(pool: PgPool) {
         sqlx::query(indoc! {"
             CREATE TABLE evan_events (
                 position BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                 id UUID NOT NULL UNIQUE,
                 kind TEXT NOT NULL CHECK (kind <> 'account.opened'),
+                tags TEXT[] NOT NULL,
                 payload BYTEA NOT NULL
             )
         "})
@@ -493,6 +512,27 @@ mod tests {
             .expect_err("append should fail");
 
         assert_eq!(sqlstate(&error).as_deref(), Some("23514"));
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn append_with_tags_records_the_same_tags(pool: PgPool) {
+        let log = migrated_log(pool).await;
+        let event = Event::builder()
+            .kind("account.opened")
+            .tags([Tag::new("user:ada"), Tag::new("account:123")])
+            .payload(Vec::new())
+            .build();
+
+        log.append(event.clone())
+            .await
+            .expect("append should succeed");
+        let next = log
+            .subscribe("reader")
+            .next()
+            .await
+            .expect("next should succeed");
+
+        assert_eq!(next, Some(event));
     }
 
     #[sqlx::test(migrations = false)]

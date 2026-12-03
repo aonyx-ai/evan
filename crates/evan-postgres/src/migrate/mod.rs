@@ -121,6 +121,20 @@ mod tests {
         )])
     }
 
+    async fn columns_with_byte_order(pool: &PgPool) -> Vec<String> {
+        sqlx::query_scalar::<_, String>(indoc! {"
+            SELECT attribute.attname::TEXT
+            FROM pg_attribute AS attribute
+            JOIN pg_class AS class ON class.oid = attribute.attrelid
+            JOIN pg_collation AS ordering ON ordering.oid = attribute.attcollation
+            WHERE class.relname IN ('evan_events', 'evan_subscriptions') AND ordering.collname = 'C'
+            ORDER BY attribute.attname
+        "})
+        .fetch_all(pool)
+        .await
+        .expect("the query should succeed")
+    }
+
     async fn record_unknown_migration(pool: &PgPool) {
         sqlx::query(indoc! {"
             INSERT INTO evan_migrations (version, description, success, checksum, execution_time)
@@ -170,6 +184,15 @@ mod tests {
         let results = join_all(migrations).await;
 
         assert_eq!(results, [true; MIGRATORS]);
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn migrate_gives_each_column_of_names_the_byte_order(pool: PgPool) {
+        migrate(&pool).await.expect("migrate should succeed");
+
+        let columns = columns_with_byte_order(&pool).await;
+
+        assert_eq!(columns, ["kind", "name", "tags"]);
     }
 
     #[sqlx::test(migrations = false)]

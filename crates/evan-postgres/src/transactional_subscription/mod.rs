@@ -15,8 +15,10 @@
 
 mod advance_subscription_error;
 
+use std::collections::BTreeSet;
+
 use bon::Builder;
-use evan::{Event, EventId, Kind, SubscriptionName};
+use evan::{Event, EventId, Kind, SubscriptionName, Tag};
 use indoc::indoc;
 use sqlx::PgConnection;
 use sqlx::types::Uuid;
@@ -55,12 +57,12 @@ const LOCK_PLACE: &str = indoc! {"
     FOR UPDATE
 "};
 
-/// The statement that reads the first event of the given kinds after a
-/// position
+/// The statement that reads the first event after a position that has one of
+/// the given kinds and each of the given tags
 const SELECT_NEXT_EVENT: &str = indoc! {"
-    SELECT position, id, kind, payload
+    SELECT position, id, kind, tags, payload
     FROM evan_events
-    WHERE position > $1 AND kind = ANY($2)
+    WHERE position > $1 AND kind = ANY($2) AND tags @> $3
     ORDER BY position
     LIMIT 1
 "};
@@ -74,27 +76,35 @@ const MOVE_PLACE: &str = indoc! {"
 
 /// A subscription that advances in a transaction of the application
 ///
-/// The subscription is a name and a list of kinds. The database keeps one
-/// place under the name. [`advance`] returns the next event after that place
-/// whose kind is in the list, and moves the place to that event.
+/// The subscription is a name, a list of kinds, and a list of tags. The
+/// database keeps one place under the name. [`advance`] returns the next
+/// event after that place that the subscription selects, and moves the place
+/// to that event.
 ///
 /// The subscription holds no connection and no place. Thus a clone is cheap,
 /// and each process can build an equal subscription. All of them read and
-/// move the same place in the database.
+/// move the same place in the database. Two subscriptions are equal if they
+/// have the same name, the same kinds, and the same tags, in any order.
 ///
 /// The subscription uses the same table of places as a subscription of a
 /// [`Log`]. Do not use a name with both at the same time.
 ///
-/// # Kinds
+/// # Selection
 ///
-/// The database keeps one place for a name, not one place for each kind.
-/// Thus give the full list of kinds that the reader handles, and use the same
-/// list for a name in each process. Do not give only the kind of the event
-/// that started the work.
+/// The subscription selects an event that agrees with both lists. The kind of
+/// the event must be in the list of kinds. The event must also have each tag
+/// in the list of tags. Without kinds, the subscription selects no event.
+/// Without tags, it selects the events of its kinds with any tags.
 ///
-/// If a kind is added to the list later, the subscription does not return
-/// the events of that kind that are before its place. To read these events,
-/// use a new name. A new name starts before the first event of the log.
+/// The database keeps one place for a name, not one place for each kind or
+/// tag. Thus give the full list of kinds that the reader handles, and use the
+/// same kinds and tags for a name in each process. Do not give only the kind
+/// of the event that started the work.
+///
+/// If the lists change later so that the subscription selects more events,
+/// it does not return the new events that are before its place. To read
+/// these events, use a new name. A new name starts before the first event of
+/// the log.
 ///
 /// [`Log`]: evan::Log
 /// [`advance`]: TransactionalSubscription::advance
@@ -134,8 +144,18 @@ pub struct TransactionalSubscription {
     name: SubscriptionName,
 
     /// The kinds of the events that the subscription returns
-    #[builder(into)]
-    kinds: Vec<Kind>,
+    ///
+    /// The kinds are a set, so the order of the kinds has no meaning, and a
+    /// repeated kind counts one time.
+    #[builder(with = FromIterator::from_iter)]
+    kinds: BTreeSet<Kind>,
+
+    /// The tags that an event must have, so that the subscription returns it
+    ///
+    /// The tags are a set, as the tags of an event are. Without tags, the
+    /// subscription returns the events of its kinds with any tags.
+    #[builder(default, with = FromIterator::from_iter)]
+    tags: BTreeSet<Tag>,
 }
 
 impl TransactionalSubscription {
@@ -143,8 +163,8 @@ impl TransactionalSubscription {
     /// transaction of the caller
     ///
     /// The function locks the place that the database keeps under the name.
-    /// Then it reads the first event after that place whose kind is in the
-    /// list of the subscription. If it finds an event, it moves the place to
+    /// Then it reads the first event after that place that the subscription
+    /// selects. If it finds an event, it moves the place to
     /// that event and returns the event. If no such event is left, it returns
     /// `None` and the place stays. A name that has no place yet starts before
     /// the first event of the log.
@@ -243,8 +263,7 @@ impl TransactionalSubscription {
         require_transaction(connection).await?;
         let place = lock_place(connection, &self.name).await?;
 
-        let Some((position, id, kind, payload)) =
-            next_event(connection, place, &self.kinds).await?
+        let Some((position, id, kind, tags, payload)) = self.next_event(connection, place).await?
         else {
             return Ok(None);
         };
@@ -254,9 +273,35 @@ impl TransactionalSubscription {
             Event::builder()
                 .id(EventId::from_bytes(id.into_bytes()))
                 .kind(kind)
+                .tags(tags.into_iter().map(Tag::new))
                 .payload(payload)
                 .build(),
         ))
+    }
+
+    /// Returns the columns of the first event after a position that the
+    /// subscription selects
+    ///
+    /// The columns are the position, the id, the kind, the tags, and the
+    /// payload of the event.
+    ///
+    /// # Errors
+    ///
+    /// Returns the error of the driver if the statement fails.
+    async fn next_event(
+        &self,
+        connection: &mut PgConnection,
+        position: i64,
+    ) -> Result<Option<(i64, Uuid, String, Vec<String>, Vec<u8>)>, sqlx::Error> {
+        let kinds: Vec<&str> = self.kinds.iter().map(Kind::get).collect();
+        let tags: Vec<&str> = self.tags.iter().map(Tag::get).collect();
+
+        sqlx::query_as::<_, (i64, Uuid, String, Vec<String>, Vec<u8>)>(SELECT_NEXT_EVENT)
+            .bind(position)
+            .bind(kinds)
+            .bind(tags)
+            .fetch_optional(connection)
+            .await
     }
 }
 
@@ -295,26 +340,6 @@ async fn lock_place(
         .await
 }
 
-/// Returns the position, the id, the kind, and the payload of the first event
-/// of the given kinds after a position
-///
-/// # Errors
-///
-/// Returns the error of the driver if the statement fails.
-async fn next_event(
-    connection: &mut PgConnection,
-    position: i64,
-    kinds: &[Kind],
-) -> Result<Option<(i64, Uuid, String, Vec<u8>)>, sqlx::Error> {
-    let kinds: Vec<&str> = kinds.iter().map(Kind::get).collect();
-
-    sqlx::query_as::<_, (i64, Uuid, String, Vec<u8>)>(SELECT_NEXT_EVENT)
-        .bind(position)
-        .bind(kinds)
-        .fetch_optional(connection)
-        .await
-}
-
 /// Moves the place of a name to a position
 ///
 /// # Errors
@@ -338,7 +363,7 @@ async fn move_place(
 mod tests {
     #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
 
-    use evan::{Event, Kind, Log, SubscriptionName};
+    use evan::{Event, Kind, Log, SubscriptionName, Tag};
     use indoc::indoc;
     use sqlx::postgres::PgConnection;
     use sqlx::{PgPool, Postgres, Transaction};
@@ -380,6 +405,24 @@ mod tests {
             .build()
     }
 
+    fn subscription_with_tags(tags: &[&str]) -> TransactionalSubscription {
+        let tags: Vec<Tag> = tags.iter().map(|tag| Tag::new(*tag)).collect();
+
+        TransactionalSubscription::builder()
+            .name(name())
+            .kinds([Kind::new("account.opened"), Kind::new("account.closed")])
+            .tags(tags)
+            .build()
+    }
+
+    fn tagged(kind: &str, tags: &[&str]) -> Event {
+        Event::builder()
+            .kind(kind)
+            .tags(tags.iter().map(|tag| Tag::new(*tag)))
+            .payload(Vec::new())
+            .build()
+    }
+
     fn variant(error: &AdvanceSubscriptionError) -> &'static str {
         match error {
             AdvanceSubscriptionError::StoreUnavailable { .. } => "store unavailable",
@@ -405,6 +448,33 @@ mod tests {
         }
 
         log
+    }
+
+    async fn log_with_tagged_events(pool: &PgPool, events: Vec<Event>) -> Log {
+        let log = log_with_events(pool, &[]).await;
+
+        for event in events {
+            log.append(event).await.expect("append should succeed");
+        }
+
+        log
+    }
+
+    async fn remaining_of(
+        subscription: &TransactionalSubscription,
+        connection: &mut PgConnection,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+
+        while let Some(event) = subscription
+            .advance(connection)
+            .await
+            .expect("advance should succeed")
+        {
+            events.push(event);
+        }
+
+        events
     }
 
     async fn begin(pool: &PgPool) -> Transaction<'static, Postgres> {
@@ -649,6 +719,17 @@ mod tests {
     }
 
     #[sqlx::test(migrations = false)]
+    async fn advance_returns_the_tags_of_the_event(pool: PgPool) {
+        let recorded = tagged("account.opened", &["user:ada", "account:123"]);
+        log_with_tagged_events(&pool, vec![recorded.clone()]).await;
+        let mut transaction = begin(&pool).await;
+
+        let next = next(&mut transaction).await;
+
+        assert_eq!(next, Some(recorded));
+    }
+
+    #[sqlx::test(migrations = false)]
     async fn advance_skips_events_of_other_kinds(pool: PgPool) {
         let recorded = ["account.renamed", "account.opened", "user.created"];
         log_with_events(&pool, &recorded).await;
@@ -756,6 +837,52 @@ mod tests {
     }
 
     #[sqlx::test(migrations = false)]
+    async fn advance_with_several_tags_returns_only_the_events_that_have_each_of_them(
+        pool: PgPool,
+    ) {
+        let closed = tagged("account.closed", &["account:123", "team:core", "user:ada"]);
+        let events = vec![tagged("account.opened", &["account:123"]), closed.clone()];
+        log_with_tagged_events(&pool, events).await;
+        let subscription = subscription_with_tags(&["account:123", "user:ada"]);
+        let mut transaction = begin(&pool).await;
+
+        let events = remaining_of(&subscription, &mut transaction).await;
+
+        assert_eq!(events, [closed]);
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn advance_with_tag_skips_events_of_other_kinds(pool: PgPool) {
+        let events = vec![
+            tagged("account.renamed", &["account:123"]),
+            tagged("account.opened", &["account:123"]),
+        ];
+        log_with_tagged_events(&pool, events).await;
+        let subscription = subscription_with_tags(&["account:123"]);
+        let mut transaction = begin(&pool).await;
+
+        let events = remaining_of(&subscription, &mut transaction).await;
+
+        assert_eq!(kinds(&events), ["account.opened"]);
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn advance_with_tag_skips_events_without_the_tag(pool: PgPool) {
+        let events = vec![
+            tagged("account.opened", &["account:123"]),
+            tagged("account.closed", &["account:456"]),
+            tagged("account.closed", &[]),
+        ];
+        log_with_tagged_events(&pool, events).await;
+        let subscription = subscription_with_tags(&["account:123"]);
+        let mut transaction = begin(&pool).await;
+
+        let events = remaining_of(&subscription, &mut transaction).await;
+
+        assert_eq!(kinds(&events), ["account.opened"]);
+    }
+
+    #[sqlx::test(migrations = false)]
     async fn advance_without_schema_returns_the_sqlstate_of_the_missing_table(pool: PgPool) {
         let mut transaction = begin(&pool).await;
 
@@ -765,6 +892,46 @@ mod tests {
             .expect_err("advance should fail");
 
         assert_eq!(sqlstate(&error).as_deref(), Some("42P01"));
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn advance_without_tags_returns_events_with_any_tags(pool: PgPool) {
+        let events = vec![
+            tagged("account.opened", &["account:123"]),
+            tagged("account.closed", &[]),
+        ];
+        log_with_tagged_events(&pool, events).await;
+        let mut transaction = begin(&pool).await;
+
+        let events = remaining(&mut transaction).await;
+
+        assert_eq!(kinds(&events), ["account.opened", "account.closed"]);
+    }
+
+    #[test]
+    fn build_with_lists_in_a_different_order_gives_an_equal_subscription() {
+        let first = TransactionalSubscription::builder()
+            .name(name())
+            .kinds([Kind::new("account.opened"), Kind::new("account.closed")])
+            .tags([Tag::new("account:123"), Tag::new("user:ada")])
+            .build();
+
+        let second = TransactionalSubscription::builder()
+            .name(name())
+            .kinds([Kind::new("account.closed"), Kind::new("account.opened")])
+            .tags([Tag::new("user:ada"), Tag::new("account:123")])
+            .build();
+
+        assert_eq!(first, second);
+    }
+
+    #[test]
+    fn build_with_repeated_tag_gives_the_subscription_of_the_single_tag() {
+        let repeated = subscription_with_tags(&["account:123", "account:123"]);
+
+        let single = subscription_with_tags(&["account:123"]);
+
+        assert_eq!(repeated, single);
     }
 
     #[test]
