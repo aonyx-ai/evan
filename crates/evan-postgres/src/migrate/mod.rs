@@ -28,9 +28,12 @@ const MIGRATIONS_TABLE: &str = "evan_migrations";
 ///
 /// The first call creates the tables `evan_events` and `evan_subscriptions`.
 /// A later call applies only the migrations that a newer version of the crate
-/// added. Thus it is safe to
-/// call the function at each start of the application. Call it before the
-/// first append or read.
+/// added. Thus it is safe to call the function at each start of the
+/// application. Call it before the first append or read.
+///
+/// A migration can change the events that the database already holds. For
+/// example, the migration that added the id of an event gave a random id to
+/// each recorded event.
 ///
 /// The function records each applied migration in the table
 /// `evan_migrations`. It does not read or change `_sqlx_migrations`, the
@@ -112,15 +115,29 @@ mod tests {
         )])
     }
 
-    async fn apply_first_migration(pool: &PgPool) {
-        let first: Vec<Migration> = super::migrator().iter().take(1).cloned().collect();
+    async fn apply_first_migrations(pool: &PgPool, count: usize) {
+        let first: Vec<Migration> = super::migrator().iter().take(count).cloned().collect();
         let mut migrator = Migrator::with_migrations(first);
         migrator.dangerous_set_table_name(super::MIGRATIONS_TABLE);
 
         migrator
             .run(pool)
             .await
-            .expect("the first migration should succeed");
+            .expect("the first migrations should succeed");
+    }
+
+    async fn insert_event_without_id(pool: &PgPool) {
+        sqlx::query("INSERT INTO evan_events (kind, payload) VALUES ('account.opened', '')")
+            .execute(pool)
+            .await
+            .expect("the insert should succeed");
+    }
+
+    async fn different_ids(pool: &PgPool) -> i64 {
+        sqlx::query_scalar::<_, i64>("SELECT count(DISTINCT id) FROM evan_events")
+            .fetch_one(pool)
+            .await
+            .expect("the count should succeed")
     }
 
     async fn record_unknown_migration(pool: &PgPool) {
@@ -178,7 +195,7 @@ mod tests {
     async fn migrate_on_database_of_an_earlier_version_adds_the_table_of_subscriptions(
         pool: PgPool,
     ) {
-        apply_first_migration(&pool).await;
+        apply_first_migrations(&pool, 1).await;
         let log = Log::new(Store::new(pool.clone()));
         let mut subscription = log.subscribe("reader");
 
@@ -186,6 +203,18 @@ mod tests {
         let next = subscription.next().await;
 
         assert!(next.is_ok());
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn migrate_on_database_with_events_gives_each_event_a_different_id(pool: PgPool) {
+        apply_first_migrations(&pool, 2).await;
+        insert_event_without_id(&pool).await;
+        insert_event_without_id(&pool).await;
+
+        migrate(&pool).await.expect("migrate should succeed");
+        let ids = different_ids(&pool).await;
+
+        assert_eq!(ids, 2);
     }
 
     #[sqlx::test(migrations = false)]

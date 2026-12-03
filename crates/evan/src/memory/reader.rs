@@ -90,6 +90,14 @@ mod tests {
         Event::builder().kind(kind).payload(Vec::new()).build()
     }
 
+    fn kind(event: Option<&Event>) -> Option<&str> {
+        event.map(|event| event.kind().get())
+    }
+
+    fn kinds(events: &[Event]) -> Vec<&str> {
+        events.iter().map(|event| event.kind().get()).collect()
+    }
+
     fn append(log: &Log, kind: &str) {
         block_on(log.append(event(kind))).expect("append should succeed");
     }
@@ -135,7 +143,7 @@ mod tests {
         acknowledge(&mut subscription);
         let events = remaining(&mut log.subscribe("reader"));
 
-        assert_eq!(events, [event("account.closed")]);
+        assert_eq!(kinds(&events), ["account.closed"]);
     }
 
     #[test]
@@ -150,7 +158,7 @@ mod tests {
         acknowledge(&mut log.subscribe("reader"));
         let events = remaining(&mut log.subscribe("reader"));
 
-        assert_eq!(events, [event("account.closed")]);
+        assert_eq!(kinds(&events), ["account.closed"]);
     }
 
     #[test]
@@ -163,7 +171,7 @@ mod tests {
         acknowledge(&mut subscription);
         let events = remaining(&mut log.subscribe("second"));
 
-        assert_eq!(events, [event("account.opened")]);
+        assert_eq!(kinds(&events), ["account.opened"]);
     }
 
     #[test]
@@ -197,7 +205,7 @@ mod tests {
         append(&log, "account.closed");
         let next = block_on(subscription.next()).expect("next should succeed");
 
-        assert_eq!(next, Some(event("account.closed")));
+        assert_eq!(kind(next.as_ref()), Some("account.closed"));
     }
 
     #[test]
@@ -233,7 +241,7 @@ mod tests {
 
         let events = remaining(&mut second);
 
-        assert_eq!(events, [event("account.opened"), event("account.closed")]);
+        assert_eq!(kinds(&events), ["account.opened", "account.closed"]);
     }
 
     #[test]
@@ -244,7 +252,7 @@ mod tests {
         append(&log, "account.opened");
         let next = block_on(subscription.next()).expect("next should succeed");
 
-        assert_eq!(next, Some(event("account.opened")));
+        assert_eq!(kind(next.as_ref()), Some("account.opened"));
     }
 
     #[test]
@@ -256,7 +264,7 @@ mod tests {
 
         let events = remaining(&mut log.subscribe("reader"));
 
-        assert_eq!(events, [event("account.opened"), event("account.closed")]);
+        assert_eq!(kinds(&events), ["account.opened", "account.closed"]);
     }
 
     #[test]
@@ -270,7 +278,7 @@ mod tests {
         append(&log, "account.closed");
         let events = remaining(&mut subscription);
 
-        assert_eq!(events, [event("account.renamed"), event("account.closed")]);
+        assert_eq!(kinds(&events), ["account.renamed", "account.closed"]);
     }
 
     #[test]
@@ -284,12 +292,8 @@ mod tests {
         let events = remaining(&mut subscription);
 
         assert_eq!(
-            events,
-            [
-                event("account.opened"),
-                event("account.renamed"),
-                event("account.closed"),
-            ]
+            kinds(&events),
+            ["account.opened", "account.renamed", "account.closed"]
         );
     }
 }

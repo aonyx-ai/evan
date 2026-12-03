@@ -2,8 +2,9 @@
 
 use async_trait::async_trait;
 use bon::Builder;
-use evan::{AcknowledgeEventsError, Event, ReadEventError, SubscriptionName};
+use evan::{AcknowledgeEventsError, Event, EventId, ReadEventError, SubscriptionName};
 use sqlx::PgPool;
+use sqlx::types::Uuid;
 
 use crate::database;
 
@@ -12,8 +13,8 @@ use crate::database;
 /// A rolled-back append leaves a gap in the positions. The statement asks for
 /// the next higher position and not for the position plus one, so a gap does
 /// not stop the reader.
-const SELECT_NEXT_EVENT: &str = "SELECT position, kind, payload FROM evan_events WHERE position > \
-                                 $1 ORDER BY position LIMIT 1";
+const SELECT_NEXT_EVENT: &str = "SELECT position, id, kind, payload FROM evan_events WHERE \
+                                 position > $1 ORDER BY position LIMIT 1";
 
 /// The statement that reads the position that is saved under a name
 const SELECT_SAVED_POSITION: &str = "SELECT position FROM evan_subscriptions WHERE name = $1";
@@ -114,19 +115,25 @@ impl evan::Reader for Reader {
     /// After an error, the reader keeps its place.
     async fn next(&mut self) -> Result<Option<Event>, ReadEventError> {
         let position = self.position().await.map_err(database::read_error)?;
-        let next = sqlx::query_as::<_, (i64, String, Vec<u8>)>(SELECT_NEXT_EVENT)
+        let next = sqlx::query_as::<_, (i64, Uuid, String, Vec<u8>)>(SELECT_NEXT_EVENT)
             .bind(position)
             .fetch_optional(&self.pool)
             .await
             .map_err(database::read_error)?;
 
-        let Some((position, kind, payload)) = next else {
+        let Some((position, id, kind, payload)) = next else {
             return Ok(None);
         };
         self.position = Some(position);
         self.unacknowledged = Some(position);
 
-        Ok(Some(Event::builder().kind(kind).payload(payload).build()))
+        Ok(Some(
+            Event::builder()
+                .id(EventId::from_bytes(id.into_bytes()))
+                .kind(kind)
+                .payload(payload)
+                .build(),
+        ))
     }
 }
 
@@ -171,6 +178,14 @@ mod tests {
 
     fn event(kind: &str) -> Event {
         Event::builder().kind(kind).payload(Vec::new()).build()
+    }
+
+    fn kind(event: Option<&Event>) -> Option<&str> {
+        event.map(|event| event.kind().get())
+    }
+
+    fn kinds(events: &[Event]) -> Vec<&str> {
+        events.iter().map(|event| event.kind().get()).collect()
     }
 
     async fn migrated_log(pool: PgPool) -> Log {
@@ -289,7 +304,7 @@ mod tests {
         acknowledge(&mut subscription).await;
         let events = remaining(&mut log.subscribe("reader")).await;
 
-        assert_eq!(events, [event("account.closed")]);
+        assert_eq!(kinds(&events), ["account.closed"]);
     }
 
     #[sqlx::test(migrations = false)]
@@ -304,7 +319,7 @@ mod tests {
         let later = Log::new(Store::new(pool));
         let events = remaining(&mut later.subscribe("reader")).await;
 
-        assert_eq!(events, [event("account.closed")]);
+        assert_eq!(kinds(&events), ["account.closed"]);
     }
 
     #[sqlx::test(migrations = false)]
@@ -319,7 +334,7 @@ mod tests {
         acknowledge(&mut log.subscribe("reader")).await;
         let events = remaining(&mut log.subscribe("reader")).await;
 
-        assert_eq!(events, [event("account.closed")]);
+        assert_eq!(kinds(&events), ["account.closed"]);
     }
 
     #[sqlx::test(migrations = false)]
@@ -332,7 +347,7 @@ mod tests {
         acknowledge(&mut subscription).await;
         let events = remaining(&mut log.subscribe("second")).await;
 
-        assert_eq!(events, [event("account.opened")]);
+        assert_eq!(kinds(&events), ["account.opened"]);
     }
 
     #[sqlx::test(migrations = false)]
@@ -398,7 +413,7 @@ mod tests {
         append(&log, "account.closed").await;
         let next = subscription.next().await.expect("next should succeed");
 
-        assert_eq!(next, Some(event("account.closed")));
+        assert_eq!(kind(next.as_ref()), Some("account.closed"));
     }
 
     #[sqlx::test(migrations = false)]
@@ -426,7 +441,7 @@ mod tests {
 
         let next = subscription.next().await.expect("next should succeed");
 
-        assert_eq!(next, Some(event("account.closed")));
+        assert_eq!(kind(next.as_ref()), Some("account.closed"));
     }
 
     #[sqlx::test(migrations = false)]
@@ -434,7 +449,7 @@ mod tests {
         let log = migrated_log(pool.clone()).await;
         append(&log, "account.opened").await;
         let mut transaction = pool.begin().await.expect("the transaction should begin");
-        sqlx::query("INSERT INTO evan_events (kind, payload) VALUES ('account.lost', '')")
+        sqlx::query("INSERT INTO evan_events (id, kind, payload) VALUES (gen_random_uuid(), 'account.lost', '')")
             .execute(&mut *transaction)
             .await
             .expect("the insert should succeed");
@@ -446,7 +461,7 @@ mod tests {
 
         let events = remaining(&mut log.subscribe("reader")).await;
 
-        assert_eq!(events, [event("account.opened"), event("account.closed")]);
+        assert_eq!(kinds(&events), ["account.opened", "account.closed"]);
     }
 
     #[sqlx::test(migrations = false)]
@@ -470,7 +485,7 @@ mod tests {
 
         let events = remaining(&mut second).await;
 
-        assert_eq!(events, [event("account.opened"), event("account.closed")]);
+        assert_eq!(kinds(&events), ["account.opened", "account.closed"]);
     }
 
     #[sqlx::test(migrations = false)]
@@ -481,7 +496,7 @@ mod tests {
         append(&log, "account.opened").await;
         let next = subscription.next().await.expect("next should succeed");
 
-        assert_eq!(next, Some(event("account.opened")));
+        assert_eq!(kind(next.as_ref()), Some("account.opened"));
     }
 
     #[sqlx::test(migrations = false)]
@@ -493,7 +508,7 @@ mod tests {
 
         let events = remaining(&mut log.subscribe("reader")).await;
 
-        assert_eq!(events, [event("account.opened"), event("account.closed")]);
+        assert_eq!(kinds(&events), ["account.opened", "account.closed"]);
     }
 
     #[sqlx::test(migrations = false)]
@@ -507,7 +522,7 @@ mod tests {
         append(&log, "account.closed").await;
         let events = remaining(&mut subscription).await;
 
-        assert_eq!(events, [event("account.renamed"), event("account.closed")]);
+        assert_eq!(kinds(&events), ["account.renamed", "account.closed"]);
     }
 
     #[sqlx::test(migrations = false)]
@@ -521,12 +536,8 @@ mod tests {
         let events = remaining(&mut subscription).await;
 
         assert_eq!(
-            events,
-            [
-                event("account.opened"),
-                event("account.renamed"),
-                event("account.closed"),
-            ]
+            kinds(&events),
+            ["account.opened", "account.renamed", "account.closed"]
         );
     }
 

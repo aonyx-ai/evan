@@ -17,6 +17,7 @@ bon = { workspace = true }
 getset = { workspace = true }
 thiserror = { workspace = true }
 typed-fields = { workspace = true }
+uuid = { workspace = true }
 
 [lints]
 workspace = true

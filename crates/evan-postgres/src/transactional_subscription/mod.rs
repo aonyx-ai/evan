@@ -16,8 +16,9 @@
 mod advance_subscription_error;
 
 use bon::Builder;
-use evan::{Event, Kind, SubscriptionName};
+use evan::{Event, EventId, Kind, SubscriptionName};
 use sqlx::PgConnection;
+use sqlx::types::Uuid;
 
 pub use self::advance_subscription_error::AdvanceSubscriptionError;
 
@@ -47,8 +48,8 @@ const LOCK_PLACE: &str = "SELECT position FROM evan_subscriptions WHERE name = $
 
 /// The statement that reads the first event of the given kinds after a
 /// position
-const SELECT_NEXT_EVENT: &str = "SELECT position, kind, payload FROM evan_events WHERE position \
-                                 > $1 AND kind = ANY($2) ORDER BY position LIMIT 1";
+const SELECT_NEXT_EVENT: &str = "SELECT position, id, kind, payload FROM evan_events WHERE \
+                                 position > $1 AND kind = ANY($2) ORDER BY position LIMIT 1";
 
 /// The statement that moves the place of a name to a position
 const MOVE_PLACE: &str = "UPDATE evan_subscriptions SET position = $2 WHERE name = $1";
@@ -224,13 +225,20 @@ impl TransactionalSubscription {
         require_transaction(connection).await?;
         let place = lock_place(connection, &self.name).await?;
 
-        let Some((position, kind, payload)) = next_event(connection, place, &self.kinds).await?
+        let Some((position, id, kind, payload)) =
+            next_event(connection, place, &self.kinds).await?
         else {
             return Ok(None);
         };
         move_place(connection, &self.name, position).await?;
 
-        Ok(Some(Event::builder().kind(kind).payload(payload).build()))
+        Ok(Some(
+            Event::builder()
+                .id(EventId::from_bytes(id.into_bytes()))
+                .kind(kind)
+                .payload(payload)
+                .build(),
+        ))
     }
 }
 
@@ -269,8 +277,8 @@ async fn lock_place(
         .await
 }
 
-/// Returns the position, the kind, and the payload of the first event of the
-/// given kinds after a position
+/// Returns the position, the id, the kind, and the payload of the first event
+/// of the given kinds after a position
 ///
 /// # Errors
 ///
@@ -279,10 +287,10 @@ async fn next_event(
     connection: &mut PgConnection,
     position: i64,
     kinds: &[Kind],
-) -> Result<Option<(i64, String, Vec<u8>)>, sqlx::Error> {
+) -> Result<Option<(i64, Uuid, String, Vec<u8>)>, sqlx::Error> {
     let kinds: Vec<&str> = kinds.iter().map(Kind::get).collect();
 
-    sqlx::query_as::<_, (i64, String, Vec<u8>)>(SELECT_NEXT_EVENT)
+    sqlx::query_as::<_, (i64, Uuid, String, Vec<u8>)>(SELECT_NEXT_EVENT)
         .bind(position)
         .bind(kinds)
         .fetch_optional(connection)
@@ -323,6 +331,14 @@ mod tests {
 
     fn event(kind: &str) -> Event {
         Event::builder().kind(kind).payload(Vec::new()).build()
+    }
+
+    fn kind(event: Option<&Event>) -> Option<&str> {
+        event.map(|event| event.kind().get())
+    }
+
+    fn kinds(events: &[Event]) -> Vec<&str> {
+        events.iter().map(|event| event.kind().get()).collect()
     }
 
     fn name() -> SubscriptionName {
@@ -451,7 +467,7 @@ mod tests {
             .await
             .expect("next should succeed");
 
-        assert_eq!(next, Some(event("account.closed")));
+        assert_eq!(kind(next.as_ref()), Some("account.closed"));
     }
 
     #[sqlx::test(migrations = false)]
@@ -464,7 +480,7 @@ mod tests {
 
         let next = next(&mut transaction).await;
 
-        assert_eq!(next, Some(event("account.closed")));
+        assert_eq!(kind(next.as_ref()), Some("account.closed"));
     }
 
     #[sqlx::test(migrations = false)]
@@ -491,7 +507,7 @@ mod tests {
 
         let next = next(&mut transaction).await;
 
-        assert_eq!(next, Some(event("account.opened")));
+        assert_eq!(kind(next.as_ref()), Some("account.opened"));
     }
 
     #[sqlx::test(migrations = false)]
@@ -501,7 +517,7 @@ mod tests {
 
         let events = remaining(&mut transaction).await;
 
-        assert_eq!(events, [event("account.opened"), event("account.closed")]);
+        assert_eq!(kinds(&events), ["account.opened", "account.closed"]);
     }
 
     #[sqlx::test(migrations = false)]
@@ -531,7 +547,7 @@ mod tests {
             .await
             .expect("advance should succeed");
 
-        assert_eq!(next, Some(event("account.opened")));
+        assert_eq!(kind(next.as_ref()), Some("account.opened"));
     }
 
     #[sqlx::test(migrations = false)]
@@ -546,7 +562,7 @@ mod tests {
 
         let next = next(&mut transaction).await;
 
-        assert_eq!(next, Some(event("account.opened")));
+        assert_eq!(kind(next.as_ref()), Some("account.opened"));
     }
 
     #[sqlx::test(migrations = false)]
@@ -614,7 +630,7 @@ mod tests {
 
         let events = remaining(&mut transaction).await;
 
-        assert_eq!(events, [event("account.opened")]);
+        assert_eq!(kinds(&events), ["account.opened"]);
     }
 
     #[sqlx::test(migrations = false)]
@@ -630,7 +646,7 @@ mod tests {
         })
         .await;
 
-        assert_eq!(next, Some(event("account.closed")));
+        assert_eq!(kind(next.as_ref()), Some("account.closed"));
     }
 
     #[sqlx::test(migrations = false)]
@@ -652,7 +668,7 @@ mod tests {
         })
         .await;
 
-        assert_eq!(next, Some(event("account.opened")));
+        assert_eq!(kind(next.as_ref()), Some("account.opened"));
     }
 
     #[sqlx::test(migrations = false)]
@@ -678,7 +694,7 @@ mod tests {
         })
         .await;
 
-        assert_eq!(next, Some(event("account.opened")));
+        assert_eq!(kind(next.as_ref()), Some("account.opened"));
     }
 
     #[sqlx::test(migrations = false)]

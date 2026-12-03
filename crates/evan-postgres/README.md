@@ -9,10 +9,11 @@ process stops.
 ## Requirements
 
 The crate uses `sqlx` 0.9 to connect to the database. It enables the
-`postgres` feature of `sqlx`, and the `macros` and `migrate` features for its
-migrations. It enables no runtime and no TLS, because the application chooses
-both. Thus the application must enable a runtime feature of `sqlx`, such as
-`runtime-tokio`. It can also enable a TLS feature, such as `tls-rustls`.
+`postgres` feature of `sqlx`, the `macros` and `migrate` features for its
+migrations, and the `uuid` feature for the id of an event. It enables no
+runtime and no TLS, because the application chooses both. Thus the
+application must enable a runtime feature of `sqlx`, such as `runtime-tokio`.
+It can also enable a TLS feature, such as `tls-rustls`.
 
 ```toml
 [dependencies]
@@ -208,9 +209,9 @@ A failed append rolls back and leaves a gap in the positions. A subscription
 reads the next higher position, so a gap has no effect on the order.
 
 If the connection fails while the database commits, the append returns an
-error, but the database can contain the event. Then a second append records
-the event two times. A later subscription shows if the log contains the
-event.
+error, but the database can contain the event. To make sure, append the same
+event again. The table has a unique constraint on the id of an event, so the
+database does not record the same event two times.
 
 ## Advisory Lock Key
 

@@ -1,12 +1,12 @@
 //! The store that keeps the events of a log in memory
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use async_trait::async_trait;
 
 use super::reader::Reader;
-use crate::{AppendEventError, Event, SubscriptionName};
+use crate::{AppendEventError, Event, EventId, SubscriptionName};
 
 /// A store that keeps the events of a log in the memory of the process
 ///
@@ -52,6 +52,12 @@ use crate::{AppendEventError, Event, SubscriptionName};
 pub struct Store {
     /// The recorded events, in the order of recording
     events: Arc<Mutex<Vec<Event>>>,
+
+    /// The ids of the recorded events
+    ///
+    /// An append holds this lock while it records its event. Thus two appends
+    /// of the same event cannot both record it.
+    ids: Arc<Mutex<HashSet<EventId>>>,
 
     /// The saved place of each subscription, as the index of its next event
     places: Arc<Mutex<HashMap<SubscriptionName, usize>>>,
@@ -103,10 +109,15 @@ impl Store {
 impl crate::Store for Store {
     /// Records an event at the end of the store
     ///
-    /// The function locks the store for a short time and does not wait for
-    /// anything else. It always returns `Ok`.
+    /// If the store already holds an event with the same id, the function
+    /// records nothing. The function locks the store for a short time and
+    /// does not wait for anything else. It always returns `Ok`.
     async fn append(&self, event: Event) -> Result<(), AppendEventError> {
-        lock(&self.events).push(event);
+        let mut ids = lock(&self.ids);
+
+        if ids.insert(event.id()) {
+            lock(&self.events).push(event);
+        }
 
         Ok(())
     }
@@ -152,6 +163,10 @@ mod tests {
 
     fn event(kind: &str) -> Event {
         Event::builder().kind(kind).payload(Vec::new()).build()
+    }
+
+    fn kind(event: Option<&Event>) -> Option<&str> {
+        event.map(|event| event.kind().get())
     }
 
     fn kinds_by_thread() -> Vec<Vec<String>> {
@@ -256,6 +271,29 @@ mod tests {
     }
 
     #[test]
+    fn append_of_recorded_event_records_nothing() {
+        let log = Log::new(Store::new());
+        let event = event("account.opened");
+        block_on(log.append(event.clone())).expect("append should succeed");
+
+        block_on(log.append(event)).expect("append should succeed");
+        let kinds = remaining_kinds(&mut log.subscribe("reader"));
+
+        assert_eq!(kinds, ["account.opened"]);
+    }
+
+    #[test]
+    fn append_of_second_event_with_equal_kind_and_payload_records_both() {
+        let log = Log::new(Store::new());
+        block_on(log.append(event("account.opened"))).expect("append should succeed");
+
+        block_on(log.append(event("account.opened"))).expect("append should succeed");
+        let kinds = remaining_kinds(&mut log.subscribe("reader"));
+
+        assert_eq!(kinds, ["account.opened", "account.opened"]);
+    }
+
+    #[test]
     fn append_while_a_subscription_reads_gives_it_the_order_of_a_later_subscription() {
         let log = Log::new(Store::new());
         let mut reader = log.subscribe("reader");
@@ -283,7 +321,7 @@ mod tests {
         block_on(clone.append(event("account.opened"))).expect("append should succeed");
         let first = block_on(log.subscribe("reader").next()).expect("next should succeed");
 
-        assert_eq!(first, Some(event("account.opened")));
+        assert_eq!(kind(first.as_ref()), Some("account.opened"));
     }
 
     #[test]
