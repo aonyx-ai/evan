@@ -1,13 +1,12 @@
 #![cfg_attr(not(doctest), doc = include_str!("../README.md"))]
 
+mod database;
 #[cfg(test)]
 mod join;
 mod lock;
-mod log;
 mod migrate;
-mod store_fault;
-mod subscription;
+mod reader;
+mod store;
 
-pub use self::log::{AppendEventError, Log};
 pub use self::migrate::{MigrateSchemaError, migrate};
-pub use self::subscription::{ReadEventError, Subscription};
+pub use self::store::Store;

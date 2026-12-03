@@ -12,8 +12,10 @@ categories = ["database"]
 keywords = ["event-log", "event-sourcing", "events"]
 
 [dependencies]
+async-trait = { workspace = true }
 bon = { workspace = true }
 getset = { workspace = true }
+thiserror = { workspace = true }
 typed-fields = { workspace = true }
 
 [lints]

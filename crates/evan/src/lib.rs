@@ -1,6 +1,14 @@
 #![cfg_attr(not(doctest), doc = include_str!("../README.md"))]
 
 mod event;
+#[cfg(test)]
+mod executor;
+mod log;
 pub mod memory;
+mod store;
+mod subscription;
 
 pub use self::event::{Event, Kind, Payload};
+pub use self::log::Log;
+pub use self::store::{AppendEventError, ReadEventError, Reader, Store};
+pub use self::subscription::Subscription;

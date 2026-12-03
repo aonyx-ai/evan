@@ -1,9 +1,10 @@
 # Evan for PostgreSQL
 
-This crate is an event log for Evan that keeps its events in a PostgreSQL
-database. It has the same contract as the log in memory of the `evan` crate.
-A `Log` records events, and a `Subscription` returns them in the order of
-recording. The events stay in the database when the process stops.
+This crate is a store for Evan that keeps the events of a log in a PostgreSQL
+database. The application gives the `Store` to the `Log` of the `evan` crate.
+The log then records events in the database, and a `Subscription` returns
+them in the order of recording. The events stay in the database when the
+process stops.
 
 ## Requirements
 
@@ -26,19 +27,19 @@ The application creates a pool of connections with `sqlx`. Then it does
 these steps:
 
 1. Call `migrate` with the pool to create or update the schema.
-2. Create a `Log` with `Log::new(pool)`.
+2. Create a `Log` with `Log::new(Store::new(pool))`.
 3. Call `append` on the log to record an event.
 4. Call `subscribe` on the log to get a `Subscription`.
 5. Call `next` on the subscription to read the events one at a time.
 
 ```rust
-use evan::Event;
-use evan_postgres::{Log, migrate};
+use evan::{Event, Log};
+use evan_postgres::{Store, migrate};
 use sqlx::PgPool;
 
 async fn record_and_read(pool: PgPool) -> Result<(), Box<dyn std::error::Error>> {
     migrate(&pool).await?;
-    let log = Log::new(pool);
+    let log = Log::new(Store::new(pool));
 
     let event = Event::builder()
         .kind("account.opened")
@@ -89,6 +90,21 @@ reads the same event again, so the subscription does not skip an event. The
 place is kept only in the memory of the process. A new subscription starts at
 the first event again.
 
+## Errors
+
+`append` and `next` return the errors of the `evan` crate. The variant
+`StoreUnavailable` means that the database cannot be reached, or that the
+pool has no open connection. A later call can succeed. The variant
+`StoreFailed` is each other fault.
+
+The source of an error is the error of `sqlx`. If PostgreSQL rejected a
+statement, this error contains the diagnostic of the server, with its
+SQLSTATE code. For example, the code `42P01` tells that the table of events
+does not exist, because the application did not call `migrate`.
+
+PostgreSQL does not accept the NUL character in text. Thus `append` fails
+for an event whose kind contains this character.
+
 ## Order of Events
 
 The log is one sequence of events, in the order of recording. Each
@@ -108,6 +124,11 @@ at a time.
 
 A failed append rolls back and leaves a gap in the positions. A subscription
 reads the next higher position, so a gap has no effect on the order.
+
+If the connection fails while the database commits, the append returns an
+error, but the database can contain the event. Then a second append records
+the event two times. A later subscription shows if the log contains the
+event.
 
 ## Advisory Lock Key
 
