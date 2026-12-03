@@ -9,6 +9,7 @@
 //! [`Log`]: crate::Log
 //! [`Subscription`]: crate::Subscription
 
+mod acknowledge_events_error;
 mod append_event_error;
 #[cfg(test)]
 pub(crate) mod offline;
@@ -19,10 +20,11 @@ use std::fmt::Debug;
 
 use async_trait::async_trait;
 
+pub use self::acknowledge_events_error::AcknowledgeEventsError;
 pub use self::append_event_error::AppendEventError;
 pub use self::read_event_error::ReadEventError;
 pub use self::reader::Reader;
-use crate::Event;
+use crate::{Event, SubscriptionName};
 
 /// A place that keeps the events of a log, such as a database
 ///
@@ -52,6 +54,9 @@ use crate::Event;
 ///   event. This includes a reader that existed before the call.
 /// - A reader returns each event with the kind and the payload that the
 ///   store received.
+/// - The store keeps the place that a reader saves under its name for as long
+///   as it keeps its events. A reader with a name starts at the place that
+///   the store keeps for this name.
 ///
 /// [`Log`]: crate::Log
 /// [`Log::new`]: crate::Log::new
@@ -65,7 +70,10 @@ use crate::Event;
 /// use std::io;
 ///
 /// use async_trait::async_trait;
-/// use evan::{AppendEventError, Event, ReadEventError, Reader, Store};
+/// use evan::{
+///     AcknowledgeEventsError, AppendEventError, Event, ReadEventError, Reader, Store,
+///     SubscriptionName,
+/// };
 ///
 /// #[derive(Debug)]
 /// struct Offline;
@@ -80,7 +88,7 @@ use crate::Event;
 ///         Err(AppendEventError::StoreUnavailable { source: refused() })
 ///     }
 ///
-///     fn reader(&self) -> Box<dyn Reader> {
+///     fn reader(&self, _name: SubscriptionName) -> Box<dyn Reader> {
 ///         Box::new(Offline)
 ///     }
 /// }
@@ -89,6 +97,10 @@ use crate::Event;
 /// impl Reader for Offline {
 ///     async fn next(&mut self) -> Result<Option<Event>, ReadEventError> {
 ///         Err(ReadEventError::StoreUnavailable { source: refused() })
+///     }
+///
+///     async fn acknowledge(&mut self) -> Result<(), AcknowledgeEventsError> {
+///         Err(AcknowledgeEventsError::StoreUnavailable { source: refused() })
 ///     }
 /// }
 /// ```
@@ -103,10 +115,14 @@ pub trait Store: Debug + Send + Sync {
     /// fault. Put the cause in the `source` of the error.
     async fn append(&self, event: Event) -> Result<(), AppendEventError>;
 
-    /// Returns a reader that starts before the first event of the store
+    /// Returns a reader that starts at the place that the store keeps for a
+    /// name
+    ///
+    /// If the store keeps no place for the name, the reader starts before the
+    /// first event of the store.
     ///
     /// The function cannot fail, and it is not asynchronous. Thus it must not
     /// wait for input or output. A reader that needs a connection gets it in
-    /// its first call to [`Reader::next`].
-    fn reader(&self) -> Box<dyn Reader>;
+    /// its first call to [`Reader::next`], and it can read its place then.
+    fn reader(&self, name: SubscriptionName) -> Box<dyn Reader>;
 }

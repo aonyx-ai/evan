@@ -26,8 +26,9 @@ const MIGRATIONS_TABLE: &str = "evan_migrations";
 
 /// Applies the migrations of the log that the database does not have yet
 ///
-/// The first call creates the table `evan_events`. A later call applies only
-/// the migrations that a newer version of the crate added. Thus it is safe to
+/// The first call creates the tables `evan_events` and `evan_subscriptions`.
+/// A later call applies only the migrations that a newer version of the crate
+/// added. Thus it is safe to
 /// call the function at each start of the application. Call it before the
 /// first append or read.
 ///
@@ -111,6 +112,17 @@ mod tests {
         )])
     }
 
+    async fn apply_first_migration(pool: &PgPool) {
+        let first: Vec<Migration> = super::migrator().iter().take(1).cloned().collect();
+        let mut migrator = Migrator::with_migrations(first);
+        migrator.dangerous_set_table_name(super::MIGRATIONS_TABLE);
+
+        migrator
+            .run(pool)
+            .await
+            .expect("the first migration should succeed");
+    }
+
     async fn record_unknown_migration(pool: &PgPool) {
         sqlx::query(
             "INSERT INTO evan_migrations (version, description, success, checksum, \
@@ -160,6 +172,20 @@ mod tests {
         let results = join_all(migrations).await;
 
         assert_eq!(results, [true; MIGRATORS]);
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn migrate_on_database_of_an_earlier_version_adds_the_table_of_subscriptions(
+        pool: PgPool,
+    ) {
+        apply_first_migration(&pool).await;
+        let log = Log::new(Store::new(pool.clone()));
+        let mut subscription = log.subscribe("reader");
+
+        migrate(&pool).await.expect("migrate should succeed");
+        let next = subscription.next().await;
+
+        assert!(next.is_ok());
     }
 
     #[sqlx::test(migrations = false)]

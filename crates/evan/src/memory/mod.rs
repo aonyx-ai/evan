@@ -22,7 +22,7 @@
 //! log.append(Event::builder().kind("account.opened").payload(b"{}").build())
 //!     .await?;
 //!
-//! let mut subscription = log.subscribe();
+//! let mut subscription = log.subscribe("accounts");
 //! let event = subscription.next().await?;
 //!
 //! assert_eq!(
