@@ -1,11 +1,12 @@
 //! The store that keeps the events of a log in memory
 
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use async_trait::async_trait;
 
 use super::reader::Reader;
-use crate::{AppendEventError, Event};
+use crate::{AppendEventError, Event, SubscriptionName};
 
 /// A store that keeps the events of a log in the memory of the process
 ///
@@ -23,6 +24,10 @@ use crate::{AppendEventError, Event};
 /// a thread panics while it appends or reads, the store stays usable for the
 /// other threads, and it keeps all recorded events.
 ///
+/// The store also keeps the place that each subscription saves under its
+/// name. Thus a later subscription with the same name continues at the saved
+/// place. The places are lost with the events when the process stops.
+///
 /// [`Log::new`]: crate::Log::new
 ///
 /// # Examples
@@ -37,7 +42,7 @@ use crate::{AppendEventError, Event};
 /// log.append(Event::builder().kind("account.opened").payload(b"{}").build())
 ///     .await?;
 ///
-/// let mut subscription = log.subscribe();
+/// let mut subscription = log.subscribe("accounts");
 ///
 /// assert!(subscription.next().await?.is_some());
 /// # Ok(())
@@ -47,6 +52,9 @@ use crate::{AppendEventError, Event};
 pub struct Store {
     /// The recorded events, in the order of recording
     events: Arc<Mutex<Vec<Event>>>,
+
+    /// The saved place of each subscription, as the index of its next event
+    places: Arc<Mutex<HashMap<SubscriptionName, usize>>>,
 }
 
 impl Store {
@@ -64,7 +72,7 @@ impl Store {
     /// # async fn example() -> Result<(), Box<dyn std::error::Error>> {
     /// let log = Log::new(Store::new());
     ///
-    /// assert!(log.subscribe().next().await?.is_none());
+    /// assert!(log.subscribe("accounts").next().await?.is_none());
     /// # Ok(())
     /// # }
     /// ```
@@ -74,19 +82,20 @@ impl Store {
 
     /// Returns a copy of the event at an index of the store, if it exists
     pub(super) fn event_at(&self, index: usize) -> Option<Event> {
-        self.lock().get(index).cloned()
+        lock(&self.events).get(index).cloned()
     }
 
-    /// Locks the events of the store
+    /// Returns the place that is saved under a name
     ///
-    /// If a thread panicked while it held the lock, the mutex is poisoned.
-    /// This function then takes the lock all the same, because the events are
-    /// still valid. A thread holds the lock only to push one event or to clone
-    /// one event. A clone does not change the vector. `Vec::push` reserves
-    /// space before it writes the event. Thus a panic in a push leaves the
-    /// vector as it was before the push.
-    fn lock(&self) -> MutexGuard<'_, Vec<Event>> {
-        self.events.lock().unwrap_or_else(PoisonError::into_inner)
+    /// The place is the index of the next event. If no place is saved under
+    /// the name, the function returns the index of the first event.
+    pub(super) fn place(&self, name: &SubscriptionName) -> usize {
+        lock(&self.places).get(name).copied().unwrap_or(0)
+    }
+
+    /// Saves a place under a name and replaces the place that was there
+    pub(super) fn save_place(&self, name: SubscriptionName, next_index: usize) {
+        lock(&self.places).insert(name, next_index);
     }
 }
 
@@ -97,14 +106,30 @@ impl crate::Store for Store {
     /// The function locks the store for a short time and does not wait for
     /// anything else. It always returns `Ok`.
     async fn append(&self, event: Event) -> Result<(), AppendEventError> {
-        self.lock().push(event);
+        lock(&self.events).push(event);
 
         Ok(())
     }
 
-    fn reader(&self) -> Box<dyn crate::Reader> {
-        Box::new(Reader::new(self.clone()))
+    /// Returns a reader that starts at the place saved under a name
+    ///
+    /// The reader takes the saved place in this call.
+    fn reader(&self, name: SubscriptionName) -> Box<dyn crate::Reader> {
+        Box::new(Reader::builder().store(self.clone()).name(name).build())
     }
+}
+
+/// Locks a part of the store
+///
+/// If a thread panicked while it held the lock, the mutex is poisoned. This
+/// function then takes the lock all the same, because the data is still
+/// valid. A thread holds a lock only for one short step: to push or clone one
+/// event, or to read or replace one place. A clone or a read does not change
+/// the data. `Vec::push` reserves space before it writes the event, and
+/// `HashMap::insert` reserves space before it writes the place. Thus a panic
+/// in one of these steps leaves the data as it was before the step.
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 #[cfg(test)]
@@ -194,8 +219,8 @@ mod tests {
     #[test]
     fn append_from_several_threads_gives_each_subscription_the_same_order() {
         let log = Log::new(Store::new());
-        let mut first = log.subscribe();
-        let mut second = log.subscribe();
+        let mut first = log.subscribe("first");
+        let mut second = log.subscribe("second");
 
         append_from_several_threads(&log);
         let first = remaining_kinds(&mut first);
@@ -209,7 +234,7 @@ mod tests {
         let log = Log::new(Store::new());
 
         append_from_several_threads(&log);
-        let kinds = remaining_kinds(&mut log.subscribe());
+        let kinds = remaining_kinds(&mut log.subscribe("reader"));
         let kinds: Vec<Vec<String>> = (0..THREADS)
             .map(|thread| kinds_of_thread(&kinds, thread))
             .collect();
@@ -224,7 +249,7 @@ mod tests {
         expected.sort();
 
         append_from_several_threads(&log);
-        let mut kinds = remaining_kinds(&mut log.subscribe());
+        let mut kinds = remaining_kinds(&mut log.subscribe("reader"));
         kinds.sort();
 
         assert_eq!(kinds, expected);
@@ -233,7 +258,7 @@ mod tests {
     #[test]
     fn append_while_a_subscription_reads_gives_it_the_order_of_a_later_subscription() {
         let log = Log::new(Store::new());
-        let mut reader = log.subscribe();
+        let mut reader = log.subscribe("reader");
         let appending = AtomicBool::new(true);
 
         let during = thread::scope(|scope| {
@@ -244,7 +269,7 @@ mod tests {
             reader.join()
         })
         .expect("the thread that reads should not panic");
-        let after = remaining_kinds(&mut log.subscribe());
+        let after = remaining_kinds(&mut log.subscribe("reader"));
 
         assert_eq!(during, after);
     }
@@ -256,7 +281,7 @@ mod tests {
         let clone = Log::new(store);
 
         block_on(clone.append(event("account.opened"))).expect("append should succeed");
-        let first = block_on(log.subscribe().next()).expect("next should succeed");
+        let first = block_on(log.subscribe("reader").next()).expect("next should succeed");
 
         assert_eq!(first, Some(event("account.opened")));
     }
@@ -288,7 +313,7 @@ mod tests {
         let second = Log::new(Store::new());
 
         block_on(first.append(event("account.opened"))).expect("append should succeed");
-        let next = block_on(second.subscribe().next()).expect("next should succeed");
+        let next = block_on(second.subscribe("reader").next()).expect("next should succeed");
 
         assert_eq!(next, None);
     }

@@ -1,7 +1,7 @@
 //! The store that keeps the events of a log in PostgreSQL
 
 use async_trait::async_trait;
-use evan::{AppendEventError, Event};
+use evan::{AppendEventError, Event, SubscriptionName};
 use sqlx::PgPool;
 
 use crate::database;
@@ -23,8 +23,12 @@ const INSERT_EVENT: &str = "INSERT INTO evan_events (kind, payload) VALUES ($1, 
 /// database also refer to the same events, because the database holds the
 /// events and not the handle.
 ///
-/// The store does not create its table. Call [`migrate`] one time before the
-/// first append or read.
+/// The store does not create its tables. Call [`migrate`] one time before
+/// the first append or read.
+///
+/// The store keeps the place that each subscription saves under its name in
+/// the database. Thus a later subscription with the same name continues at
+/// the saved place, also in a different process.
 ///
 /// # Appends
 ///
@@ -37,8 +41,8 @@ const INSERT_EVENT: &str = "INSERT INTO evan_events (kind, payload) VALUES ($1, 
 ///
 /// # Errors
 ///
-/// An append or a read returns the `StoreUnavailable` variant of its error
-/// if the database cannot be reached. This includes a pool that has no open
+/// Each call returns the `StoreUnavailable` variant of its error if the
+/// database cannot be reached. This includes a pool that has no open
 /// connection. It returns the `StoreFailed` variant for each other fault.
 /// The source is the SQLx error, which includes the PostgreSQL diagnostic
 /// when the server rejected a statement.
@@ -59,7 +63,7 @@ const INSERT_EVENT: &str = "INSERT INTO evan_events (kind, payload) VALUES ($1, 
 /// log.append(Event::builder().kind("account.opened").payload(b"{}").build())
 ///     .await?;
 ///
-/// let mut subscription = log.subscribe();
+/// let mut subscription = log.subscribe("accounts");
 ///
 /// assert!(subscription.next().await?.is_some());
 /// # Ok(())
@@ -119,11 +123,12 @@ impl evan::Store for Store {
         self.record(&event).await.map_err(database::append_error)
     }
 
-    /// Returns a reader that starts before the first event of the store
+    /// Returns a reader that starts at the place saved under a name
     ///
-    /// The function does not connect to the database.
-    fn reader(&self) -> Box<dyn evan::Reader> {
-        Box::new(Reader::new(self.pool.clone()))
+    /// The function does not connect to the database. The reader reads its
+    /// saved place in its first call to `next`.
+    fn reader(&self, name: SubscriptionName) -> Box<dyn evan::Reader> {
+        Box::new(Reader::builder().pool(self.pool.clone()).name(name).build())
     }
 }
 
@@ -268,7 +273,7 @@ mod tests {
         let log = log_with_connections(pool_options, connect_options).await;
 
         append_from_several_connections(&log).await;
-        let kinds = remaining_kinds(&mut log.subscribe()).await;
+        let kinds = remaining_kinds(&mut log.subscribe("reader")).await;
         let kinds: Vec<Vec<String>> = (0..APPENDERS)
             .map(|appender| kinds_of_appender(&kinds, appender))
             .collect();
@@ -286,7 +291,7 @@ mod tests {
         expected.sort();
 
         append_from_several_connections(&log).await;
-        let mut kinds = remaining_kinds(&mut log.subscribe()).await;
+        let mut kinds = remaining_kinds(&mut log.subscribe("reader")).await;
         kinds.sort();
 
         assert_eq!(kinds, expected);
@@ -303,7 +308,11 @@ mod tests {
         log.append(event.clone())
             .await
             .expect("append should succeed");
-        let next = log.subscribe().next().await.expect("next should succeed");
+        let next = log
+            .subscribe("reader")
+            .next()
+            .await
+            .expect("next should succeed");
 
         assert_eq!(next, Some(event));
     }
@@ -314,7 +323,7 @@ mod tests {
         connect_options: PgConnectOptions,
     ) {
         let log = log_with_connections(pool_options, connect_options).await;
-        let mut reader = log.subscribe();
+        let mut reader = log.subscribe("reader");
         let appending = Cell::new(true);
 
         let ((), during) = join(
@@ -325,7 +334,7 @@ mod tests {
             kinds_while_appending(&mut reader, &appending),
         )
         .await;
-        let after = remaining_kinds(&mut log.subscribe()).await;
+        let after = remaining_kinds(&mut log.subscribe("reader")).await;
 
         assert_eq!(during, after);
     }
@@ -337,7 +346,7 @@ mod tests {
     ) {
         let pool = pool_with_connections(pool_options, connect_options).await;
         let log = migrated_log(pool.clone()).await;
-        let mut reader = log.subscribe();
+        let mut reader = log.subscribe("reader");
         let mut earlier = pool.begin().await.expect("the transaction should begin");
         lock::acquire(&mut earlier)
             .await
@@ -358,7 +367,7 @@ mod tests {
         .await;
         append.expect("append should succeed");
         during.extend(remaining_kinds(&mut reader).await);
-        let after = remaining_kinds(&mut log.subscribe()).await;
+        let after = remaining_kinds(&mut log.subscribe("reader")).await;
 
         assert_eq!(during, after);
     }
@@ -374,7 +383,11 @@ mod tests {
         log.append(event.clone())
             .await
             .expect("append should succeed");
-        let next = log.subscribe().next().await.expect("next should succeed");
+        let next = log
+            .subscribe("reader")
+            .next()
+            .await
+            .expect("next should succeed");
 
         assert_eq!(
             next.map(|event| event.payload().clone()),
@@ -449,7 +462,11 @@ mod tests {
             .append(event("account.opened"))
             .await
             .expect("append should succeed");
-        let next = log.subscribe().next().await.expect("next should succeed");
+        let next = log
+            .subscribe("reader")
+            .next()
+            .await
+            .expect("next should succeed");
 
         assert_eq!(next, Some(event("account.opened")));
     }

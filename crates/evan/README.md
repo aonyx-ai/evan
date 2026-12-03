@@ -11,10 +11,18 @@ that does not know the types of the application can still carry an event and
 show its kind.
 
 The application appends events to a `Log`. A `Subscription` returns these
-events from the beginning of the log, in the order of recording. When a
-subscription has returned all events, `next` returns `None`. If the log records
-more events after that, a later call to `next` returns them. The functions are
-asynchronous, so they work with any executor of futures.
+events in the order of recording. When a subscription has returned all events,
+`next` returns `None`. If the log records more events after that, a later call
+to `next` returns them. The functions are asynchronous, so they work with any
+executor of futures.
+
+A subscription has a name, and the log keeps one place for each name. After
+the application has handled the events, it calls `acknowledge`, and the log
+saves the place. A later subscription with the same name continues after the
+acknowledged events. If the process stops before the acknowledgment, the next
+subscription returns the same events again. Thus the application gets each
+event one time or more, and it must accept an event that it has handled
+before. A subscription with a new name starts at the beginning of the log.
 
 A log keeps its events in a store, and the application chooses the store when
 it creates the log. The `memory` module holds a store that keeps its events in
@@ -38,9 +46,10 @@ async fn record_and_read() -> Result<(), Box<dyn std::error::Error>> {
         .build();
     log.append(event).await?;
 
-    let mut subscription = log.subscribe();
+    let mut subscription = log.subscribe("accounts");
     while let Some(event) = subscription.next().await? {
         assert_eq!(event.kind().get(), "account.opened");
+        subscription.acknowledge().await?;
     }
 
     Ok(())
@@ -49,8 +58,9 @@ async fn record_and_read() -> Result<(), Box<dyn std::error::Error>> {
 
 ## Errors
 
-`append` and `next` return an error when the store fails. The store in memory
-never fails, but the functions return a `Result` with each store. Thus the
+`append`, `next`, and `acknowledge` return an error when the store fails. The
+store in memory never fails, but the functions return a `Result` with each
+store. Thus the
 code of the application does not change when it changes the store.
 
 An error has two variants. `StoreUnavailable` means that the store cannot be

@@ -4,10 +4,10 @@ use std::io;
 
 use async_trait::async_trait;
 
-use super::{AppendEventError, ReadEventError, Reader, Store};
-use crate::Event;
+use super::{AcknowledgeEventsError, AppendEventError, ReadEventError, Reader, Store};
+use crate::{Event, SubscriptionName};
 
-/// A store whose appends and reads fail, because it cannot be reached
+/// A store whose calls all fail, because it cannot be reached
 ///
 /// The tests use it to show that a log and a subscription return the error
 /// of their store. The type is also its own reader.
@@ -19,6 +19,10 @@ impl Reader for Offline {
     async fn next(&mut self) -> Result<Option<Event>, ReadEventError> {
         Err(ReadEventError::StoreUnavailable { source: refused() })
     }
+
+    async fn acknowledge(&mut self) -> Result<(), AcknowledgeEventsError> {
+        Err(AcknowledgeEventsError::StoreUnavailable { source: refused() })
+    }
 }
 
 #[async_trait]
@@ -27,7 +31,7 @@ impl Store for Offline {
         Err(AppendEventError::StoreUnavailable { source: refused() })
     }
 
-    fn reader(&self) -> Box<dyn Reader> {
+    fn reader(&self, _name: SubscriptionName) -> Box<dyn Reader> {
         Box::new(Self)
     }
 }

@@ -1,9 +1,10 @@
 //! The reader that returns the events of a store in memory
 
 use async_trait::async_trait;
+use bon::bon;
 
 use super::Store;
-use crate::{Event, ReadEventError};
+use crate::{AcknowledgeEventsError, Event, ReadEventError, SubscriptionName};
 
 /// The reader of a [`Store`], which returns its events in the order of
 /// recording
@@ -16,22 +17,51 @@ pub(super) struct Reader {
     /// The store that the reader reads
     store: Store,
 
+    /// The name under which the store keeps the place of the reader
+    name: SubscriptionName,
+
     /// The index of the event that the next call to `next` returns
     next_index: usize,
+
+    /// The place that the next call to `acknowledge` saves
+    ///
+    /// The value is `None` while the reader has returned no event after its
+    /// last acknowledgment. Then the reader has no place to save.
+    unacknowledged: Option<usize>,
 }
 
+#[bon]
 impl Reader {
-    /// Creates a reader before the first event of a store
-    pub(super) fn new(store: Store) -> Self {
+    /// Creates a reader at the place that a store keeps for a name
+    #[builder]
+    pub(super) fn new(store: Store, name: SubscriptionName) -> Self {
+        let next_index = store.place(&name);
+
         Self {
             store,
-            next_index: 0,
+            name,
+            next_index,
+            unacknowledged: None,
         }
     }
 }
 
 #[async_trait]
 impl crate::Reader for Reader {
+    /// Saves the place of the reader in the store, under its name
+    ///
+    /// If the reader has no place to save, the function does not change the
+    /// store. If not, it locks the store for a short time and does not wait
+    /// for anything else. It always returns `Ok`.
+    async fn acknowledge(&mut self) -> Result<(), AcknowledgeEventsError> {
+        let Some(next_index) = self.unacknowledged.take() else {
+            return Ok(());
+        };
+        self.store.save_place(self.name.clone(), next_index);
+
+        Ok(())
+    }
+
     /// Returns the next event of the store, or `None` when no event is left
     ///
     /// The function locks the store for a short time and does not wait for
@@ -41,6 +71,7 @@ impl crate::Reader for Reader {
             return Ok(None);
         };
         self.next_index += 1;
+        self.unacknowledged = Some(self.next_index);
 
         Ok(Some(event))
     }
@@ -73,6 +104,68 @@ mod tests {
         events
     }
 
+    fn acknowledge(subscription: &mut Subscription) {
+        block_on(subscription.acknowledge()).expect("acknowledge should succeed");
+    }
+
+    #[test]
+    fn acknowledge_after_empty_read_keeps_a_place_that_was_saved_later() {
+        let log = Log::new(Store::new());
+        let mut stale = log.subscribe("reader");
+        block_on(stale.next()).expect("next should succeed");
+        append(&log, "account.opened");
+        let mut subscription = log.subscribe("reader");
+        block_on(subscription.next()).expect("next should succeed");
+        acknowledge(&mut subscription);
+
+        acknowledge(&mut stale);
+        let events = remaining(&mut log.subscribe("reader"));
+
+        assert_eq!(events, []);
+    }
+
+    #[test]
+    fn acknowledge_after_next_lets_a_later_subscription_continue_after_the_event() {
+        let log = Log::new(Store::new());
+        append(&log, "account.opened");
+        append(&log, "account.closed");
+        let mut subscription = log.subscribe("reader");
+        block_on(subscription.next()).expect("next should succeed");
+
+        acknowledge(&mut subscription);
+        let events = remaining(&mut log.subscribe("reader"));
+
+        assert_eq!(events, [event("account.closed")]);
+    }
+
+    #[test]
+    fn acknowledge_before_next_keeps_the_saved_place() {
+        let log = Log::new(Store::new());
+        append(&log, "account.opened");
+        append(&log, "account.closed");
+        let mut subscription = log.subscribe("reader");
+        block_on(subscription.next()).expect("next should succeed");
+        acknowledge(&mut subscription);
+
+        acknowledge(&mut log.subscribe("reader"));
+        let events = remaining(&mut log.subscribe("reader"));
+
+        assert_eq!(events, [event("account.closed")]);
+    }
+
+    #[test]
+    fn acknowledge_on_one_name_keeps_the_place_of_another_name() {
+        let log = Log::new(Store::new());
+        append(&log, "account.opened");
+        let mut subscription = log.subscribe("first");
+        block_on(subscription.next()).expect("next should succeed");
+
+        acknowledge(&mut subscription);
+        let events = remaining(&mut log.subscribe("second"));
+
+        assert_eq!(events, [event("account.opened")]);
+    }
+
     #[test]
     fn implements_send() {
         fn assert_send<T: Send>() {}
@@ -97,7 +190,7 @@ mod tests {
     #[test]
     fn next_after_caught_up_and_append_returns_the_new_event() {
         let log = Log::new(Store::new());
-        let mut subscription = log.subscribe();
+        let mut subscription = log.subscribe("reader");
         append(&log, "account.opened");
         remaining(&mut subscription);
 
@@ -110,7 +203,7 @@ mod tests {
     #[test]
     fn next_after_caught_up_returns_none() {
         let log = Log::new(Store::new());
-        let mut subscription = log.subscribe();
+        let mut subscription = log.subscribe("reader");
         append(&log, "account.opened");
         remaining(&mut subscription);
 
@@ -122,7 +215,7 @@ mod tests {
     #[test]
     fn next_on_empty_log_returns_none() {
         let log = Log::new(Store::new());
-        let mut subscription = log.subscribe();
+        let mut subscription = log.subscribe("reader");
 
         let next = block_on(subscription.next()).expect("next should succeed");
 
@@ -134,8 +227,8 @@ mod tests {
         let log = Log::new(Store::new());
         append(&log, "account.opened");
         append(&log, "account.closed");
-        let mut first = log.subscribe();
-        let mut second = log.subscribe();
+        let mut first = log.subscribe("first");
+        let mut second = log.subscribe("second");
         remaining(&mut first);
 
         let events = remaining(&mut second);
@@ -146,7 +239,7 @@ mod tests {
     #[test]
     fn next_on_subscription_created_before_append_returns_the_event() {
         let log = Log::new(Store::new());
-        let mut subscription = log.subscribe();
+        let mut subscription = log.subscribe("reader");
 
         append(&log, "account.opened");
         let next = block_on(subscription.next()).expect("next should succeed");
@@ -155,9 +248,21 @@ mod tests {
     }
 
     #[test]
+    fn next_on_subscription_without_acknowledgment_returns_the_events_again() {
+        let log = Log::new(Store::new());
+        append(&log, "account.opened");
+        append(&log, "account.closed");
+        remaining(&mut log.subscribe("reader"));
+
+        let events = remaining(&mut log.subscribe("reader"));
+
+        assert_eq!(events, [event("account.opened"), event("account.closed")]);
+    }
+
+    #[test]
     fn next_returns_each_event_once() {
         let log = Log::new(Store::new());
-        let mut subscription = log.subscribe();
+        let mut subscription = log.subscribe("reader");
         append(&log, "account.opened");
         block_on(subscription.next()).expect("next should succeed");
 
@@ -174,7 +279,7 @@ mod tests {
         append(&log, "account.opened");
         append(&log, "account.renamed");
         append(&log, "account.closed");
-        let mut subscription = log.subscribe();
+        let mut subscription = log.subscribe("reader");
 
         let events = remaining(&mut subscription);
 

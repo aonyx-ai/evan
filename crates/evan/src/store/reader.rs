@@ -4,7 +4,7 @@ use std::fmt::Debug;
 
 use async_trait::async_trait;
 
-use super::ReadEventError;
+use super::{AcknowledgeEventsError, ReadEventError};
 use crate::Event;
 
 /// The part of a [`Store`] that returns its events one at a time
@@ -14,31 +14,44 @@ use crate::Event;
 /// subscription calls its reader.
 ///
 /// A reader holds a place in the events of one store. The place is private to
-/// the reader. Thus each store chooses how it finds the next event, and no
-/// other code sees a position.
+/// the reader and its store. Thus each store chooses how it finds the next
+/// event and how it saves a place, and no other code sees a position.
 ///
 /// # Contract
 ///
-/// - A new reader starts before the first event of the store.
-/// - `next` returns each event one time, in the order of the store.
+/// - A new reader starts at the place that the store keeps for the name of
+///   the reader. If the store keeps no place for the name, the reader starts
+///   before the first event of the store.
+/// - `next` returns each event after this place one time, in the order of
+///   the store.
 /// - `next` returns `Ok(None)` when the reader has returned every event that
 ///   the store holds now. It does not wait for new events. If the store
 ///   records more events after that, a later call returns them.
 /// - After `next` returns an error, the reader stays at the same place. Thus
 ///   the next call tries to read the same event again.
+/// - `acknowledge` saves the place after the last event that `next` returned,
+///   under the name of the reader.
+/// - `acknowledge` changes nothing if the reader has returned no event after
+///   its last successful acknowledgment. Only a returned event gives the
+///   reader a place to save.
+/// - After `acknowledge` returns an error, the reader still has the place to
+///   save. Thus a later call tries to save it again.
+/// - `next` does not save a place. Thus a new reader with the same name
+///   returns again each event that was not acknowledged.
 ///
 /// [`Store`]: super::Store
 /// [`Subscription::next`]: crate::Subscription::next
 ///
 /// # Examples
 ///
-/// This reader returns the events of a list that it owns.
+/// This reader returns the events of a list that it owns. It saves no place,
+/// so `acknowledge` does nothing.
 ///
 /// ```
 /// use std::collections::VecDeque;
 ///
 /// use async_trait::async_trait;
-/// use evan::{Event, ReadEventError, Reader};
+/// use evan::{AcknowledgeEventsError, Event, ReadEventError, Reader};
 ///
 /// #[derive(Debug)]
 /// struct Queue {
@@ -49,6 +62,10 @@ use crate::Event;
 /// impl Reader for Queue {
 ///     async fn next(&mut self) -> Result<Option<Event>, ReadEventError> {
 ///         Ok(self.events.pop_front())
+///     }
+///
+///     async fn acknowledge(&mut self) -> Result<(), AcknowledgeEventsError> {
+///         Ok(())
 ///     }
 /// }
 /// ```
@@ -62,4 +79,13 @@ pub trait Reader: Debug + Send + Sync {
     /// reached now. Returns [`ReadEventError::StoreFailed`] for each other
     /// fault. Put the cause in the `source` of the error.
     async fn next(&mut self) -> Result<Option<Event>, ReadEventError>;
+
+    /// Saves the place after the last event that `next` returned
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AcknowledgeEventsError::StoreUnavailable`] if the store
+    /// cannot be reached now. Returns [`AcknowledgeEventsError::StoreFailed`]
+    /// for each other fault. Put the cause in the `source` of the error.
+    async fn acknowledge(&mut self) -> Result<(), AcknowledgeEventsError>;
 }

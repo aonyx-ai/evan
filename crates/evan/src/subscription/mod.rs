@@ -1,24 +1,44 @@
 //! A reader that pulls the events of a log
 
-use crate::{Event, ReadEventError, Reader};
+mod subscription_name;
+
+pub use self::subscription_name::SubscriptionName;
+use crate::{AcknowledgeEventsError, Event, ReadEventError, Reader};
 
 /// A reader that returns the events of a [`Log`] in the order of recording
 ///
-/// [`Log::subscribe`] creates a subscription at the beginning of the log.
-/// Each call to [`next`] returns the next event, until the subscription has
-/// returned all events of the log. The subscription keeps its place in the log
-/// privately, and it returns each event one time. Each subscription has its
-/// own place, so two subscriptions do not change each other.
+/// [`Log::subscribe`] creates a subscription with a name. Each call to
+/// [`next`] returns the next event, until the subscription has returned all
+/// events of the log. The subscription keeps its place in the log privately,
+/// and it returns each event one time.
 ///
-/// The place is only in the memory of the process. When the subscription is
-/// dropped, the place is lost, and a new subscription starts at the beginning
-/// of the log again.
+/// # Acknowledgment
 ///
-/// A subscription sees each event that any handle of the log appends, also
-/// after the subscription was created.
+/// [`next`] moves the place only in the memory of the process. After the
+/// application has handled the events, it calls [`acknowledge`]. The log then
+/// saves the place under the name of the subscription. A later subscription
+/// with the same name continues after the acknowledged events. If the store
+/// of the log keeps its data after the process stops, this is also true after
+/// a restart.
+///
+/// If the process stops before the acknowledgment, the next subscription
+/// returns the same events again. Thus the application gets each event one
+/// time or more, and it must accept an event that it has handled before.
+///
+/// A subscription starts at the beginning of the log only if the log has no
+/// saved place for its name. This is the case until a subscription with this
+/// name acknowledges an event.
+///
+/// # Names
+///
+/// Two subscriptions with different names do not change each other. Do not
+/// use two subscriptions with the same name at the same time. Each one saves
+/// its own place under the name, so the last acknowledgment replaces the
+/// other.
 ///
 /// [`Log`]: crate::Log
 /// [`Log::subscribe`]: crate::Log::subscribe
+/// [`acknowledge`]: Subscription::acknowledge
 /// [`next`]: Subscription::next
 ///
 /// # Examples
@@ -34,13 +54,22 @@ use crate::{Event, ReadEventError, Reader};
 /// log.append(Event::builder().kind("account.closed").payload(b"{}").build())
 ///     .await?;
 ///
-/// let mut subscription = log.subscribe();
-/// let mut kinds = Vec::new();
-/// while let Some(event) = subscription.next().await? {
-///     kinds.push(event.kind().get().to_owned());
-/// }
+/// let mut subscription = log.subscribe("accounts");
+/// let first = subscription.next().await?;
+/// subscription.acknowledge().await?;
+/// drop(subscription);
 ///
-/// assert_eq!(kinds, ["account.opened", "account.closed"]);
+/// let mut subscription = log.subscribe("accounts");
+/// let second = subscription.next().await?;
+///
+/// assert_eq!(
+///     first.map(|event| event.kind().get().to_owned()),
+///     Some("account.opened".to_owned())
+/// );
+/// assert_eq!(
+///     second.map(|event| event.kind().get().to_owned()),
+///     Some("account.closed".to_owned())
+/// );
 /// # Ok(())
 /// # }
 /// ```
@@ -56,6 +85,46 @@ impl Subscription {
         Self { reader }
     }
 
+    /// Saves the place after the last event that [`next`] returned
+    ///
+    /// Call this function after the application has handled the events. A
+    /// later subscription with the same name then continues after these
+    /// events. One call acknowledges every event that the subscription has
+    /// returned, so the application can handle several events before it
+    /// calls the function.
+    ///
+    /// The function changes nothing if the subscription has returned no
+    /// event after its last successful acknowledgment. Thus an application
+    /// can call it after a call to [`next`] that returned `None`.
+    ///
+    /// [`next`]: Subscription::next
+    ///
+    /// # Errors
+    ///
+    /// Returns an [`AcknowledgeEventsError`] if the store cannot save the
+    /// place. The subscription then keeps its place, so a later call tries to
+    /// save it again.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use evan::{Event, Log};
+    ///
+    /// # fn apply(event: &Event) {}
+    /// # async fn example(log: Log) -> Result<(), Box<dyn std::error::Error>> {
+    /// let mut subscription = log.subscribe("accounts");
+    ///
+    /// while let Some(event) = subscription.next().await? {
+    ///     apply(&event);
+    ///     subscription.acknowledge().await?;
+    /// }
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub async fn acknowledge(&mut self) -> Result<(), AcknowledgeEventsError> {
+        self.reader.acknowledge().await
+    }
+
     /// Returns the next event of the log, or `None` when no event is left
     ///
     /// `None` does not mean that the subscription is finished. It means that
@@ -67,6 +136,11 @@ impl Subscription {
     /// The function does not wait for new events. If no event is left, it
     /// returns `None`. To read events that come later, call the function
     /// again later.
+    ///
+    /// The function does not save the place of the subscription. Call
+    /// [`acknowledge`] for that.
+    ///
+    /// [`acknowledge`]: Subscription::acknowledge
     ///
     /// # Errors
     ///
@@ -82,7 +156,7 @@ impl Subscription {
     ///
     /// # async fn example() -> Result<(), Box<dyn std::error::Error>> {
     /// let log = Log::new(Store::new());
-    /// let mut subscription = log.subscribe();
+    /// let mut subscription = log.subscribe("accounts");
     ///
     /// assert_eq!(subscription.next().await?, None);
     ///
@@ -106,10 +180,17 @@ mod tests {
     use crate::executor::block_on;
     use crate::memory::Store;
     use crate::store::offline::Offline;
-    use crate::{Event, Log, ReadEventError};
+    use crate::{AcknowledgeEventsError, Event, Log, ReadEventError};
 
     fn event(kind: &str) -> Event {
         Event::builder().kind(kind).payload(Vec::new()).build()
+    }
+
+    fn acknowledge_variant(error: &AcknowledgeEventsError) -> &'static str {
+        match error {
+            AcknowledgeEventsError::StoreUnavailable { .. } => "store unavailable",
+            AcknowledgeEventsError::StoreFailed { .. } => "store failed",
+        }
     }
 
     fn variant(error: &ReadEventError) -> &'static str {
@@ -117,6 +198,29 @@ mod tests {
             ReadEventError::StoreUnavailable { .. } => "store unavailable",
             ReadEventError::StoreFailed { .. } => "store failed",
         }
+    }
+
+    #[test]
+    fn acknowledge_saves_the_place_in_the_store() {
+        let log = Log::new(Store::new());
+        block_on(log.append(event("account.opened"))).expect("append should succeed");
+        block_on(log.append(event("account.closed"))).expect("append should succeed");
+        let mut subscription = log.subscribe("reader");
+        block_on(subscription.next()).expect("next should succeed");
+
+        block_on(subscription.acknowledge()).expect("acknowledge should succeed");
+        let next = block_on(log.subscribe("reader").next()).expect("next should succeed");
+
+        assert_eq!(next, Some(event("account.closed")));
+    }
+
+    #[test]
+    fn acknowledge_with_unavailable_store_returns_the_error_of_the_store() {
+        let mut subscription = Log::new(Offline).subscribe("reader");
+
+        let error = block_on(subscription.acknowledge()).expect_err("acknowledge should fail");
+
+        assert_eq!(acknowledge_variant(&error), "store unavailable");
     }
 
     #[test]
@@ -144,7 +248,7 @@ mod tests {
     fn next_returns_the_event_of_the_store() {
         let log = Log::new(Store::new());
         block_on(log.append(event("account.opened"))).expect("append should succeed");
-        let mut subscription = log.subscribe();
+        let mut subscription = log.subscribe("reader");
 
         let next = block_on(subscription.next()).expect("next should succeed");
 
@@ -153,7 +257,7 @@ mod tests {
 
     #[test]
     fn next_with_unavailable_store_returns_the_error_of_the_store() {
-        let mut subscription = Log::new(Offline).subscribe();
+        let mut subscription = Log::new(Offline).subscribe("reader");
 
         let error = block_on(subscription.next()).expect_err("next should fail");
 

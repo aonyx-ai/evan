@@ -5,7 +5,7 @@
 //! between the two in one place. Each error of the log keeps the error of
 //! `sqlx` as its source, so the caller still gets each detail.
 
-use evan::{AppendEventError, ReadEventError};
+use evan::{AcknowledgeEventsError, AppendEventError, ReadEventError};
 
 /// The SQLSTATE codes, or their prefixes, that tell that the database stops
 /// or refuses connections
@@ -44,6 +44,20 @@ pub(crate) fn is_unavailable(error: &sqlx::Error) -> bool {
         | sqlx::Error::InvalidSavePointStatement
         | sqlx::Error::BeginFailed => false,
         _ => false,
+    }
+}
+
+/// Returns the error of an acknowledgment that has an error of the driver as
+/// its source
+pub(crate) fn acknowledge_error(error: sqlx::Error) -> AcknowledgeEventsError {
+    if is_unavailable(&error) {
+        return AcknowledgeEventsError::StoreUnavailable {
+            source: Box::new(error),
+        };
+    }
+
+    AcknowledgeEventsError::StoreFailed {
+        source: Box::new(error),
     }
 }
 

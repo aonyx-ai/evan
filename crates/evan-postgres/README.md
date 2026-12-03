@@ -29,8 +29,10 @@ these steps:
 1. Call `migrate` with the pool to create or update the schema.
 2. Create a `Log` with `Log::new(Store::new(pool))`.
 3. Call `append` on the log to record an event.
-4. Call `subscribe` on the log to get a `Subscription`.
+4. Call `subscribe` on the log with a name to get a `Subscription`.
 5. Call `next` on the subscription to read the events one at a time.
+6. Call `acknowledge` on the subscription after the application handled the
+   events.
 
 ```rust
 use evan::{Event, Log};
@@ -47,9 +49,10 @@ async fn record_and_read(pool: PgPool) -> Result<(), Box<dyn std::error::Error>>
         .build();
     log.append(event).await?;
 
-    let mut subscription = log.subscribe();
+    let mut subscription = log.subscribe("accounts");
     while let Some(event) = subscription.next().await? {
         assert_eq!(event.kind().get(), "account.opened");
+        subscription.acknowledge().await?;
     }
 
     Ok(())
@@ -63,7 +66,8 @@ the `migrations` directory of the crate. The crate embeds these files when it
 compiles, so the application needs no file at run time.
 
 `migrate` applies the migrations that the database does not have yet, with
-the migrations of `sqlx`. The first call creates the table `evan_events`.
+the migrations of `sqlx`. The first call creates the tables `evan_events` and
+`evan_subscriptions`.
 After an update of the crate, the next call applies the new migrations. Thus
 the application can call `migrate` at each start.
 
@@ -77,8 +81,10 @@ It applies the statements of the files in `migrations` with its own tool.
 
 ## Reading Events
 
-A subscription starts at the first event of the log. Each call to `next`
-returns the next event, and each event comes one time.
+A subscription has a name, and the database keeps one place for each name in
+the table `evan_subscriptions`. A subscription continues at the place that is
+saved under its name. If no place is saved, it starts at the first event of
+the log. Each call to `next` returns the next event.
 
 When `next` returns `None`, the subscription has read every event that the
 log holds now. This does not mean that the subscription is finished. If the
@@ -86,13 +92,22 @@ log records more events after that, a later call to `next` returns them.
 `next` does not wait for new events, so the application calls it again later.
 
 If `next` returns an error, the subscription keeps its place. The next call
-reads the same event again, so the subscription does not skip an event. The
-place is kept only in the memory of the process. A new subscription starts at
-the first event again.
+reads the same event again, so the subscription does not skip an event.
+
+`next` moves the place only in the memory of the process. `acknowledge` saves
+the place in the database. A later subscription with the same name then
+continues after the acknowledged events, also in a different process. If the
+process stops before the acknowledgment, the next subscription returns the
+same events again. Thus the application must accept an event that it has
+handled before.
+
+Use each name in only one process at a time. Two subscriptions with the same
+name each save their own place, so the last acknowledgment replaces the
+other.
 
 ## Errors
 
-`append` and `next` return the errors of the `evan` crate. The variant
+`append`, `next`, and `acknowledge` return the errors of the `evan` crate. The variant
 `StoreUnavailable` means that the database cannot be reached, or that the
 pool has no open connection. A later call can succeed. The variant
 `StoreFailed` is each other fault.

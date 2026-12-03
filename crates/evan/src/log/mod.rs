@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use crate::{AppendEventError, Event, Store, Subscription};
+use crate::{AppendEventError, Event, Store, Subscription, SubscriptionName};
 
 /// An event log that records events and returns them in the order of
 /// recording
@@ -38,7 +38,7 @@ use crate::{AppendEventError, Event, Store, Subscription};
 ///     .append(Event::builder().kind("account.opened").payload(b"{}").build())
 ///     .await?;
 ///
-/// let mut subscription = log.subscribe();
+/// let mut subscription = log.subscribe("accounts");
 ///
 /// assert!(subscription.next().await?.is_some());
 /// # Ok(())
@@ -97,12 +97,15 @@ impl Log {
         self.store.append(event).await
     }
 
-    /// Returns a subscription that starts at the beginning of the log
+    /// Returns a subscription that continues at the place saved under a name
     ///
-    /// The subscription returns every event of the log, also the events that
-    /// were recorded before this call. Each subscription keeps its own place in
-    /// the log, so two subscriptions do not change each other. The function
-    /// does not wait for the store.
+    /// The log keeps one place for each name. [`Subscription::acknowledge`]
+    /// saves this place. If no place is saved under the name, the
+    /// subscription starts at the beginning of the log. It then returns every
+    /// event, also the events that were recorded before this call.
+    ///
+    /// Give each reader of the log a name of its own, such as the name of a
+    /// projection. The function does not wait for the store.
     ///
     /// # Examples
     ///
@@ -110,7 +113,7 @@ impl Log {
     /// use evan::{Log, ReadEventError};
     ///
     /// async fn recorded_kinds(log: &Log) -> Result<Vec<String>, ReadEventError> {
-    ///     let mut subscription = log.subscribe();
+    ///     let mut subscription = log.subscribe("accounts");
     ///     let mut kinds = Vec::new();
     ///
     ///     while let Some(event) = subscription.next().await? {
@@ -120,8 +123,8 @@ impl Log {
     ///     Ok(kinds)
     /// }
     /// ```
-    pub fn subscribe(&self) -> Subscription {
-        Subscription::new(self.store.reader())
+    pub fn subscribe(&self, name: impl Into<SubscriptionName>) -> Subscription {
+        Subscription::new(self.store.reader(name.into()))
     }
 }
 
@@ -152,7 +155,8 @@ mod tests {
         let log = Log::new(store.clone());
 
         block_on(log.append(event("account.opened"))).expect("append should succeed");
-        let next = block_on(Log::new(store).subscribe().next()).expect("next should succeed");
+        let next =
+            block_on(Log::new(store).subscribe("reader").next()).expect("next should succeed");
 
         assert_eq!(next, Some(event("account.opened")));
     }
@@ -172,7 +176,7 @@ mod tests {
         let clone = log.clone();
 
         block_on(clone.append(event("account.opened"))).expect("append should succeed");
-        let next = block_on(log.subscribe().next()).expect("next should succeed");
+        let next = block_on(log.subscribe("reader").next()).expect("next should succeed");
 
         assert_eq!(next, Some(event("account.opened")));
     }
