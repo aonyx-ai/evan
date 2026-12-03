@@ -9,6 +9,10 @@ typed_fields::name! {
     /// event keeps its kind, so the name must not change when the application
     /// renames a Rust type or a variant.
     ///
+    /// A store can refuse a text that it cannot keep. For example, a store in
+    /// PostgreSQL does not accept the NUL character, and the store in memory
+    /// does. Thus do not use this character in a kind.
+    ///
     /// # Examples
     ///
     /// ```

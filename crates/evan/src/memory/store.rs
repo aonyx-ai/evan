@@ -153,7 +153,7 @@ mod tests {
 
     use super::Store;
     use crate::executor::block_on;
-    use crate::{Event, Log, Subscription};
+    use crate::{Event, Log, Subscription, Tag};
 
     /// The number of threads that append at the same time
     const THREADS: usize = 8;
@@ -291,6 +291,21 @@ mod tests {
         let kinds = remaining_kinds(&mut log.subscribe("reader"));
 
         assert_eq!(kinds, ["account.opened", "account.opened"]);
+    }
+
+    #[test]
+    fn append_records_an_equal_event() {
+        let log = Log::new(Store::new());
+        let event = Event::builder()
+            .kind("account.opened")
+            .tags([Tag::new("account:123"), Tag::new("user:ada")])
+            .payload(br#"{"owner":"Ada"}"#)
+            .build();
+
+        block_on(log.append(event.clone())).expect("append should succeed");
+        let next = block_on(log.subscribe("reader").next()).expect("next should succeed");
+
+        assert_eq!(next, Some(event));
     }
 
     #[test]

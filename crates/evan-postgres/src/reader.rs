@@ -2,7 +2,7 @@
 
 use async_trait::async_trait;
 use bon::Builder;
-use evan::{AcknowledgeEventsError, Event, EventId, ReadEventError, SubscriptionName};
+use evan::{AcknowledgeEventsError, Event, EventId, ReadEventError, SubscriptionName, Tag};
 use indoc::indoc;
 use sqlx::PgPool;
 use sqlx::types::Uuid;
@@ -15,7 +15,7 @@ use crate::database;
 /// the next higher position and not for the position plus one, so a gap does
 /// not stop the reader.
 const SELECT_NEXT_EVENT: &str = indoc! {"
-    SELECT position, id, kind, payload
+    SELECT position, id, kind, tags, payload
     FROM evan_events
     WHERE position > $1
     ORDER BY position
@@ -129,13 +129,14 @@ impl evan::Reader for Reader {
     /// After an error, the reader keeps its place.
     async fn next(&mut self) -> Result<Option<Event>, ReadEventError> {
         let position = self.position().await.map_err(database::read_error)?;
-        let next = sqlx::query_as::<_, (i64, Uuid, String, Vec<u8>)>(SELECT_NEXT_EVENT)
-            .bind(position)
-            .fetch_optional(&self.pool)
-            .await
-            .map_err(database::read_error)?;
+        let next =
+            sqlx::query_as::<_, (i64, Uuid, String, Vec<String>, Vec<u8>)>(SELECT_NEXT_EVENT)
+                .bind(position)
+                .fetch_optional(&self.pool)
+                .await
+                .map_err(database::read_error)?;
 
-        let Some((position, id, kind, payload)) = next else {
+        let Some((position, id, kind, tags, payload)) = next else {
             return Ok(None);
         };
         self.position = Some(position);
@@ -145,6 +146,7 @@ impl evan::Reader for Reader {
             Event::builder()
                 .id(EventId::from_bytes(id.into_bytes()))
                 .kind(kind)
+                .tags(tags.into_iter().map(Tag::new))
                 .payload(payload)
                 .build(),
         ))
@@ -465,8 +467,8 @@ mod tests {
         append(&log, "account.opened").await;
         let mut transaction = pool.begin().await.expect("the transaction should begin");
         sqlx::query(indoc! {"
-            INSERT INTO evan_events (id, kind, payload)
-            VALUES (gen_random_uuid(), 'account.lost', '')
+            INSERT INTO evan_events (id, kind, tags, payload)
+            VALUES (gen_random_uuid(), 'account.lost', '{}', '')
         "})
         .execute(&mut *transaction)
         .await
