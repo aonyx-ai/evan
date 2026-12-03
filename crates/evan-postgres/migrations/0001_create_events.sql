@@ -1,5 +1,0 @@
-CREATE TABLE evan_events (
-    position BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    kind TEXT NOT NULL,
-    payload BYTEA NOT NULL
-);
