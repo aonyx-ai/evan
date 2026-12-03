@@ -3,6 +3,7 @@
 use async_trait::async_trait;
 use bon::Builder;
 use evan::{AcknowledgeEventsError, Event, EventId, ReadEventError, SubscriptionName};
+use indoc::indoc;
 use sqlx::PgPool;
 use sqlx::types::Uuid;
 
@@ -13,17 +14,30 @@ use crate::database;
 /// A rolled-back append leaves a gap in the positions. The statement asks for
 /// the next higher position and not for the position plus one, so a gap does
 /// not stop the reader.
-const SELECT_NEXT_EVENT: &str = "SELECT position, id, kind, payload FROM evan_events WHERE \
-                                 position > $1 ORDER BY position LIMIT 1";
+const SELECT_NEXT_EVENT: &str = indoc! {"
+    SELECT position, id, kind, payload
+    FROM evan_events
+    WHERE position > $1
+    ORDER BY position
+    LIMIT 1
+"};
 
 /// The statement that reads the position that is saved under a name
-const SELECT_SAVED_POSITION: &str = "SELECT position FROM evan_subscriptions WHERE name = $1";
+const SELECT_SAVED_POSITION: &str = indoc! {"
+    SELECT position
+    FROM evan_subscriptions
+    WHERE name = $1
+"};
 
 /// The statement that saves a position under a name
 ///
 /// The statement replaces the position that was saved under the name.
-const SAVE_POSITION: &str = "INSERT INTO evan_subscriptions (name, position) VALUES ($1, $2) ON \
-                             CONFLICT (name) DO UPDATE SET position = EXCLUDED.position";
+const SAVE_POSITION: &str = indoc! {"
+    INSERT INTO evan_subscriptions (name, position)
+    VALUES ($1, $2)
+    ON CONFLICT (name) DO UPDATE
+        SET position = EXCLUDED.position
+"};
 
 /// The reader of a [`Store`], which returns its events in the order of
 /// recording
@@ -142,6 +156,7 @@ mod tests {
     #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
 
     use evan::{AcknowledgeEventsError, Event, Log, ReadEventError, Subscription};
+    use indoc::indoc;
     use sqlx::PgPool;
 
     use super::Reader;
@@ -449,10 +464,13 @@ mod tests {
         let log = migrated_log(pool.clone()).await;
         append(&log, "account.opened").await;
         let mut transaction = pool.begin().await.expect("the transaction should begin");
-        sqlx::query("INSERT INTO evan_events (id, kind, payload) VALUES (gen_random_uuid(), 'account.lost', '')")
-            .execute(&mut *transaction)
-            .await
-            .expect("the insert should succeed");
+        sqlx::query(indoc! {"
+            INSERT INTO evan_events (id, kind, payload)
+            VALUES (gen_random_uuid(), 'account.lost', '')
+        "})
+        .execute(&mut *transaction)
+        .await
+        .expect("the insert should succeed");
         transaction
             .rollback()
             .await

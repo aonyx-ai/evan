@@ -2,6 +2,7 @@
 
 use async_trait::async_trait;
 use evan::{AppendEventError, Event, SubscriptionName};
+use indoc::indoc;
 use sqlx::PgPool;
 use sqlx::types::Uuid;
 
@@ -14,8 +15,11 @@ use crate::reader::Reader;
 /// If the table already holds an event with the same id, the statement
 /// records nothing. Such an attempt still takes a position, which stays
 /// unused.
-const INSERT_EVENT: &str = "INSERT INTO evan_events (id, kind, payload) VALUES ($1, $2, $3) ON \
-                            CONFLICT (id) DO NOTHING";
+const INSERT_EVENT: &str = indoc! {"
+    INSERT INTO evan_events (id, kind, payload)
+    VALUES ($1, $2, $3)
+    ON CONFLICT (id) DO NOTHING
+"};
 
 /// A store that keeps the events of a log in a PostgreSQL database
 ///
@@ -150,6 +154,7 @@ mod tests {
     use std::cell::Cell;
 
     use evan::{AppendEventError, Event, Log, Subscription};
+    use indoc::indoc;
     use sqlx::PgPool;
     use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
     use sqlx::types::Uuid;
@@ -469,11 +474,14 @@ mod tests {
 
     #[sqlx::test(migrations = false)]
     async fn append_with_rejected_insert_returns_the_sqlstate_of_the_rejection(pool: PgPool) {
-        sqlx::query(
-            "CREATE TABLE evan_events (position BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, \
-             id UUID NOT NULL UNIQUE, kind TEXT NOT NULL CHECK (kind <> 'account.opened'), \
-             payload BYTEA NOT NULL)",
-        )
+        sqlx::query(indoc! {"
+            CREATE TABLE evan_events (
+                position BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                id UUID NOT NULL UNIQUE,
+                kind TEXT NOT NULL CHECK (kind <> 'account.opened'),
+                payload BYTEA NOT NULL
+            )
+        "})
         .execute(&pool)
         .await
         .expect("the table should be created");

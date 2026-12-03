@@ -15,6 +15,7 @@ keywords = ["event-log", "event-sourcing", "events", "postgres"]
 async-trait = { workspace = true }
 bon = { workspace = true }
 evan = { workspace = true }
+indoc = { workspace = true }
 sqlx = { workspace = true }
 thiserror = { workspace = true }
 
