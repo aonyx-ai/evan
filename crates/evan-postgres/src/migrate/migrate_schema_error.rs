@@ -4,7 +4,7 @@ use std::error::Error;
 
 use sqlx::migrate::MigrateError;
 
-use crate::store_fault::StoreFault;
+use crate::database;
 
 /// An error that [`migrate`] returns when it cannot migrate the schema of the
 /// log
@@ -76,13 +76,29 @@ pub enum MigrateSchemaError {
 impl MigrateSchemaError {
     /// Returns the variant that agrees with an error of the migrations
     ///
-    /// A statement that failed goes to the variant of its fault. A record
+    /// A statement that failed goes to the variant of its cause. A record
     /// that does not agree with the embedded migrations becomes
-    /// [`MigrateSchemaError::SchemaMismatched`].
+    /// [`MigrateSchemaError::SchemaMismatched`]. The variant keeps the full
+    /// error of the migrations as its source, so the version of a failed
+    /// migration stays in the chain.
     pub(super) fn from_migrate_error(error: MigrateError) -> Self {
-        match error {
-            MigrateError::Execute(error) | MigrateError::ExecuteMigration(error, _) => {
-                Self::from_fault(StoreFault::classify(error))
+        match &error {
+            MigrateError::Execute(cause) | MigrateError::ExecuteMigration(cause, _) => {
+                if database::is_unavailable(cause) {
+                    return Self::StoreUnavailable {
+                        source: Box::new(error),
+                    };
+                }
+
+                if cause.as_database_error().is_some() {
+                    return Self::StatementRejected {
+                        source: Box::new(error),
+                    };
+                }
+
+                Self::StoreFailed {
+                    source: Box::new(error),
+                }
             }
             MigrateError::VersionMissing(_)
             | MigrateError::VersionMismatch(_)
@@ -103,21 +119,6 @@ impl MigrateSchemaError {
             },
         }
     }
-
-    /// Returns the variant that agrees with the class of a fault
-    ///
-    /// A migration creates the tables that it needs, so a missing table is
-    /// not a missing schema here. The function treats it as a rejected
-    /// statement.
-    fn from_fault(fault: StoreFault) -> Self {
-        match fault {
-            StoreFault::Unavailable { source } => Self::StoreUnavailable { source },
-            StoreFault::SchemaMissing { source } | StoreFault::Rejected { source } => {
-                Self::StatementRejected { source }
-            }
-            StoreFault::DriverFailed { source } => Self::StoreFailed { source },
-        }
-    }
 }
 
 #[cfg(test)]
@@ -135,6 +136,15 @@ mod tests {
         Box::new(io::Error::other("connection refused"))
     }
 
+    fn failed_version(error: &MigrateSchemaError) -> Option<i64> {
+        let source = error.source()?.downcast_ref::<MigrateError>()?;
+
+        match source {
+            MigrateError::ExecuteMigration(_, version) => Some(*version),
+            _ => None,
+        }
+    }
+
     fn variant(error: &MigrateSchemaError) -> &'static str {
         match error {
             MigrateSchemaError::StoreUnavailable { .. } => "store unavailable",
@@ -142,6 +152,15 @@ mod tests {
             MigrateSchemaError::StatementRejected { .. } => "statement rejected",
             MigrateSchemaError::StoreFailed { .. } => "store failed",
         }
+    }
+
+    #[test]
+    fn from_migrate_error_keeps_the_version_of_the_failed_migration() {
+        let error = MigrateError::ExecuteMigration(sqlx::Error::PoolClosed, 7);
+
+        let error = MigrateSchemaError::from_migrate_error(error);
+
+        assert_eq!(failed_version(&error), Some(7));
     }
 
     #[test]

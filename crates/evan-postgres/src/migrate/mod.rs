@@ -50,11 +50,12 @@ const MIGRATIONS_TABLE: &str = "evan_migrations";
 /// # Examples
 ///
 /// ```
-/// use evan_postgres::{Log, migrate};
+/// use evan::Log;
+/// use evan_postgres::{Store, migrate};
 ///
 /// # async fn example(pool: sqlx::PgPool) -> Result<(), evan_postgres::MigrateSchemaError> {
 /// migrate(&pool).await?;
-/// let log = Log::new(pool);
+/// let log = Log::new(Store::new(pool));
 /// # Ok(())
 /// # }
 /// ```
@@ -79,13 +80,13 @@ mod tests {
 
     use std::borrow::Cow;
 
-    use evan::Event;
+    use evan::{Event, Log};
     use sqlx::migrate::{Migration, MigrationType, Migrator};
     use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
     use sqlx::{PgPool, SqlStr};
 
     use super::{MigrateSchemaError, migrate};
-    use crate::Log;
+    use crate::Store;
     use crate::join::{TestFuture, join_all};
 
     /// The number of connections that migrate at the same time
@@ -163,7 +164,7 @@ mod tests {
 
     #[sqlx::test(migrations = false)]
     async fn migrate_on_empty_database_creates_the_table_of_events(pool: PgPool) {
-        let log = Log::new(pool.clone());
+        let log = Log::new(Store::new(pool.clone()));
         let event = Event::builder()
             .kind("account.opened")
             .payload(b"{}")

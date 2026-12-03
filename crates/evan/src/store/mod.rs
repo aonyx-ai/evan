@@ -1,0 +1,112 @@
+//! The port between a log and the place that keeps its events
+//!
+//! A [`Log`] does not keep events itself. It gives each event to a [`Store`],
+//! and a [`Subscription`] reads the events back through a [`Reader`]. A crate
+//! that keeps events in a new place implements these two traits. An
+//! application does not call them. It uses the [`Log`] and its
+//! [`Subscription`].
+//!
+//! [`Log`]: crate::Log
+//! [`Subscription`]: crate::Subscription
+
+mod append_event_error;
+#[cfg(test)]
+pub(crate) mod offline;
+mod read_event_error;
+mod reader;
+
+use std::fmt::Debug;
+
+use async_trait::async_trait;
+
+pub use self::append_event_error::AppendEventError;
+pub use self::read_event_error::ReadEventError;
+pub use self::reader::Reader;
+use crate::Event;
+
+/// A place that keeps the events of a log, such as a database
+///
+/// A crate implements `Store` to keep events in a new place. It also
+/// implements [`Reader`], which holds the place of one subscription. An
+/// application does not call a store. It gives the store to [`Log::new`], and
+/// then it uses the [`Log`].
+///
+/// A [`Log`] shares one store between its clones, and it calls the store
+/// from several tasks at the same time. Thus a store must be `Send` and
+/// `Sync`.
+///
+/// A [`Log`] holds its store as a trait object. A trait with a plain
+/// `async fn` cannot be a trait object, so the trait uses the `async_trait`
+/// macro of the `async-trait` crate. An implementation puts the same macro on
+/// its `impl` block.
+///
+/// # Contract
+///
+/// A [`Log`] promises these rules to the application, so each store must
+/// keep them:
+///
+/// - The store keeps its events in one order, the order of recording. If two
+///   calls append at the same time, the store records one event first.
+/// - Each [`Reader`] of the store returns the events in this one order.
+/// - After `append` returns `Ok`, each reader of the store can return the
+///   event. This includes a reader that existed before the call.
+/// - A reader returns each event with the kind and the payload that the
+///   store received.
+///
+/// [`Log`]: crate::Log
+/// [`Log::new`]: crate::Log::new
+///
+/// # Examples
+///
+/// This store cannot be reached. A test can use such a store to show how an
+/// application handles an error of the log.
+///
+/// ```
+/// use std::io;
+///
+/// use async_trait::async_trait;
+/// use evan::{AppendEventError, Event, ReadEventError, Reader, Store};
+///
+/// #[derive(Debug)]
+/// struct Offline;
+///
+/// fn refused() -> Box<io::Error> {
+///     Box::new(io::Error::from(io::ErrorKind::ConnectionRefused))
+/// }
+///
+/// #[async_trait]
+/// impl Store for Offline {
+///     async fn append(&self, _event: Event) -> Result<(), AppendEventError> {
+///         Err(AppendEventError::StoreUnavailable { source: refused() })
+///     }
+///
+///     fn reader(&self) -> Box<dyn Reader> {
+///         Box::new(Offline)
+///     }
+/// }
+///
+/// #[async_trait]
+/// impl Reader for Offline {
+///     async fn next(&mut self) -> Result<Option<Event>, ReadEventError> {
+///         Err(ReadEventError::StoreUnavailable { source: refused() })
+///     }
+/// }
+/// ```
+#[async_trait]
+pub trait Store: Debug + Send + Sync {
+    /// Records an event at the end of the store
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AppendEventError::StoreUnavailable`] if the store cannot be
+    /// reached now. Returns [`AppendEventError::StoreFailed`] for each other
+    /// fault. Put the cause in the `source` of the error.
+    async fn append(&self, event: Event) -> Result<(), AppendEventError>;
+
+    /// Returns a reader that starts before the first event of the store
+    ///
+    /// The function cannot fail, and it is not asynchronous. Thus it must not
+    /// wait for input or output. A reader that needs a connection gets it in
+    /// its first call to [`Reader::next`].
+    fn reader(&self) -> Box<dyn Reader>;
+}

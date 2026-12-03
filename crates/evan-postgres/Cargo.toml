@@ -1,6 +1,6 @@
 [package]
 name = "evan-postgres"
-description = "A PostgreSQL event log for Evan"
+description = "A PostgreSQL store for the Evan event log"
 
 version.workspace = true
 edition.workspace = true
@@ -12,6 +12,7 @@ categories = ["database"]
 keywords = ["event-log", "event-sourcing", "events", "postgres"]
 
 [dependencies]
+async-trait = { workspace = true }
 evan = { workspace = true }
 sqlx = { workspace = true }
 thiserror = { workspace = true }

@@ -1,131 +1,83 @@
-//! The handle of an event log in memory
+//! The store that keeps the events of a log in memory
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use super::Subscription;
-use crate::Event;
+use async_trait::async_trait;
 
-/// An event log that keeps its events in the memory of the process
+use super::reader::Reader;
+use crate::{AppendEventError, Event};
+
+/// A store that keeps the events of a log in the memory of the process
 ///
-/// The log records each event at the end of the log. The order of the log is
-/// the order of recording. Evan does not sort the events again, and it makes
-/// no claim about the time at which an event occurred. If two tasks append at
-/// the same time, the log records one event first, and each subscription
-/// returns the two events in that same order.
+/// Give the store to [`Log::new`] to get a log. The store never returns an
+/// error. An append and a read still return a `Result`, so that the code of
+/// an application is the same for each store.
 ///
-/// A `Log` is a handle. A clone is cheap, and each clone refers to the same
-/// events. Thus you can give a clone to each task or thread that appends or
-/// reads. A mutex inside the log puts the appends in one order. No function
-/// keeps the mutex locked across an `.await`.
+/// A `Store` is a handle. A clone is cheap, and each clone refers to the same
+/// events. Thus two logs that have clones of one store contain the same
+/// events. A mutex inside the store puts the appends in one order. No
+/// function keeps the mutex locked across an `.await`.
 ///
-/// The log keeps every event until the last handle and the last
-/// [`Subscription`] are dropped. It has no limit on the number of events. If
-/// a thread panics while it appends or reads, the log stays usable for the
+/// The store keeps every event until the last handle, the last log, and the
+/// last subscription are dropped. It has no limit on the number of events. If
+/// a thread panics while it appends or reads, the store stays usable for the
 /// other threads, and it keeps all recorded events.
+///
+/// [`Log::new`]: crate::Log::new
 ///
 /// # Examples
 ///
 /// ```
-/// use evan::Event;
-/// use evan::memory::Log;
+/// use evan::memory::Store;
+/// use evan::{Event, Log};
 ///
-/// # async fn example() {
-/// let log = Log::new();
-/// let writer = log.clone();
+/// # async fn example() -> Result<(), Box<dyn std::error::Error>> {
+/// let log = Log::new(Store::new());
 ///
-/// writer
-///     .append(Event::builder().kind("account.opened").payload(b"{}").build())
-///     .await;
+/// log.append(Event::builder().kind("account.opened").payload(b"{}").build())
+///     .await?;
 ///
 /// let mut subscription = log.subscribe();
 ///
-/// assert!(subscription.next().await.is_some());
+/// assert!(subscription.next().await?.is_some());
+/// # Ok(())
 /// # }
 /// ```
 #[derive(Clone, Debug, Default)]
-pub struct Log {
+pub struct Store {
     /// The recorded events, in the order of recording
     events: Arc<Mutex<Vec<Event>>>,
 }
 
-impl Log {
-    /// Creates an empty log
+impl Store {
+    /// Creates an empty store
     ///
-    /// Each call creates a different log. To share a log, clone the handle.
+    /// Each call creates a different store. To share a store, clone the
+    /// handle.
     ///
     /// # Examples
     ///
     /// ```
-    /// use evan::memory::Log;
+    /// use evan::Log;
+    /// use evan::memory::Store;
     ///
-    /// # async fn example() {
-    /// let log = Log::new();
+    /// # async fn example() -> Result<(), Box<dyn std::error::Error>> {
+    /// let log = Log::new(Store::new());
     ///
-    /// assert!(log.subscribe().next().await.is_none());
+    /// assert!(log.subscribe().next().await?.is_none());
+    /// # Ok(())
     /// # }
     /// ```
     pub fn new() -> Self {
         Self::default()
     }
 
-    /// Records an event at the end of the log
-    ///
-    /// After this function returns, each subscription of the log can return
-    /// the event. This includes a subscription that existed before the call.
-    /// The function locks the log for a short time and does not wait for
-    /// anything else.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use evan::Event;
-    /// use evan::memory::Log;
-    ///
-    /// # async fn example() {
-    /// let log = Log::new();
-    /// let event = Event::builder().kind("account.opened").payload(b"{}").build();
-    ///
-    /// log.append(event.clone()).await;
-    ///
-    /// assert_eq!(log.subscribe().next().await, Some(event));
-    /// # }
-    /// ```
-    pub async fn append(&self, event: Event) {
-        self.lock().push(event);
-    }
-
-    /// Returns a subscription that starts at the beginning of the log
-    ///
-    /// The subscription returns every event of the log, also the events that
-    /// were recorded before this call. Each subscription keeps its own place in
-    /// the log, so two subscriptions do not change each other.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use evan::Event;
-    /// use evan::memory::Log;
-    ///
-    /// # async fn example() {
-    /// let log = Log::new();
-    /// log.append(Event::builder().kind("account.opened").payload(b"{}").build())
-    ///     .await;
-    ///
-    /// let mut subscription = log.subscribe();
-    ///
-    /// assert!(subscription.next().await.is_some());
-    /// # }
-    /// ```
-    pub fn subscribe(&self) -> Subscription {
-        Subscription::new(self.clone())
-    }
-
-    /// Returns a copy of the event at an index of the log, if it exists
+    /// Returns a copy of the event at an index of the store, if it exists
     pub(super) fn event_at(&self, index: usize) -> Option<Event> {
         self.lock().get(index).cloned()
     }
 
-    /// Locks the events of the log
+    /// Locks the events of the store
     ///
     /// If a thread panicked while it held the lock, the mutex is poisoned.
     /// This function then takes the lock all the same, because the events are
@@ -138,6 +90,23 @@ impl Log {
     }
 }
 
+#[async_trait]
+impl crate::Store for Store {
+    /// Records an event at the end of the store
+    ///
+    /// The function locks the store for a short time and does not wait for
+    /// anything else. It always returns `Ok`.
+    async fn append(&self, event: Event) -> Result<(), AppendEventError> {
+        self.lock().push(event);
+
+        Ok(())
+    }
+
+    fn reader(&self) -> Box<dyn crate::Reader> {
+        Box::new(Reader::new(self.clone()))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
@@ -146,10 +115,9 @@ mod tests {
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::thread;
 
-    use super::Log;
-    use crate::Event;
-    use crate::memory::Subscription;
-    use crate::memory::executor::block_on;
+    use super::Store;
+    use crate::executor::block_on;
+    use crate::{Event, Log, Subscription};
 
     /// The number of threads that append at the same time
     const THREADS: usize = 8;
@@ -181,7 +149,7 @@ mod tests {
                     start.wait();
 
                     for kind in kinds {
-                        block_on(log.append(event(&kind)));
+                        block_on(log.append(event(&kind))).expect("append should succeed");
                     }
                 });
             }
@@ -191,7 +159,7 @@ mod tests {
     fn remaining_kinds(subscription: &mut Subscription) -> Vec<String> {
         let mut kinds = Vec::new();
 
-        while let Some(event) = block_on(subscription.next()) {
+        while let Some(event) = block_on(subscription.next()).expect("next should succeed") {
             kinds.push(event.kind().get().to_owned());
         }
 
@@ -225,7 +193,7 @@ mod tests {
 
     #[test]
     fn append_from_several_threads_gives_each_subscription_the_same_order() {
-        let log = Log::new();
+        let log = Log::new(Store::new());
         let mut first = log.subscribe();
         let mut second = log.subscribe();
 
@@ -238,7 +206,7 @@ mod tests {
 
     #[test]
     fn append_from_several_threads_keeps_the_order_of_each_thread() {
-        let log = Log::new();
+        let log = Log::new(Store::new());
 
         append_from_several_threads(&log);
         let kinds = remaining_kinds(&mut log.subscribe());
@@ -251,7 +219,7 @@ mod tests {
 
     #[test]
     fn append_from_several_threads_records_every_event() {
-        let log = Log::new();
+        let log = Log::new(Store::new());
         let mut expected = kinds_by_thread().concat();
         expected.sort();
 
@@ -264,7 +232,7 @@ mod tests {
 
     #[test]
     fn append_while_a_subscription_reads_gives_it_the_order_of_a_later_subscription() {
-        let log = Log::new();
+        let log = Log::new(Store::new());
         let mut reader = log.subscribe();
         let appending = AtomicBool::new(true);
 
@@ -283,11 +251,12 @@ mod tests {
 
     #[test]
     fn clone_refers_to_the_same_events() {
-        let log = Log::new();
-        let clone = log.clone();
+        let store = Store::new();
+        let log = Log::new(store.clone());
+        let clone = Log::new(store);
 
-        block_on(clone.append(event("account.opened")));
-        let first = block_on(log.subscribe().next());
+        block_on(clone.append(event("account.opened"))).expect("append should succeed");
+        let first = block_on(log.subscribe().next()).expect("next should succeed");
 
         assert_eq!(first, Some(event("account.opened")));
     }
@@ -296,30 +265,30 @@ mod tests {
     fn implements_send() {
         fn assert_send<T: Send>() {}
 
-        assert_send::<Log>();
+        assert_send::<Store>();
     }
 
     #[test]
     fn implements_sync() {
         fn assert_sync<T: Sync>() {}
 
-        assert_sync::<Log>();
+        assert_sync::<Store>();
     }
 
     #[test]
     fn implements_unpin() {
         fn assert_unpin<T: Unpin>() {}
 
-        assert_unpin::<Log>();
+        assert_unpin::<Store>();
     }
 
     #[test]
-    fn new_returns_a_different_log_for_each_call() {
-        let first = Log::new();
-        let second = Log::new();
+    fn new_returns_a_different_store_for_each_call() {
+        let first = Log::new(Store::new());
+        let second = Log::new(Store::new());
 
-        block_on(first.append(event("account.opened")));
-        let next = block_on(second.subscribe().next());
+        block_on(first.append(event("account.opened"))).expect("append should succeed");
+        let next = block_on(second.subscribe().next()).expect("next should succeed");
 
         assert_eq!(next, None);
     }

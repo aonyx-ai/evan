@@ -1,0 +1,131 @@
+//! The errors of the database, sorted into the errors of the log
+//!
+//! A caller of the log can tell only two conditions apart: the database
+//! cannot be reached, or a different fault occurred. This module decides
+//! between the two in one place. Each error of the log keeps the error of
+//! `sqlx` as its source, so the caller still gets each detail.
+
+use evan::{AppendEventError, ReadEventError};
+
+/// The SQLSTATE codes, or their prefixes, that tell that the database stops
+/// or refuses connections
+///
+/// The class `08` contains the connection exceptions. The codes `57P01` to
+/// `57P03` tell that the server shuts down or cannot accept a connection now.
+const UNAVAILABLE_CODES: [&str; 4] = ["08", "57P01", "57P02", "57P03"];
+
+/// Returns `true` if an error of the driver tells that the database cannot
+/// be reached
+///
+/// This includes a pool that has no open connection.
+pub(crate) fn is_unavailable(error: &sqlx::Error) -> bool {
+    match error {
+        sqlx::Error::Io(_)
+        | sqlx::Error::Tls(_)
+        | sqlx::Error::PoolTimedOut
+        | sqlx::Error::PoolClosed
+        | sqlx::Error::WorkerCrashed => true,
+        sqlx::Error::Database(database) => database.code().is_some_and(|code| {
+            UNAVAILABLE_CODES
+                .iter()
+                .any(|prefix| code.starts_with(prefix))
+        }),
+        sqlx::Error::Configuration(_)
+        | sqlx::Error::InvalidArgument(_)
+        | sqlx::Error::Protocol(_)
+        | sqlx::Error::RowNotFound
+        | sqlx::Error::TypeNotFound { .. }
+        | sqlx::Error::ColumnIndexOutOfBounds { .. }
+        | sqlx::Error::ColumnNotFound(_)
+        | sqlx::Error::ColumnDecode { .. }
+        | sqlx::Error::Encode(_)
+        | sqlx::Error::Decode(_)
+        | sqlx::Error::AnyDriverError(_)
+        | sqlx::Error::InvalidSavePointStatement
+        | sqlx::Error::BeginFailed => false,
+        _ => false,
+    }
+}
+
+/// Returns the error of an append that has an error of the driver as its
+/// source
+pub(crate) fn append_error(error: sqlx::Error) -> AppendEventError {
+    if is_unavailable(&error) {
+        return AppendEventError::StoreUnavailable {
+            source: Box::new(error),
+        };
+    }
+
+    AppendEventError::StoreFailed {
+        source: Box::new(error),
+    }
+}
+
+/// Returns the error of a read that has an error of the driver as its source
+pub(crate) fn read_error(error: sqlx::Error) -> ReadEventError {
+    if is_unavailable(&error) {
+        return ReadEventError::StoreUnavailable {
+            source: Box::new(error),
+        };
+    }
+
+    ReadEventError::StoreFailed {
+        source: Box::new(error),
+    }
+}
+
+/// Returns the SQLSTATE code of the source of an error, for the assertions of
+/// tests
+#[cfg(test)]
+pub(crate) fn sqlstate(source: &(dyn std::error::Error + 'static)) -> Option<String> {
+    source
+        .downcast_ref::<sqlx::Error>()?
+        .as_database_error()?
+        .code()
+        .map(std::borrow::Cow::into_owned)
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
+
+    use std::io;
+
+    use super::is_unavailable;
+
+    #[test]
+    fn is_unavailable_with_closed_pool_returns_true() {
+        let error = sqlx::Error::PoolClosed;
+
+        let unavailable = is_unavailable(&error);
+
+        assert!(unavailable);
+    }
+
+    #[test]
+    fn is_unavailable_with_connection_refused_returns_true() {
+        let error = sqlx::Error::Io(io::ErrorKind::ConnectionRefused.into());
+
+        let unavailable = is_unavailable(&error);
+
+        assert!(unavailable);
+    }
+
+    #[test]
+    fn is_unavailable_with_pool_timeout_returns_true() {
+        let error = sqlx::Error::PoolTimedOut;
+
+        let unavailable = is_unavailable(&error);
+
+        assert!(unavailable);
+    }
+
+    #[test]
+    fn is_unavailable_with_protocol_error_returns_false() {
+        let error = sqlx::Error::Protocol("unexpected message".to_owned());
+
+        let unavailable = is_unavailable(&error);
+
+        assert!(!unavailable);
+    }
+}
