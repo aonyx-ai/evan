@@ -2,12 +2,12 @@
 
 use async_trait::async_trait;
 use bon::Builder;
-use evan::{AcknowledgeEventsError, Event, EventId, ReadEventError, SubscriptionName, Tag};
+use evan::{AcknowledgeEventsError, Event, ReadEventError, SubscriptionName};
 use indoc::indoc;
 use sqlx::PgPool;
-use sqlx::types::Uuid;
 
 use crate::database;
+use crate::event_row::EventRow;
 
 /// The statement that reads the first event after a position
 ///
@@ -129,27 +129,20 @@ impl evan::Reader for Reader {
     /// After an error, the reader keeps its place.
     async fn next(&mut self) -> Result<Option<Event>, ReadEventError> {
         let position = self.position().await.map_err(database::read_error)?;
-        let next =
-            sqlx::query_as::<_, (i64, Uuid, String, Vec<String>, Vec<u8>)>(SELECT_NEXT_EVENT)
-                .bind(position)
-                .fetch_optional(&self.pool)
-                .await
-                .map_err(database::read_error)?;
+        let next = sqlx::query_as::<_, EventRow>(SELECT_NEXT_EVENT)
+            .bind(position)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(database::read_error)?;
 
-        let Some((position, id, kind, tags, payload)) = next else {
+        let Some(row) = next else {
             return Ok(None);
         };
+        let (position, event) = row.into_position_and_event();
         self.position = Some(position);
         self.unacknowledged = Some(position);
 
-        Ok(Some(
-            Event::builder()
-                .id(EventId::from_bytes(id.into_bytes()))
-                .kind(kind)
-                .tags(tags.into_iter().map(Tag::new))
-                .payload(payload)
-                .build(),
-        ))
+        Ok(Some(event))
     }
 }
 
