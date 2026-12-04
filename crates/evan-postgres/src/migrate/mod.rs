@@ -135,6 +135,32 @@ mod tests {
         .expect("the query should succeed")
     }
 
+    /// Returns each index of the table of events as its name, its access
+    /// method, and its columns in the order of the key
+    async fn indexes_of_events(pool: &PgPool) -> Vec<String> {
+        sqlx::query_scalar::<_, String>(indoc! {"
+            SELECT format(
+                '%s %s (%s)',
+                index_class.relname,
+                method.amname,
+                string_agg(attribute.attname, ', ' ORDER BY key.ordinality)
+            )
+            FROM pg_index AS entry
+            JOIN pg_class AS index_class ON index_class.oid = entry.indexrelid
+            JOIN pg_class AS table_class ON table_class.oid = entry.indrelid
+            JOIN pg_am AS method ON method.oid = index_class.relam
+            CROSS JOIN LATERAL unnest(entry.indkey) WITH ORDINALITY AS key (attnum, ordinality)
+            JOIN pg_attribute AS attribute
+                ON attribute.attrelid = table_class.oid AND attribute.attnum = key.attnum
+            WHERE table_class.relname = 'evan_events'
+            GROUP BY index_class.relname, method.amname
+            ORDER BY index_class.relname
+        "})
+        .fetch_all(pool)
+        .await
+        .expect("the query should succeed")
+    }
+
     async fn record_unknown_migration(pool: &PgPool) {
         sqlx::query(indoc! {"
             INSERT INTO evan_migrations (version, description, success, checksum, execution_time)
@@ -164,6 +190,23 @@ mod tests {
         let result = migrator_of_the_application().run(&pool).await;
 
         assert!(result.is_ok());
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn migrate_creates_an_index_for_the_kinds_and_for_the_tags(pool: PgPool) {
+        migrate(&pool).await.expect("migrate should succeed");
+
+        let indexes = indexes_of_events(&pool).await;
+
+        assert_eq!(
+            indexes,
+            [
+                "evan_events_id_key btree (id)",
+                "evan_events_kind_position_idx btree (kind, position)",
+                "evan_events_pkey btree (position)",
+                "evan_events_tags_idx gin (tags)",
+            ]
+        );
     }
 
     #[sqlx::test(migrations = false)]

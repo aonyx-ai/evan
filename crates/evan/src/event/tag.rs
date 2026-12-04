@@ -17,6 +17,10 @@ typed_fields::name! {
     /// PostgreSQL does not accept the NUL character, and the store in memory
     /// does. Thus do not use this character in a tag.
     ///
+    /// A store can also refuse a long text, because it keeps an index of the
+    /// tags. Thus use a short identifier as a tag, and put longer data
+    /// in the payload. Each store of Evan accepts 2,000 bytes.
+    ///
     /// # Examples
     ///
     /// ```

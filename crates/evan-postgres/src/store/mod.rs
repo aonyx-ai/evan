@@ -53,6 +53,11 @@ const INSERT_EVENT: &str = indoc! {"
 /// PostgreSQL does not accept the NUL character in text. Thus an append fails
 /// for an event whose kind or tag contains this character.
 ///
+/// The table has an index on the kinds and an index on the tags, and an
+/// index limits the size of its entries. A kind or a tag of 2,000 bytes or
+/// less always fits. PostgreSQL can reject a longer one, and the append then
+/// fails with the SQLSTATE code `54000`.
+///
 /// # Errors
 ///
 /// Each call returns the `StoreUnavailable` variant of its error if the
@@ -272,6 +277,22 @@ mod tests {
         kinds
     }
 
+    /// Returns a text of a given length that PostgreSQL cannot compress
+    ///
+    /// PostgreSQL compresses a long entry of an index before it checks the
+    /// size. A text without a repeated part stays as long as it is.
+    fn noise(length: usize) -> String {
+        let mut state: u32 = 0x6576_616E;
+
+        (0..length)
+            .map(|_| {
+                state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+
+                char::from_digit(state >> 27, 32).unwrap_or('0')
+            })
+            .collect()
+    }
+
     async fn pause(pool: &PgPool) {
         sqlx::query("SELECT pg_sleep(0.5)")
             .execute(pool)
@@ -465,6 +486,31 @@ mod tests {
     }
 
     #[sqlx::test(migrations = false)]
+    async fn append_with_kind_of_2000_bytes_records_the_event(pool: PgPool) {
+        let log = migrated_log(pool).await;
+        let kind = noise(2000);
+
+        log.append(event(&kind))
+            .await
+            .expect("append should succeed");
+        let kinds = remaining_kinds(&mut log.subscribe("reader")).await;
+
+        assert_eq!(kinds, [kind]);
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn append_with_kind_of_3000_bytes_returns_the_sqlstate_of_the_rejection(pool: PgPool) {
+        let log = migrated_log(pool).await;
+
+        let error = log
+            .append(event(&noise(3000)))
+            .await
+            .expect_err("append should fail");
+
+        assert_eq!(sqlstate(&error).as_deref(), Some("54000"));
+    }
+
+    #[sqlx::test(migrations = false)]
     async fn append_with_nul_in_kind_returns_the_sqlstate_of_the_rejection(pool: PgPool) {
         let log = migrated_log(pool).await;
 
@@ -512,6 +558,41 @@ mod tests {
             .expect_err("append should fail");
 
         assert_eq!(sqlstate(&error).as_deref(), Some("23514"));
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn append_with_tag_of_2000_bytes_records_the_event(pool: PgPool) {
+        let log = migrated_log(pool).await;
+        let event = Event::builder()
+            .kind("account.opened")
+            .tags([Tag::new(noise(2000))])
+            .payload(Vec::new())
+            .build();
+
+        log.append(event.clone())
+            .await
+            .expect("append should succeed");
+        let next = log
+            .subscribe("reader")
+            .next()
+            .await
+            .expect("next should succeed");
+
+        assert_eq!(next, Some(event));
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn append_with_tag_of_3000_bytes_returns_the_sqlstate_of_the_rejection(pool: PgPool) {
+        let log = migrated_log(pool).await;
+        let event = Event::builder()
+            .kind("account.opened")
+            .tags([Tag::new(noise(3000))])
+            .payload(Vec::new())
+            .build();
+
+        let error = log.append(event).await.expect_err("append should fail");
+
+        assert_eq!(sqlstate(&error).as_deref(), Some("54000"));
     }
 
     #[sqlx::test(migrations = false)]
