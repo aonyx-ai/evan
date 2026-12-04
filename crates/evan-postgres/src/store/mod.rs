@@ -3,8 +3,8 @@
 use async_trait::async_trait;
 use evan::{AppendEventError, Event, Query, SelectEventsError, Selection, SubscriptionName, Tag};
 use indoc::indoc;
-use sqlx::PgPool;
 use sqlx::types::Uuid;
+use sqlx::{PgConnection, PgPool};
 
 use crate::database;
 use crate::guard;
@@ -128,7 +128,7 @@ impl Store {
         Self { pool }
     }
 
-    /// Inserts an event in a transaction that holds the lock of the log
+    /// Records an event in a transaction of its own
     ///
     /// # Errors
     ///
@@ -138,19 +138,36 @@ impl Store {
     async fn record(&self, event: &Event) -> Result<(), sqlx::Error> {
         let mut transaction = self.pool.begin().await?;
 
-        let tags: Vec<&str> = event.tags().iter().map(Tag::get).collect();
-
-        lock::acquire(&mut transaction).await?;
-        sqlx::query(INSERT_EVENT)
-            .bind(Uuid::from_bytes(event.id().to_bytes()))
-            .bind(event.kind().get())
-            .bind(tags)
-            .bind(event.payload().get())
-            .execute(&mut *transaction)
-            .await?;
+        record_under_lock(&mut transaction, event).await?;
 
         transaction.commit().await
     }
+}
+
+/// Takes the lock of the log and inserts an event on a connection
+///
+/// The connection must have an open transaction, because the lock ends with
+/// its transaction. The caller commits the transaction.
+///
+/// # Errors
+///
+/// Returns the error of the driver if a statement fails.
+pub(crate) async fn record_under_lock(
+    connection: &mut PgConnection,
+    event: &Event,
+) -> Result<(), sqlx::Error> {
+    let tags: Vec<&str> = event.tags().iter().map(Tag::get).collect();
+
+    lock::acquire(connection).await?;
+    sqlx::query(INSERT_EVENT)
+        .bind(Uuid::from_bytes(event.id().to_bytes()))
+        .bind(event.kind().get())
+        .bind(tags)
+        .bind(event.payload().get())
+        .execute(connection)
+        .await?;
+
+    Ok(())
 }
 
 #[async_trait]

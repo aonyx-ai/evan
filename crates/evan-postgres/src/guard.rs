@@ -18,6 +18,12 @@ use crate::database;
 use crate::event_row::EventRow;
 use crate::lock;
 
+/// The position before the first event of the table
+///
+/// Positions start at 1. Thus a check after this position reads the full
+/// table.
+pub(crate) const BEFORE_FIRST_EVENT: i64 = 0;
+
 /// The statement that reads the highest position of the table of events
 ///
 /// Positions start at 1, so the value 0 is before the first event.
@@ -95,13 +101,11 @@ pub(crate) struct Guard {
 }
 
 impl Guard {
-    /// Records an event in a transaction that holds the lock of the log
+    /// Records an event in a transaction of its own, unless the selection
+    /// is outdated
     ///
-    /// The function records the event only if the table holds no selected
-    /// event after the position of the guard.
-    ///
-    /// The lock stops each other append from the check to the commit. Thus
-    /// no other transaction can record a selected event between the two.
+    /// The transaction has the isolation level `READ COMMITTED`, which the
+    /// check of the guard needs.
     ///
     /// # Errors
     ///
@@ -110,55 +114,11 @@ impl Guard {
     async fn record(&self, event: &Event) -> Result<AppendOutcome, sqlx::Error> {
         let mut transaction = self.pool.begin_with(BEGIN_READ_COMMITTED).await?;
 
-        lock::acquire(&mut transaction).await?;
-        let outcome = self.record_unless_selected(&mut transaction, event).await?;
+        let outcome =
+            record_unless_selected(&mut transaction, event, &self.query, self.position).await?;
         transaction.commit().await?;
 
         Ok(outcome)
-    }
-
-    /// Inserts an event if the table holds no selected event after the
-    /// position of the guard
-    ///
-    /// If the statement inserts no row, the function reads if the table
-    /// holds the id of the event. An event that the table already holds
-    /// counts as recorded, also when the selection is outdated.
-    ///
-    /// # Errors
-    ///
-    /// Returns the error of the driver if a statement fails.
-    async fn record_unless_selected(
-        &self,
-        connection: &mut PgConnection,
-        event: &Event,
-    ) -> Result<AppendOutcome, sqlx::Error> {
-        let id = Uuid::from_bytes(event.id().to_bytes());
-        let tags: Vec<&str> = event.tags().iter().map(Tag::get).collect();
-
-        let inserted = sqlx::query(INSERT_EVENT_UNLESS_SELECTED)
-            .bind(id)
-            .bind(event.kind().get())
-            .bind(tags)
-            .bind(event.payload().get())
-            .bind(self.position)
-            .bind(kinds_of(&self.query))
-            .bind(tags_of(&self.query))
-            .execute(&mut *connection)
-            .await?
-            .rows_affected();
-        if inserted > 0 {
-            return Ok(AppendOutcome::Recorded);
-        }
-
-        let exists = sqlx::query_scalar::<_, bool>(SELECT_EVENT_EXISTS)
-            .bind(id)
-            .fetch_one(connection)
-            .await?;
-        if exists {
-            return Ok(AppendOutcome::Recorded);
-        }
-
-        Ok(AppendOutcome::SelectionOutdated)
     }
 }
 
@@ -208,6 +168,57 @@ pub(crate) async fn select(pool: &PgPool, query: &Query) -> Result<Selection, sq
         .build();
 
     Ok(Selection::builder().events(events).guard(guard).build())
+}
+
+/// Takes the lock of the log and inserts an event, unless the table holds a
+/// selected event after a position
+///
+/// The connection must have an open transaction with the isolation level
+/// `READ COMMITTED`. The lock stops each other append until that transaction
+/// ends. Thus no other transaction can record a selected event between the
+/// check and the commit.
+///
+/// If the statement inserts no row, the function reads if the table holds
+/// the id of the event. An event that the table already holds counts as
+/// recorded, also when the table holds a selected event after the position.
+///
+/// # Errors
+///
+/// Returns the error of the driver if a statement fails.
+pub(crate) async fn record_unless_selected(
+    connection: &mut PgConnection,
+    event: &Event,
+    query: &Query,
+    position: i64,
+) -> Result<AppendOutcome, sqlx::Error> {
+    let id = Uuid::from_bytes(event.id().to_bytes());
+    let tags: Vec<&str> = event.tags().iter().map(Tag::get).collect();
+
+    lock::acquire(connection).await?;
+    let inserted = sqlx::query(INSERT_EVENT_UNLESS_SELECTED)
+        .bind(id)
+        .bind(event.kind().get())
+        .bind(tags)
+        .bind(event.payload().get())
+        .bind(position)
+        .bind(kinds_of(query))
+        .bind(tags_of(query))
+        .execute(&mut *connection)
+        .await?
+        .rows_affected();
+    if inserted > 0 {
+        return Ok(AppendOutcome::Recorded);
+    }
+
+    let exists = sqlx::query_scalar::<_, bool>(SELECT_EVENT_EXISTS)
+        .bind(id)
+        .fetch_one(connection)
+        .await?;
+    if exists {
+        return Ok(AppendOutcome::Recorded);
+    }
+
+    Ok(AppendOutcome::SelectionOutdated)
 }
 
 /// Returns the kinds of a query as the texts that a statement binds

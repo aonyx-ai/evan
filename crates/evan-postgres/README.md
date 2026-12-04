@@ -220,7 +220,141 @@ event again through the same selection after an error.
 
 The check depends on the advisory lock, which each append of this crate
 takes. A statement of the application that inserts into `evan_events` itself
-does not take the lock. Thus record each event through the log.
+does not take the lock. Thus record each event through the log or through a
+function of this crate.
+
+## Appending in a Transaction
+
+`append` on the log commits the event in a transaction of its own. Some
+changes must be saved together with their event, such as a row in a table of
+the application. `append_in_transaction` records the event in a transaction
+that the application opened.
+
+```rust
+use evan::Event;
+use evan_postgres::append_in_transaction;
+use sqlx::PgPool;
+
+async fn open_account(pool: &PgPool) -> Result<(), Box<dyn std::error::Error>> {
+    let mut transaction = pool.begin().await?;
+    sqlx::query("INSERT INTO accounts (owner) VALUES ('Ada')")
+        .execute(&mut *transaction)
+        .await?;
+
+    let event = Event::builder()
+        .kind("account.opened")
+        .payload(br#"{"owner":"Ada"}"#)
+        .build();
+    append_in_transaction(&mut transaction, event).await?;
+    transaction.commit().await?;
+
+    Ok(())
+}
+```
+
+The function does not commit. The log keeps the event when the application
+commits the transaction, and the event is lost after a rollback. A reader on
+a different connection returns the event only after the commit.
+
+The function takes the advisory lock of the log, and PostgreSQL holds this
+lock until the transaction ends. Each other append waits for that moment, in
+each process. Thus append as the last step of the transaction, and commit
+immediately after it.
+
+After the append, do not take a different lock in the transaction. For
+example, do not advance a `TransactionalSubscription` after the append. A
+second transaction can hold that lock and wait for the lock of the log. Then
+the two transactions wait for each other, and PostgreSQL stops one of them.
+
+Also do not call `append` on a `Log` of the same database before the commit.
+That append opens a transaction on a different connection, and it waits for
+the lock that your transaction holds. Your transaction waits for that append,
+so neither one continues. PostgreSQL cannot find this wait, because one half
+of it is in the application. Record a second event with
+`append_in_transaction` on the same connection, or commit before the append.
+
+`append_in_transaction_unless_selected` adds a condition. It records the
+event only if the log holds no event that a `Query` selects. If the log holds
+such an event, the function records nothing and returns `Refused`. Use it for
+a fact that the log must hold only one time, such as the claim of a username.
+
+```rust
+use evan::{Event, Kind, Query, Tag};
+use evan_postgres::{ConditionalAppendOutcome, append_in_transaction_unless_selected};
+use sqlx::PgPool;
+
+/// Builds the claim one time, before the first attempt
+fn claim_of_ada() -> Event {
+    Event::builder()
+        .kind("username.claimed")
+        .tags([Tag::new("username:ada")])
+        .payload(br#"{"user":123}"#)
+        .build()
+}
+
+/// Makes one attempt to record the claim
+///
+/// After an error, call the function again with a clone of the same claim.
+async fn claim_username(pool: &PgPool, claim: Event) -> Result<bool, Box<dyn std::error::Error>> {
+    let query = Query::builder()
+        .kinds([Kind::new("username.claimed")])
+        .tags([Tag::new("username:ada")])
+        .build();
+
+    let mut transaction = pool.begin().await?;
+    match append_in_transaction_unless_selected(&mut transaction, claim, &query).await? {
+        ConditionalAppendOutcome::Recorded => {
+            transaction.commit().await?;
+            Ok(true)
+        }
+        ConditionalAppendOutcome::Refused => {
+            transaction.rollback().await?;
+            Ok(false)
+        }
+    }
+}
+```
+
+The lock stays from the check until the transaction ends. Thus no other
+append can record a selected event between the check and the commit. If two
+transactions make the same call at the same time, the log records one event
+and refuses the other.
+
+Give a query that selects the event of the call. If the query does not select
+it, a later call finds no event and records a second one. The check reads the
+full log, and it also finds an event that the same transaction recorded
+before. The function cannot guard a decision that depends on what the
+selected events contain. For such a decision, use `select` on the log.
+
+If the table already holds the id of the event, the function returns
+`Recorded`, also when the query selects that event. Thus the application can
+make the same call again after an error, with the same event.
+
+Build the event one time, before the first attempt, as `claim_of_ada` does
+above. The connection can fail after PostgreSQL committed the claim, and
+before the application gets the result. If the second attempt builds a new
+event, the event has a new id. Then the function finds the first claim and
+returns `Refused`, although the claim of the application is in the log.
+
+The id makes only the append of the event safe to repeat. A second attempt
+also runs the other statements of the transaction again. Make these
+statements safe to repeat as well, or check their result in the second
+attempt.
+
+The conditional append needs the isolation level `READ COMMITTED`, which is
+the default of PostgreSQL. At a stricter level, the check does not see an
+event that a different transaction committed during the wait for the lock.
+For a different level, the function returns an error and changes nothing.
+
+Each of the two functions needs an open transaction on the connection.
+Without one, PostgreSQL rejects the first statement of the function. Then the
+function returns an error and records nothing.
+
+`append_in_transaction` works at each isolation level. At `REPEATABLE READ`
+or `SERIALIZABLE`, PostgreSQL can reject an event that is already in the log
+with the SQLSTATE code `40001`. This occurs if a different transaction
+committed the event after your transaction started to read. Then roll back
+and repeat the full transaction.
 
 ## Errors
 
@@ -230,13 +364,19 @@ The variant `StoreUnavailable` means that the database cannot be reached, or
 that the pool has no open connection. A later call can succeed. The variant
 `StoreFailed` is each other fault.
 
-`advance` returns an `AdvanceSubscriptionError`, which has the same two
-variants.
+`append_in_transaction` and `append_in_transaction_unless_selected` return
+the same error as `append`. `advance` returns an `AdvanceSubscriptionError`,
+which has the same two variants.
 
 The source of an error is the error of `sqlx`. If PostgreSQL rejected a
 statement, this error contains the diagnostic of the server, with its
 SQLSTATE code. For example, the code `42P01` tells that a table does not
 exist. Usually, the application did not call `migrate`.
+
+One error has a different source. `append_in_transaction_unless_selected`
+returns `StoreFailed` for a transaction that does not have the isolation
+level `READ COMMITTED`. The source then states the level of the transaction,
+and it is not an error of `sqlx`.
 
 PostgreSQL does not accept the NUL character in text. Thus `append` fails
 for an event whose kind or tag contains this character.
@@ -272,8 +412,8 @@ database does not record the same event two times.
 
 ## Advisory Lock Key
 
-`append` takes the transaction-level advisory lock with the single `bigint`
-key `1702257006` (`0x6576616E`, the ASCII text `evan`).
+Each append of this crate takes the transaction-level advisory lock with the
+single `bigint` key `1702257006` (`0x6576616E`, the ASCII text `evan`).
 
 The application must not use this key for its own advisory locks in the same
 database. A lock on this key stops each append until the lock is released.
