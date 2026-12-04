@@ -2,6 +2,7 @@
 
 mod database;
 mod event_row;
+mod guard;
 #[cfg(test)]
 mod join;
 mod lock;

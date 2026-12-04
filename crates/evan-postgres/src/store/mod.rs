@@ -1,12 +1,13 @@
 //! The store that keeps the events of a log in PostgreSQL
 
 use async_trait::async_trait;
-use evan::{AppendEventError, Event, SubscriptionName, Tag};
+use evan::{AppendEventError, Event, Query, SelectEventsError, Selection, SubscriptionName, Tag};
 use indoc::indoc;
 use sqlx::PgPool;
 use sqlx::types::Uuid;
 
 use crate::database;
+use crate::guard;
 use crate::lock;
 use crate::reader::Reader;
 
@@ -58,6 +59,17 @@ const INSERT_EVENT: &str = indoc! {"
 /// less always fits. PostgreSQL can reject a longer one, and the append then
 /// fails with the SQLSTATE code `54000`.
 ///
+/// # Selections
+///
+/// [`Log::select`] reads the selected events with two statements and opens
+/// no transaction. An append through the selection takes the same advisory
+/// lock as each other append. In the same transaction, it records the event
+/// only if the table holds no selected event after the selection.
+///
+/// The transaction of this append sets the isolation level `READ COMMITTED`
+/// itself. Thus the check is correct with each default level of the
+/// database.
+///
 /// # Errors
 ///
 /// Each call returns the `StoreUnavailable` variant of its error if the
@@ -67,6 +79,7 @@ const INSERT_EVENT: &str = indoc! {"
 /// when the server rejected a statement.
 ///
 /// [`Log::new`]: evan::Log::new
+/// [`Log::select`]: evan::Log::select
 /// [`migrate`]: crate::migrate()
 ///
 /// # Examples
@@ -152,6 +165,16 @@ impl evan::Store for Store {
     /// saved place in its first call to `next`.
     fn reader(&self, name: SubscriptionName) -> Box<dyn evan::Reader> {
         Box::new(Reader::builder().pool(self.pool.clone()).name(name).build())
+    }
+
+    /// Returns the events that a query selects, with a guard for an append
+    ///
+    /// The function reads the events with two statements on one connection
+    /// of the pool, and it opens no transaction.
+    async fn select(&self, query: &Query) -> Result<Selection, SelectEventsError> {
+        guard::select(&self.pool, query)
+            .await
+            .map_err(database::select_error)
     }
 }
 

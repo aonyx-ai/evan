@@ -6,11 +6,16 @@ mod executor;
 mod log;
 pub mod memory;
 mod query;
+mod selection;
 mod store;
 mod subscription;
 
 pub use self::event::{Event, EventId, Kind, ParseEventIdError, Payload, Tag};
 pub use self::log::Log;
 pub use self::query::Query;
-pub use self::store::{AcknowledgeEventsError, AppendEventError, ReadEventError, Reader, Store};
+pub use self::selection::{AppendOutcome, Selection};
+pub use self::store::{
+    AcknowledgeEventsError, AppendEventError, Guard, ReadEventError, Reader, SelectEventsError,
+    Store,
+};
 pub use self::subscription::{Subscription, SubscriptionName};

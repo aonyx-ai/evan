@@ -33,6 +33,7 @@
 //! # }
 //! ```
 
+mod guard;
 mod reader;
 mod store;
 

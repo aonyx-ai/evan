@@ -5,7 +5,7 @@
 //! between the two in one place. Each error of the log keeps the error of
 //! `sqlx` as its source, so the caller still gets each detail.
 
-use evan::{AcknowledgeEventsError, AppendEventError, ReadEventError};
+use evan::{AcknowledgeEventsError, AppendEventError, ReadEventError, SelectEventsError};
 
 /// The SQLSTATE codes, or their prefixes, that tell that the database stops
 /// or refuses connections
@@ -84,6 +84,20 @@ pub(crate) fn read_error(error: sqlx::Error) -> ReadEventError {
     }
 
     ReadEventError::StoreFailed {
+        source: Box::new(error),
+    }
+}
+
+/// Returns the error of a selection that has an error of the driver as its
+/// source
+pub(crate) fn select_error(error: sqlx::Error) -> SelectEventsError {
+    if is_unavailable(&error) {
+        return SelectEventsError::StoreUnavailable {
+            source: Box::new(error),
+        };
+    }
+
+    SelectEventsError::StoreFailed {
         source: Box::new(error),
     }
 }

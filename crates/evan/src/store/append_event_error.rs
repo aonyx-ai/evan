@@ -2,8 +2,9 @@
 
 use std::error::Error;
 
-/// An error that [`Log::append`] returns when its store cannot record an
-/// event
+/// An error that an append returns when its store cannot record an event
+///
+/// [`Log::append`] and [`Selection::append`] return this error.
 ///
 /// The [`Store`] of the log creates the error, and the log returns it without
 /// a change. Each variant keeps the error of the store as its `source`. Thus
@@ -14,7 +15,13 @@ use std::error::Error;
 /// To make sure that the log contains the event, keep a clone and append it
 /// again. The log records an event with a given id only one time.
 ///
+/// Append the event again in the same way as the first time. After an error
+/// of [`Selection::append`], append it through the same selection.
+/// [`Log::append`] makes no check, so it can record an event that the
+/// selection refuses.
+///
 /// [`Log::append`]: crate::Log::append
+/// [`Selection::append`]: crate::Selection::append
 /// [`Store`]: super::Store
 ///
 /// # Examples
