@@ -1,20 +1,24 @@
 //! The port between a log and the place that keeps its events
 //!
 //! A [`Log`] does not keep events itself. It gives each event to a [`Store`],
-//! and a [`Subscription`] reads the events back through a [`Reader`]. A crate
-//! that keeps events in a new place implements these two traits. An
-//! application does not call them. It uses the [`Log`] and its
-//! [`Subscription`].
+//! and a [`Subscription`] reads the events back through a [`Reader`]. A
+//! [`Selection`] records an event through a [`Guard`]. A crate that keeps
+//! events in a new place implements these three traits. An application does
+//! not call them. It uses the [`Log`], its [`Subscription`], and its
+//! [`Selection`].
 //!
 //! [`Log`]: crate::Log
+//! [`Selection`]: crate::Selection
 //! [`Subscription`]: crate::Subscription
 
 mod acknowledge_events_error;
 mod append_event_error;
+mod guard;
 #[cfg(test)]
 pub(crate) mod offline;
 mod read_event_error;
 mod reader;
+mod select_events_error;
 
 use std::fmt::Debug;
 
@@ -22,16 +26,19 @@ use async_trait::async_trait;
 
 pub use self::acknowledge_events_error::AcknowledgeEventsError;
 pub use self::append_event_error::AppendEventError;
+pub use self::guard::Guard;
 pub use self::read_event_error::ReadEventError;
 pub use self::reader::Reader;
-use crate::{Event, SubscriptionName};
+pub use self::select_events_error::SelectEventsError;
+use crate::{Event, Query, Selection, SubscriptionName};
 
 /// A place that keeps the events of a log, such as a database
 ///
 /// A crate implements `Store` to keep events in a new place. It also
-/// implements [`Reader`], which holds the place of one subscription. An
-/// application does not call a store. It gives the store to [`Log::new`], and
-/// then it uses the [`Log`].
+/// implements [`Reader`], which holds the place of one subscription, and
+/// [`Guard`], which holds the place of one selection. An application does
+/// not call a store. It gives the store to [`Log::new`], and then it uses
+/// the [`Log`].
 ///
 /// A [`Log`] shares one store between its clones, and it calls the store
 /// from several tasks at the same time. Thus a store must be `Send` and
@@ -60,7 +67,15 @@ use crate::{Event, SubscriptionName};
 /// - The store keeps the place that a reader saves under its name for as long
 ///   as it keeps its events. A reader with a name starts at the place that
 ///   the store keeps for this name.
+/// - `select` returns the events that a query selects, in the one order of
+///   the store. It returns them as the store holds them at one moment. Thus
+///   the result has each selected event before one place in the order, and
+///   no event after that place.
+/// - The store selects the same events as [`Query::selects`].
+/// - The [`Guard`] of a selection keeps this place. The documentation of
+///   [`Guard`] gives the rules of its append.
 ///
+/// [`Query::selects`]: crate::Query::selects
 /// [`Log`]: crate::Log
 /// [`Log::new`]: crate::Log::new
 ///
@@ -74,8 +89,8 @@ use crate::{Event, SubscriptionName};
 ///
 /// use async_trait::async_trait;
 /// use evan::{
-///     AcknowledgeEventsError, AppendEventError, Event, ReadEventError, Reader, Store,
-///     SubscriptionName,
+///     AcknowledgeEventsError, AppendEventError, Event, Query, ReadEventError, Reader,
+///     SelectEventsError, Selection, Store, SubscriptionName,
 /// };
 ///
 /// #[derive(Debug)]
@@ -93,6 +108,10 @@ use crate::{Event, SubscriptionName};
 ///
 ///     fn reader(&self, _name: SubscriptionName) -> Box<dyn Reader> {
 ///         Box::new(Offline)
+///     }
+///
+///     async fn select(&self, _query: &Query) -> Result<Selection, SelectEventsError> {
+///         Err(SelectEventsError::StoreUnavailable { source: refused() })
 ///     }
 /// }
 ///
@@ -128,4 +147,17 @@ pub trait Store: Debug + Send + Sync {
     /// wait for input or output. A reader that needs a connection gets it in
     /// its first call to [`Reader::next`], and it can read its place then.
     fn reader(&self, name: SubscriptionName) -> Box<dyn Reader>;
+
+    /// Returns the events that a query selects, with a guard for an append
+    ///
+    /// Build the result with [`Selection::builder`]. Give it the selected
+    /// events in the order of the store, and a [`Guard`] that holds the query
+    /// and the place where the read ended.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SelectEventsError::StoreUnavailable`] if the store cannot be
+    /// reached now. Returns [`SelectEventsError::StoreFailed`] for each other
+    /// fault. Put the cause in the `source` of the error.
+    async fn select(&self, query: &Query) -> Result<Selection, SelectEventsError>;
 }

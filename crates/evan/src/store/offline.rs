@@ -4,15 +4,26 @@ use std::io;
 
 use async_trait::async_trait;
 
-use super::{AcknowledgeEventsError, AppendEventError, ReadEventError, Reader, Store};
-use crate::{Event, SubscriptionName};
+use super::{
+    AcknowledgeEventsError, AppendEventError, Guard, ReadEventError, Reader, SelectEventsError,
+    Store,
+};
+use crate::{AppendOutcome, Event, Query, Selection, SubscriptionName};
 
 /// A store whose calls all fail, because it cannot be reached
 ///
-/// The tests use it to show that a log and a subscription return the error
-/// of their store. The type is also its own reader.
+/// The tests use it to show that a log, a subscription, and a selection
+/// return the error of their store. The type is also its own reader and its
+/// own guard.
 #[derive(Debug)]
 pub(crate) struct Offline;
+
+#[async_trait]
+impl Guard for Offline {
+    async fn append(&self, _event: Event) -> Result<AppendOutcome, AppendEventError> {
+        Err(AppendEventError::StoreUnavailable { source: refused() })
+    }
+}
 
 #[async_trait]
 impl Reader for Offline {
@@ -33,6 +44,10 @@ impl Store for Offline {
 
     fn reader(&self, _name: SubscriptionName) -> Box<dyn Reader> {
         Box::new(Self)
+    }
+
+    async fn select(&self, _query: &Query) -> Result<Selection, SelectEventsError> {
+        Err(SelectEventsError::StoreUnavailable { source: refused() })
     }
 }
 

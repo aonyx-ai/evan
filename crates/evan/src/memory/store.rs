@@ -5,8 +5,12 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use async_trait::async_trait;
 
+use super::guard::Guard;
 use super::reader::Reader;
-use crate::{AppendEventError, Event, EventId, SubscriptionName};
+use crate::{
+    AppendEventError, AppendOutcome, Event, EventId, Query, SelectEventsError, Selection,
+    SubscriptionName,
+};
 
 /// A store that keeps the events of a log in the memory of the process
 ///
@@ -28,7 +32,12 @@ use crate::{AppendEventError, Event, EventId, SubscriptionName};
 /// name. Thus a later subscription with the same name continues at the saved
 /// place. The places are lost with the events when the process stops.
 ///
+/// An append through a [`Selection`] holds the mutex of the appends while it
+/// compares the newer events with the query. Thus no other append can record
+/// an event between this check and the record.
+///
 /// [`Log::new`]: crate::Log::new
+/// [`Selection`]: crate::Selection
 ///
 /// # Examples
 ///
@@ -86,6 +95,40 @@ impl Store {
         Self::default()
     }
 
+    /// Records an event at the end of the store if no event from an index
+    /// on agrees with a query
+    ///
+    /// If the store already holds an event with the same id, the function
+    /// records nothing and reports that the store contains the event. This
+    /// check comes first.
+    ///
+    /// The function holds the lock of the appends from the check to the
+    /// record. Thus no other append can record an event between the two.
+    pub(super) fn append_unless_selected(
+        &self,
+        event: Event,
+        query: &Query,
+        from_index: usize,
+    ) -> AppendOutcome {
+        let mut ids = lock(&self.ids);
+        if ids.contains(&event.id()) {
+            return AppendOutcome::Recorded;
+        }
+
+        let mut events = lock(&self.events);
+        let outdated = events
+            .iter()
+            .skip(from_index)
+            .any(|recorded| query.selects(recorded));
+        if outdated {
+            return AppendOutcome::SelectionOutdated;
+        }
+        ids.insert(event.id());
+        events.push(event);
+
+        AppendOutcome::Recorded
+    }
+
     /// Returns a copy of the event at an index of the store, if it exists
     pub(super) fn event_at(&self, index: usize) -> Option<Event> {
         lock(&self.events).get(index).cloned()
@@ -102,6 +145,22 @@ impl Store {
     /// Saves a place under a name and replaces the place that was there
     pub(super) fn save_place(&self, name: SubscriptionName, next_index: usize) {
         lock(&self.places).insert(name, next_index);
+    }
+
+    /// Returns copies of the events that a query selects, and the index
+    /// after the last event of the store
+    ///
+    /// The function reads both under one lock. Thus an event that the store
+    /// records later has the returned index or a higher one.
+    fn selected(&self, query: &Query) -> (Vec<Event>, usize) {
+        let events = lock(&self.events);
+        let selected = events
+            .iter()
+            .filter(|event| query.selects(event))
+            .cloned()
+            .collect();
+
+        (selected, events.len())
     }
 }
 
@@ -128,17 +187,33 @@ impl crate::Store for Store {
     fn reader(&self, name: SubscriptionName) -> Box<dyn crate::Reader> {
         Box::new(Reader::builder().store(self.clone()).name(name).build())
     }
+
+    /// Returns the events that a query selects, with a guard for an append
+    ///
+    /// The function locks the store for a short time and does not wait for
+    /// anything else. It always returns `Ok`.
+    async fn select(&self, query: &Query) -> Result<Selection, SelectEventsError> {
+        let (events, next_index) = self.selected(query);
+        let guard = Guard::builder()
+            .store(self.clone())
+            .query(query.clone())
+            .next_index(next_index)
+            .build();
+
+        Ok(Selection::builder().events(events).guard(guard).build())
+    }
 }
 
 /// Locks a part of the store
 ///
 /// If a thread panicked while it held the lock, the mutex is poisoned. This
 /// function then takes the lock all the same, because the data is still
-/// valid. A thread holds a lock only for one short step: to push or clone one
-/// event, or to read or replace one place. A clone or a read does not change
-/// the data. `Vec::push` reserves space before it writes the event, and
-/// `HashMap::insert` reserves space before it writes the place. Thus a panic
-/// in one of these steps leaves the data as it was before the step.
+/// valid. A thread holds a lock only for one short step: to push, clone, or
+/// compare events, or to read or replace one place. A clone, a comparison,
+/// or a read does not change the data. `Vec::push` reserves space before it
+/// writes the event, and `HashMap::insert` reserves space before it writes
+/// the place. Thus a panic in one of these steps leaves the data as it was
+/// before the step.
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }

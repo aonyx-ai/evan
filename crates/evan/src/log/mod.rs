@@ -2,7 +2,10 @@
 
 use std::sync::Arc;
 
-use crate::{AppendEventError, Event, Store, Subscription, SubscriptionName};
+use crate::{
+    AppendEventError, Event, Query, SelectEventsError, Selection, Store, Subscription,
+    SubscriptionName,
+};
 
 /// An event log that records events and returns them in the order of
 /// recording
@@ -102,6 +105,43 @@ impl Log {
         self.store.append(event).await
     }
 
+    /// Returns the events that a query selects, as the log holds them now
+    ///
+    /// The result is a [`Selection`]. It contains the events that the query
+    /// selects, in the order of recording, as the log held them at one moment
+    /// of this call. Use it to make a decision that depends on these events.
+    /// Then record the result with [`Selection::append`], which records an
+    /// event only if the log recorded no other selected event.
+    ///
+    /// The function reads all selected events into memory. Thus give the
+    /// query the tags that keep the selection small, such as the tag of one
+    /// account.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`SelectEventsError`] if the store cannot read the events.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use evan::{Kind, Log, Query, SelectEventsError, Tag};
+    ///
+    /// async fn is_open(log: &Log, account: &str) -> Result<bool, SelectEventsError> {
+    ///     let query = Query::builder()
+    ///         .kinds([Kind::new("account.opened"), Kind::new("account.closed")])
+    ///         .tags([Tag::new(format!("account:{account}"))])
+    ///         .build();
+    ///
+    ///     let selection = log.select(&query).await?;
+    ///     let last = selection.events().last();
+    ///
+    ///     Ok(last.is_some_and(|event| event.kind().get() == "account.opened"))
+    /// }
+    /// ```
+    pub async fn select(&self, query: &Query) -> Result<Selection, SelectEventsError> {
+        self.store.select(query).await
+    }
+
     /// Returns a subscription that continues at the place saved under a name
     ///
     /// The log keeps one place for each name. [`Subscription::acknowledge`]
@@ -141,10 +181,23 @@ mod tests {
     use crate::executor::block_on;
     use crate::memory::Store;
     use crate::store::offline::Offline;
-    use crate::{AppendEventError, Event};
+    use crate::{AppendEventError, Event, Kind, Query, SelectEventsError};
 
     fn event(kind: &str) -> Event {
         Event::builder().kind(kind).payload(Vec::new()).build()
+    }
+
+    fn query() -> Query {
+        Query::builder()
+            .kinds([Kind::new("account.opened")])
+            .build()
+    }
+
+    fn select_variant(error: &SelectEventsError) -> &'static str {
+        match error {
+            SelectEventsError::StoreUnavailable { .. } => "store unavailable",
+            SelectEventsError::StoreFailed { .. } => "store failed",
+        }
     }
 
     fn kind(event: Option<&Event>) -> Option<&str> {
@@ -209,5 +262,26 @@ mod tests {
         fn assert_unpin<T: Unpin>() {}
 
         assert_unpin::<Log>();
+    }
+
+    #[test]
+    fn select_returns_the_events_of_the_store() {
+        let store = Store::new();
+        let log = Log::new(store.clone());
+        let opened = event("account.opened");
+        block_on(Log::new(store).append(opened.clone())).expect("append should succeed");
+
+        let selection = block_on(log.select(&query())).expect("select should succeed");
+
+        assert_eq!(selection.events(), &[opened]);
+    }
+
+    #[test]
+    fn select_with_unavailable_store_returns_the_error_of_the_store() {
+        let log = Log::new(Offline);
+
+        let error = block_on(log.select(&query())).expect_err("select should fail");
+
+        assert_eq!(select_variant(&error), "store unavailable");
     }
 }

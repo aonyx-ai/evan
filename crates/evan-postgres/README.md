@@ -198,9 +198,34 @@ are before its place. To read these events, use a new name.
 Do not use a name with a `TransactionalSubscription` and with a subscription
 of a log at the same time.
 
+## Guarding a Decision
+
+`select` on the log returns the events that a `Query` selects as a
+`Selection`. It reads them with two statements on one connection, and it
+opens no transaction. The selection keeps the position where the read ended.
+
+`append` on the selection opens a transaction and takes the advisory lock of
+the log. Then one statement makes the check and the insert. It records the
+event only if the table holds no selected event after the position of the
+selection. If not, `append` returns `SelectionOutdated` and records nothing.
+The lock stops each other append until the commit, so no selected event can
+come between the check and the insert.
+
+The transaction of this append sets the isolation level `READ COMMITTED`
+itself. Thus the check is correct with each default level of the database.
+
+If the table already holds the id of the event, `append` returns `Recorded`,
+also when the selection is outdated. Thus the application can append the same
+event again through the same selection after an error.
+
+The check depends on the advisory lock, which each append of this crate
+takes. A statement of the application that inserts into `evan_events` itself
+does not take the lock. Thus record each event through the log.
+
 ## Errors
 
-`append`, `next`, and `acknowledge` return the errors of the `evan` crate.
+`append`, `select`, `next`, and `acknowledge` return the errors of the `evan`
+crate.
 The variant `StoreUnavailable` means that the database cannot be reached, or
 that the pool has no open connection. A later call can succeed. The variant
 `StoreFailed` is each other fault.
