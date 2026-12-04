@@ -6,6 +6,10 @@ CREATE TABLE evan_events (
     payload BYTEA NOT NULL
 );
 
+CREATE INDEX evan_events_kind_position_idx ON evan_events (kind, position);
+
+CREATE INDEX evan_events_tags_idx ON evan_events USING GIN (tags);
+
 CREATE TABLE evan_subscriptions (
     name TEXT COLLATE "C" PRIMARY KEY,
     position BIGINT NOT NULL

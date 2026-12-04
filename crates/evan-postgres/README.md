@@ -72,6 +72,18 @@ the migrations of `sqlx`. The first call creates the tables `evan_events` and
 migrations that the update added. Thus the application can call `migrate` at
 each start.
 
+The table `evan_events` has two indexes for the readers that select events.
+One index is on the tags of an event. The other index is on the kind and the
+position. PostgreSQL can use them when a reader selects events by kind or by
+tag. Then a reader that selects few events does not read the full table.
+PostgreSQL chooses for each statement if it uses an index. Each append also
+writes to these indexes.
+
+An index limits the size of a kind and of a tag. A text of 2,000 bytes or
+less always fits. PostgreSQL can reject a longer text, and the append then
+fails. Thus use short identifiers as kinds and tags, and put longer data in
+the payload.
+
 Before the first release, the schema can change without a migration from the
 earlier version. Then `migrate` returns the error `SchemaMismatched` for a
 database that an earlier version created. Create this database again.
@@ -200,6 +212,10 @@ exist. Usually, the application did not call `migrate`.
 
 PostgreSQL does not accept the NUL character in text. Thus `append` fails
 for an event whose kind or tag contains this character.
+
+PostgreSQL also rejects a kind or a tag that is too long for its index. The
+source of the error then has the code `54000`. A kind or a tag of 2,000 bytes
+or less always fits.
 
 ## Order of Events
 
