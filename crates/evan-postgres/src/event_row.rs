@@ -1,0 +1,115 @@
+//! A row of the table of events
+
+use evan::{Event, EventId, Tag};
+use sqlx::FromRow;
+use sqlx::types::Uuid;
+
+/// A row of the table of events, as a statement of the crate reads it
+///
+/// Each statement that reads events selects the columns `position`, `id`,
+/// `kind`, `tags`, and `payload`. This type decodes these columns in one
+/// place. Thus each reader of the crate builds an event in the same way.
+#[derive(Debug, FromRow)]
+pub(crate) struct EventRow {
+    /// The position of the event in the table
+    position: i64,
+
+    /// The id of the event
+    id: Uuid,
+
+    /// The kind of the event
+    kind: String,
+
+    /// The tags of the event
+    tags: Vec<String>,
+
+    /// The payload of the event
+    payload: Vec<u8>,
+}
+
+impl EventRow {
+    /// Returns the position of the row and the event that the row holds
+    ///
+    /// The position stays inside the crate. A reader uses it to find the
+    /// next event, and it gives only the event to the application.
+    pub(crate) fn into_position_and_event(self) -> (i64, Event) {
+        let Self {
+            position,
+            id,
+            kind,
+            tags,
+            payload,
+        } = self;
+
+        let event = Event::builder()
+            .id(EventId::from_bytes(id.into_bytes()))
+            .kind(kind)
+            .tags(tags.into_iter().map(Tag::new))
+            .payload(payload)
+            .build();
+
+        (position, event)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
+
+    use evan::{Event, EventId, Tag};
+    use sqlx::types::Uuid;
+
+    use super::EventRow;
+
+    fn row() -> EventRow {
+        EventRow {
+            position: 7,
+            id: Uuid::from_bytes([0x67; 16]),
+            kind: "account.opened".to_owned(),
+            tags: vec!["user:ada".to_owned(), "account:123".to_owned()],
+            payload: vec![0xff, 0x00],
+        }
+    }
+
+    #[test]
+    fn implements_send() {
+        fn assert_send<T: Send>() {}
+
+        assert_send::<EventRow>();
+    }
+
+    #[test]
+    fn implements_sync() {
+        fn assert_sync<T: Sync>() {}
+
+        assert_sync::<EventRow>();
+    }
+
+    #[test]
+    fn implements_unpin() {
+        fn assert_unpin<T: Unpin>() {}
+
+        assert_unpin::<EventRow>();
+    }
+
+    #[test]
+    fn into_position_and_event_returns_the_event_of_the_columns() {
+        let expected = Event::builder()
+            .id(EventId::from_bytes([0x67; 16]))
+            .kind("account.opened")
+            .tags([Tag::new("account:123"), Tag::new("user:ada")])
+            .payload(vec![0xff, 0x00])
+            .build();
+
+        let (_, event) = row().into_position_and_event();
+
+        assert_eq!(event, expected);
+    }
+
+    #[test]
+    fn into_position_and_event_returns_the_position_of_the_row() {
+        let (position, _) = row().into_position_and_event();
+
+        assert_eq!(position, 7);
+    }
+}

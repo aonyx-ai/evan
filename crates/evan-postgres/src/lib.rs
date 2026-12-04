@@ -1,6 +1,7 @@
 #![cfg_attr(not(doctest), doc = include_str!("../README.md"))]
 
 mod database;
+mod event_row;
 #[cfg(test)]
 mod join;
 mod lock;
