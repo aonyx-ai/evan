@@ -44,6 +44,14 @@ const MIGRATIONS_TABLE: &str = "evan_migrations";
 /// migrations. Thus two processes that start at the same time apply each
 /// migration one time.
 ///
+/// Do not call the function for a database whose tables [`create_tables`]
+/// created. That database has no record of the migrations, so the function
+/// tries to create the tables again, and PostgreSQL rejects the statement.
+///
+/// After an error, the connection of the function can keep the advisory lock
+/// of the migrations. A later call on a different connection then waits until
+/// that connection closes. Thus do not ignore an error of the function.
+///
 /// # Errors
 ///
 /// Returns a [`MigrateSchemaError`] if the database cannot be reached, or if
@@ -51,6 +59,8 @@ const MIGRATIONS_TABLE: &str = "evan_migrations";
 /// permission to create a table. It also returns an error if the record in
 /// the database does not agree with the migrations of this version of the
 /// crate.
+///
+/// [`create_tables`]: crate::create_tables()
 ///
 /// # Examples
 ///
@@ -91,9 +101,11 @@ mod tests {
     use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
     use sqlx::{PgPool, SqlStr};
 
+    use super::migrator;
     use super::{MigrateSchemaError, migrate};
-    use crate::Store;
+    use crate::create_tables::CREATE_TABLES;
     use crate::join::{TestFuture, join_all};
+    use crate::{Store, create_tables};
 
     /// The number of connections that migrate at the same time
     const MIGRATORS: usize = 4;
@@ -169,6 +181,21 @@ mod tests {
         .execute(pool)
         .await
         .expect("the insert should succeed");
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn migrate_after_create_tables_returns_statement_rejected(pool: PgPool) {
+        let mut connection = pool
+            .acquire()
+            .await
+            .expect("the connection should be acquired");
+        create_tables(&mut connection)
+            .await
+            .expect("create_tables should succeed");
+
+        let error = migrate(&pool).await.expect_err("migrate should fail");
+
+        assert_eq!(variant(&error), "statement rejected");
     }
 
     #[sqlx::test(migrations = false)]
@@ -269,5 +296,22 @@ mod tests {
         let error = migrate(&pool).await.expect_err("migrate should fail");
 
         assert_eq!(variant(&error), "schema mismatched");
+    }
+
+    /// Fails when a migration is added, because `create_tables` would not
+    /// apply it
+    ///
+    /// A database that `create_tables` created then lacks the change. Decide
+    /// how such a database gets the change before this test passes again.
+    #[test]
+    fn migrator_returns_only_the_statements_of_create_tables() {
+        let migrator = migrator();
+
+        let statements: Vec<&str> = migrator
+            .iter()
+            .map(|migration| migration.sql.as_str())
+            .collect();
+
+        assert_eq!(statements, [CREATE_TABLES]);
     }
 }
