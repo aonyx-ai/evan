@@ -93,8 +93,56 @@ does not use `_sqlx_migrations`, the table that `sqlx` uses by default. Thus
 an application can use `sqlx` for its own migrations in the same database,
 and the two sets of versions do not conflict.
 
-An application that manages the full schema itself does not call `migrate`.
-It applies the statements of the files in `migrations` with its own tool.
+## Schema in a Tool of the Application
+
+An application can keep the record of its full schema with a tool of its own,
+such as the migrations of a framework. This application does not call
+`migrate`. A migration of its tool calls `create_tables` with a connection,
+and the tool records that migration.
+
+`create_tables` creates the same tables and indexes as `migrate`, but it
+keeps no record. It does not create the table `evan_migrations`. Thus the
+record of the tool is the only record of the schema.
+
+A schema dump of the tool must keep the rows of this record. Without them,
+the tool runs its migration again on a database that has the tables, and
+`create_tables` fails. A dump that contains the rows of the table of applied
+migrations keeps the record.
+
+`create_tables` does not commit. In a transaction of the tool, the database
+saves the tables and the record of the migration together, or not at all.
+
+```rust
+use evan_postgres::create_tables;
+use sqlx::PgPool;
+
+async fn create_the_log(pool: &PgPool) -> Result<(), Box<dyn std::error::Error>> {
+    let mut transaction = pool.begin().await?;
+
+    create_tables(&mut transaction).await?;
+    sqlx::query("INSERT INTO applied_migrations (name) VALUES ('create_the_log')")
+        .execute(&mut *transaction)
+        .await?;
+
+    transaction.commit().await?;
+
+    Ok(())
+}
+```
+
+Use only one of the two functions for a database. Each function fails for a
+database whose tables the other function created. A second call of
+`create_tables` also fails, because the tables exist.
+
+If an application changes from `migrate` to `create_tables`, remove each call
+of `migrate`. Do not call it and ignore its error. After an error, the
+connection of `migrate` can keep the advisory lock of the migrations of
+`sqlx`. A later call of `migrate` on a different connection then waits until
+that connection closes.
+
+Before the first release, the schema can change. `create_tables` does not
+change the tables that an earlier version created. Create that database
+again.
 
 ## Reading Events
 
@@ -371,7 +419,12 @@ which has the same two variants.
 The source of an error is the error of `sqlx`. If PostgreSQL rejected a
 statement, this error contains the diagnostic of the server, with its
 SQLSTATE code. For example, the code `42P01` tells that a table does not
-exist. Usually, the application did not call `migrate`.
+exist. Usually, the application did not call `migrate` or `create_tables`.
+
+`migrate` returns a `MigrateSchemaError`, and `create_tables` returns a
+`CreateTablesError`. Each one has the variant `StatementRejected` for a
+statement that PostgreSQL rejected. For example, `create_tables` returns it
+with the code `42P07` if a table of the log already exists.
 
 One error has a different source. `append_in_transaction_unless_selected`
 returns `StoreFailed` for a transaction that does not have the isolation

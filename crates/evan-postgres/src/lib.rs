@@ -1,5 +1,6 @@
 #![cfg_attr(not(doctest), doc = include_str!("../README.md"))]
 
+mod create_tables;
 mod database;
 mod event_row;
 mod guard;
@@ -12,6 +13,7 @@ mod store;
 mod transactional_append;
 mod transactional_subscription;
 
+pub use self::create_tables::{CreateTablesError, create_tables};
 pub use self::migrate::{MigrateSchemaError, migrate};
 pub use self::store::Store;
 pub use self::transactional_append::{
