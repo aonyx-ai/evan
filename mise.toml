@@ -72,12 +72,12 @@ lockfile = true
 # also writes an entry for the platform of the machine that runs it, and it
 # removes the entries of every other platform, so a machine that locks on a
 # platform outside the list writes entries that the next run in CI removes
-# again. The list names the platforms of the private projects of Aonyx: the
-# self-hosted runners of CI, the machines of the contributors, and Renovate,
-# which locks on `linux-x64` when it moves a pin. When the jobs or the
-# contributors of this repository move to other platforms, change the list
-# and run `mise lock` in the same pull request.
-lockfile_platforms = ["linux-arm64", "linux-x64", "macos-arm64"]
+# again. The list names the platforms of this repository: the runners of
+# GitHub that CI uses and Renovate, which both run on `linux-x64`, and the
+# machines of the contributors. When the jobs or the contributors of this
+# repository move to other platforms, change the list and run `mise lock` in
+# the same pull request.
+lockfile_platforms = ["linux-x64", "macos-arm64"]
 
 # The installer that mise carries lays a package of npm out the way pnpm
 # does: one directory per package, and a link from every package to each of

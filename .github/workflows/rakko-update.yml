@@ -20,7 +20,7 @@ concurrency:
 jobs:
   update:
     name: Update the tool pins
-    runs-on: [self-hosted, linux, ARM64]
+    runs-on: ubuntu-latest
 
     # The action changes only the pull request of a bot in this repository.
     # Skip the job for every other pull request, so that the token of the app

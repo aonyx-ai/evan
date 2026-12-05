@@ -14,7 +14,7 @@ concurrency:
 jobs:
   commands:
     name: Enumerate the commands
-    runs-on: [self-hosted, linux, ARM64, runner-standard]
+    runs-on: ubuntu-latest
 
     permissions:
       contents: read
@@ -26,8 +26,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The setup cleans the tree itself, and keeps the build output that
-          # an earlier job left on a persistent self-hosted runner.
+          # The setup action cleans the tree itself.
           clean: false
           persist-credentials: false
 
@@ -63,15 +62,7 @@ jobs:
 
   checks:
     name: ${{ matrix.command }}
-    # Leave the runners with more memory for the two checks that build and
-    # link the Rust test binaries.
-    runs-on:
-      - self-hosted
-      - linux
-      - ARM64
-      - >-
-        ${{ contains(fromJSON('["test-rust", "check-latest-deps"]'), matrix.command)
-        && 'runner-large' || 'runner-standard' }}
+    runs-on: ubuntu-latest
 
     permissions:
       contents: read
@@ -110,8 +101,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The setup cleans the tree itself, and keeps the build output that
-          # an earlier job left on a persistent self-hosted runner.
+          # The setup action cleans the tree itself.
           clean: false
           persist-credentials: false
 
@@ -138,7 +128,7 @@ jobs:
 
   success:
     name: All checks succeeded
-    runs-on: [self-hosted, linux, ARM64, runner-standard]
+    runs-on: ubuntu-latest
 
     permissions: {}
 
