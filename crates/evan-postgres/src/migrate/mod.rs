@@ -5,14 +5,11 @@
 //! file at run time. The migrations of `sqlx` apply them in the order of
 //! their versions and record each applied version.
 //!
-//! Until applications use the crate in production, the schema is one
-//! migration. A change to the schema changes this migration. The record holds
-//! a checksum of each applied file, and a changed file does not agree with it.
-//! Thus a database that an earlier version of the crate created must be
-//! created again.
-//!
-//! When applications use the crate in production, a migration never changes
-//! again. To change the schema, add a file with the next version.
+//! The record holds a checksum of each applied file. Each change to a file
+//! changes its checksum, also a change to a comment. A database that has the
+//! file then does not agree with the crate. Thus do not change a file that a
+//! database must keep. To change the schema of such a database, add a file
+//! with the next version.
 
 mod migrate_schema_error;
 
@@ -32,9 +29,10 @@ const MIGRATIONS_TABLE: &str = "evan_migrations";
 /// Applies the migrations of the log that the database does not have yet
 ///
 /// The first call creates the tables `evan_events` and `evan_subscriptions`.
-/// A later call applies only the migrations that a newer version of the crate
-/// added. Thus it is safe to call the function at each start of the
-/// application. Call it before the first append or read.
+/// A later call compares the record of the database with the migrations of
+/// the crate. Then it applies each migration that the database does not have
+/// yet. Thus the application can call the function at each start. Call it
+/// before the first append or read.
 ///
 /// The function records each applied migration in the table
 /// `evan_migrations`. It does not read or change `_sqlx_migrations`, the
@@ -48,17 +46,34 @@ const MIGRATIONS_TABLE: &str = "evan_migrations";
 /// created. That database has no record of the migrations, so the function
 /// tries to create the tables again, and PostgreSQL rejects the statement.
 ///
-/// After an error, the connection of the function can keep the advisory lock
-/// of the migrations. A later call on a different connection then waits until
-/// that connection closes. Thus do not ignore an error of the function.
+/// # Changes to the Schema
+///
+/// The crate does not keep the schema stable yet. A new version of the crate
+/// can change the tables. The function then returns
+/// [`MigrateSchemaError::SchemaMismatched`] for a database that an earlier
+/// version created. If the application does not need the events of that
+/// database, create the database again. If it needs them, plan how to move
+/// them before you change the version of the crate.
 ///
 /// # Errors
 ///
-/// Returns a [`MigrateSchemaError`] if the database cannot be reached, or if
-/// the database rejects a statement. For example, the user can have no
-/// permission to create a table. It also returns an error if the record in
-/// the database does not agree with the migrations of this version of the
-/// crate.
+/// Returns [`MigrateSchemaError::StoreUnavailable`] if the database cannot
+/// be reached. Returns [`MigrateSchemaError::StatementRejected`] if the
+/// database rejects a statement. For example, the user can have no
+/// permission to create a table. Returns
+/// [`MigrateSchemaError::SchemaMismatched`] if the record in the database
+/// does not agree with the migrations of this version of the crate. Returns
+/// [`MigrateSchemaError::StoreFailed`] for each other fault.
+///
+/// The migrations of `sqlx` take a session-level advisory lock, and they
+/// release it only after a success. Thus after an error, the connection of
+/// the function can keep the lock, and the pool keeps this connection. A
+/// later call on a different connection then waits and does not return.
+///
+/// After an error, correct the cause and close the pool. PostgreSQL releases
+/// the lock when the connection closes. Then call the function with a new
+/// pool. If the pool gave no connection, the function took no lock, and a
+/// second call with the same pool is safe.
 ///
 /// [`create_tables`]: crate::create_tables()
 ///

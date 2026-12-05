@@ -19,9 +19,14 @@ pub use self::parse_event_id_error::ParseEventIdError;
 /// usually does not create an id itself. The id does not tell the order of
 /// the events.
 ///
-/// The type does not show the crate that it uses for the UUID. It shows the
-/// id as a text and as 16 bytes. A text in the usual form of a UUID converts
-/// to an id with `parse`.
+/// The public API has no type of a UUID crate. The functions `to_bytes` and
+/// `from_bytes` convert an id to 16 bytes and back, so an application can
+/// store an id without a UUID crate. An id also converts to a text with
+/// `to_string`, and back with `parse`.
+///
+/// `parse` accepts a UUID with or without hyphens, and with letters of each
+/// case. Thus two different texts can give the same id. Compare two ids,
+/// and not their texts.
 ///
 /// [`Event`]: super::Event
 ///

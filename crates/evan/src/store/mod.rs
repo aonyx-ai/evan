@@ -67,11 +67,11 @@ use crate::{Event, Query, Selection, SubscriptionName};
 /// - The store keeps the place that a reader saves under its name for as long
 ///   as it keeps its events. A reader with a name starts at the place that
 ///   the store keeps for this name.
+/// - The store selects the same events as [`Query::selects`].
 /// - `select` returns the events that a query selects, in the one order of
 ///   the store. It returns them as the store holds them at one moment. Thus
 ///   the result has each selected event before one place in the order, and
 ///   no event after that place.
-/// - The store selects the same events as [`Query::selects`].
 /// - The [`Guard`] of a selection keeps this place. The documentation of
 ///   [`Guard`] gives the rules of its append.
 ///

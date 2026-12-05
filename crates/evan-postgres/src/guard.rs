@@ -55,8 +55,8 @@ const BEGIN_READ_COMMITTED: &str = "BEGIN ISOLATION LEVEL READ COMMITTED";
 /// after a position
 ///
 /// If the table already holds an event with the same id, the statement
-/// records nothing. Such an attempt still takes a position, which stays
-/// unused.
+/// records nothing. If the table holds no selected event, such an attempt
+/// still takes a position, which stays unused.
 const INSERT_EVENT_UNLESS_SELECTED: &str = indoc! {"
     INSERT INTO evan_events (id, kind, tags, payload)
     SELECT $1, $2, $3, $4

@@ -17,8 +17,8 @@ use crate::{AppendOutcome, Event};
 /// [`Store::select`] creates a guard together with the events that it
 /// returns. The guard holds the query of that call and the place in the
 /// store where the read ended. The place is private to the guard and its
-/// store, as the place of a [`Reader`] is. Thus no other code sees a
-/// position.
+/// store, as the place of a [`Reader`] is. Thus no other code sees this
+/// place.
 ///
 /// # Contract
 ///
@@ -31,8 +31,9 @@ use crate::{AppendOutcome, Event};
 ///   can record an event between them.
 /// - If the store already holds an event with the id of the new event,
 ///   `append` records nothing and returns [`AppendOutcome::Recorded`]. This
-///   rule comes before the check of the selection. Thus a repeated append
-///   after an error gives the result of the first one.
+///   rule comes before the check of the selection. Thus a second append of
+///   an event that the first one recorded returns `Recorded`, also when the
+///   selection is outdated now.
 /// - `append` does not move the place of the guard.
 ///
 /// [`Reader`]: super::Reader

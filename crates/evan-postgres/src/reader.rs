@@ -11,9 +11,10 @@ use crate::event_row::EventRow;
 
 /// The statement that reads the first event after a position
 ///
-/// A rolled-back append leaves a gap in the positions. The statement asks for
-/// the next higher position and not for the position plus one, so a gap does
-/// not stop the reader.
+/// A rolled-back append leaves a gap in the positions, and so does an append
+/// of an event that the table holds already. The statement asks for the next
+/// higher position and not for the position plus one, so a gap does not stop
+/// the reader.
 const SELECT_NEXT_EVENT: &str = indoc! {"
     SELECT position, id, kind, tags, payload
     FROM evan_events
@@ -125,8 +126,9 @@ impl evan::Reader for Reader {
 
     /// Returns the next event of the store, or `None` when no event is left
     ///
-    /// If no event is left, the function returns `None` after one statement.
-    /// After an error, the reader keeps its place.
+    /// The first call also reads the place that is saved under the name. If
+    /// no event is left, the function returns `None`. After an error, the
+    /// reader keeps its place.
     async fn next(&mut self) -> Result<Option<Event>, ReadEventError> {
         let position = self.position().await.map_err(database::read_error)?;
         let next = sqlx::query_as::<_, EventRow>(SELECT_NEXT_EVENT)

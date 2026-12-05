@@ -21,11 +21,12 @@ pub use self::tag::Tag;
 /// the encoding that the application chose. Evan interprets neither of them. So
 /// a reader that does not know the types of the application can still carry an
 /// event and show its kind. Evan does not check that the payload agrees with
-/// the kind. The application encodes and decodes both together.
+/// the kind. The application makes sure that the two agree.
 ///
 /// An event can have tags. A tag tells what the event is about, such as one
-/// account, in a form that a reader can use without the payload. A reader
-/// can then select the events of one thing. Evan does not interpret a tag.
+/// account, in a form that a reader can use without the payload. An
+/// application can then select the events of one thing with a [`Query`].
+/// Evan does not interpret a tag.
 ///
 /// Each event has an id. The builder gives a new event a random id, so two
 /// events that the application builds are different, also with the same kind
@@ -33,6 +34,16 @@ pub use self::tag::Tag;
 /// log records an event with a given id only one time. Thus an application
 /// can append the same event again after an error, and the log does not
 /// contain it two times.
+///
+/// A log compares only the ids of two events. Thus do not give one id to two
+/// different events, because the log then keeps only the first one.
+///
+/// An application sets the id itself when a second attempt builds the event
+/// again, such as after a restart. It creates the id one time with
+/// [`EventId::random`] and keeps it with its request. Then it gives the id
+/// to the builder in each attempt.
+///
+/// [`Query`]: crate::Query
 ///
 /// # Examples
 ///

@@ -9,13 +9,15 @@ typed_fields::name! {
     /// event keeps its kind, so the name must not change when the application
     /// renames a Rust type or a variant.
     ///
-    /// A store can refuse a text that it cannot keep. For example, a store in
-    /// PostgreSQL does not accept the NUL character, and the store in memory
-    /// does. Thus do not use this character in a kind.
+    /// A store can refuse a text that it cannot keep. The append of the
+    /// event then returns an error. For example, a store in PostgreSQL does
+    /// not accept the NUL character, and the store in memory does. Thus do
+    /// not use this character in a kind.
     ///
     /// A store can also refuse a long text, because it keeps an index of the
     /// kinds. Thus use a short identifier as a kind, and put longer data
-    /// in the payload. Each store of Evan accepts 2,000 bytes.
+    /// in the payload. The stores of Evan accept a kind of 2,000 bytes or
+    /// less.
     ///
     /// # Examples
     ///

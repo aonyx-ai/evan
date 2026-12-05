@@ -7,7 +7,9 @@
 //!
 //! The functions of a log are asynchronous, but this store does not wait for
 //! input or output. Each call locks a mutex for a short time. Thus a call can
-//! block its thread for a moment while another thread holds the mutex.
+//! block its thread for a moment while another thread holds the mutex. A
+//! selection reads each event of the store while it holds the mutex, so it
+//! takes longer in a large log.
 //!
 //! [`Log::new`]: crate::Log::new
 //!

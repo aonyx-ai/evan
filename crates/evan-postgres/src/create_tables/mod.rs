@@ -51,10 +51,11 @@ pub(crate) const CREATE_TABLES: &str = include_str!("../../migrations/0001_creat
 ///
 /// # Changes to the Schema
 ///
-/// Before the first release of the crate, the schema of the log can change.
-/// A later version of the crate then creates different tables. The function
-/// does not change the tables that an earlier version created. Create that
-/// database again.
+/// The crate does not keep the schema stable yet. A new version of the crate
+/// can create different tables. The function does not change the tables that
+/// an earlier version created. To keep the events, change those tables with
+/// a migration of your tool. If the application does not need the events,
+/// you can also create the database again.
 ///
 /// # Errors
 ///
@@ -66,9 +67,9 @@ pub(crate) const CREATE_TABLES: &str = include_str!("../../migrations/0001_creat
 /// [`CreateTablesError::StoreFailed`] for each other fault.
 ///
 /// After a rejected statement, the database contains none of the tables of
-/// this call. If the connection has an open transaction, PostgreSQL also
-/// stops that transaction. Then roll the transaction back before you use the
-/// connection again.
+/// this call. If the connection has an open transaction, PostgreSQL then
+/// rejects each later statement of that transaction. Roll the transaction
+/// back before you use the connection again.
 ///
 /// [`migrate`]: crate::migrate()
 ///

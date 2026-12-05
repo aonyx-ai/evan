@@ -5,14 +5,14 @@
 //! positions. Then a reader can see a higher position before a lower one, move
 //! past the lower one, and never return it.
 //!
-//! To prevent this, each write takes one advisory lock in its transaction.
-//! PostgreSQL holds the lock until the transaction ends. Thus a writer gets
-//! its position only after the previous writer committed, and a position never
-//! becomes visible before a lower one.
+//! To prevent this, each append takes one advisory lock in its transaction.
+//! PostgreSQL holds the lock until the transaction ends. Thus an append gets
+//! its position only after the previous append committed, and a position
+//! never becomes visible before a lower one.
 
 use sqlx::PgConnection;
 
-/// The key of the advisory lock that each write of the log takes
+/// The key of the advisory lock that each append to the log takes
 ///
 /// The value is the ASCII text `evan`, read as a big-endian number. It is
 /// part of the contract of the crate, because an application must not use the

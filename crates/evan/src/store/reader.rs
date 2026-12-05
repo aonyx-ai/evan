@@ -15,20 +15,23 @@ use crate::Event;
 ///
 /// A reader holds a place in the events of one store. The place is private to
 /// the reader and its store. Thus each store chooses how it finds the next
-/// event and how it saves a place, and no other code sees a position.
+/// event and how it saves a place, and no other code sees a place.
 ///
 /// # Contract
 ///
 /// - A new reader starts at the place that the store keeps for the name of
 ///   the reader. If the store keeps no place for the name, the reader starts
 ///   before the first event of the store.
+/// - The reader takes this place when the store creates it, or in its first
+///   call to `next`.
 /// - `next` returns each event after this place one time, in the order of
 ///   the store.
 /// - `next` returns `Ok(None)` when the reader has returned every event that
 ///   the store holds now. It does not wait for new events. If the store
 ///   records more events after that, a later call returns them.
 /// - After `next` returns an error, the reader stays at the same place. Thus
-///   the next call tries to read the same event again.
+///   the next call tries to read the same event again. The same is true if
+///   the caller drops the future of `next` before it completes.
 /// - `acknowledge` saves the place after the last event that `next` returned,
 ///   under the name of the reader.
 /// - `acknowledge` changes nothing if the reader has returned no event after

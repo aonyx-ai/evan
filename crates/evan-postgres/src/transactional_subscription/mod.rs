@@ -74,6 +74,17 @@ const MOVE_PLACE: &str = indoc! {"
 
 /// A subscription that advances in a transaction of the application
 ///
+/// A subscription of a [`Log`] saves its place with a statement of its own.
+/// Two processes that read with the same name then handle the same events,
+/// and each one replaces the place of the other. This subscription reads in
+/// a different way. [`advance`] locks the place of the name, returns the
+/// next event, and moves the place, all in a transaction of the caller.
+///
+/// The lock lets only one transaction at a time advance a name. The commit
+/// of the caller saves the new place together with the changes that the
+/// caller made for the event. Thus several processes can advance the same
+/// name, and the committed data contains the changes of each event one time.
+///
 /// The subscription is a name and a [`Query`]. The database keeps one place
 /// under the name. [`advance`] returns the next event after that place that
 /// the query selects, and moves the place to that event.
@@ -84,7 +95,9 @@ const MOVE_PLACE: &str = indoc! {"
 /// have the same name and equal queries.
 ///
 /// The subscription uses the same table of places as a subscription of a
-/// [`Log`]. Do not use a name with both at the same time.
+/// [`Log`]. Do not use a name with both at the same time. A subscription of
+/// a log takes no lock, and its acknowledgment replaces the place. Thus it
+/// can move the place back.
 ///
 /// # Selection
 ///
@@ -93,8 +106,8 @@ const MOVE_PLACE: &str = indoc! {"
 ///
 /// The database keeps one place for a name, not one place for each kind or
 /// tag. Thus give the full list of kinds that the reader handles, and use an
-/// equal query for a name in each process. Do not give only the kind of the
-/// event that started the work.
+/// equal query for a name in each process. A task that starts after an event
+/// of one kind must still give the full list.
 ///
 /// If the query changes later so that it selects more events, the
 /// subscription does not return the new events that are before its place. To
@@ -152,9 +165,13 @@ impl TransactionalSubscription {
     /// The function locks the place that the database keeps under the name.
     /// Then it reads the first event after that place that the query
     /// selects. If it finds an event, it moves the place to that event and
-    /// returns the event. If no such event is left, it returns `None` and the
-    /// place stays. A name that has no place yet starts before the first
-    /// event of the log.
+    /// returns the event. A name that has no place yet starts before the
+    /// first event of the log.
+    ///
+    /// If no such event is left, the function returns `None`, and the place
+    /// stays. The function does not wait for a new event. The transaction
+    /// still holds the lock on the place, so end the transaction before you
+    /// call the function again later.
     ///
     /// # Transaction
     ///
@@ -180,12 +197,14 @@ impl TransactionalSubscription {
     /// transaction committed.
     ///
     /// Advance only one name in a transaction. Two transactions that lock the
-    /// same two names in a different order stop each other, and PostgreSQL
-    /// ends one of them with an error.
+    /// same two names in a different order wait for each other. PostgreSQL
+    /// then ends one of them with the SQLSTATE code `40P01`.
     ///
     /// Use the isolation level `READ COMMITTED`, which is the default of
-    /// PostgreSQL. With a stricter level, the function can fail after it
-    /// waited for another transaction.
+    /// PostgreSQL. At a stricter level, the function fails with the SQLSTATE
+    /// code `40001` if another transaction moved the place after this
+    /// transaction started to read. Then roll the transaction back and
+    /// repeat it.
     ///
     /// # Errors
     ///
@@ -194,14 +213,18 @@ impl TransactionalSubscription {
     /// each other fault. The source of the error is the error of `sqlx`,
     /// which contains the diagnostic of PostgreSQL.
     ///
-    /// If the connection has no open transaction, PostgreSQL rejects the
-    /// first statement of the function. The function then returns
-    /// [`AdvanceSubscriptionError::StoreFailed`] and changes nothing in the
-    /// database.
+    /// The connection must have an open transaction. The function first runs
+    /// `LOCK TABLE evan_subscriptions IN ACCESS SHARE MODE`, which
+    /// PostgreSQL accepts only in a transaction. Without one, PostgreSQL
+    /// rejects this statement with the SQLSTATE code `25P01`. The function
+    /// then returns [`AdvanceSubscriptionError::StoreFailed`] and changes
+    /// nothing in the database.
     ///
     /// If a table of the log does not exist, the source has the SQLSTATE
-    /// code `42P01`. Usually, the application did not call [`migrate`].
+    /// code `42P01`. Usually, the application did not create the tables with
+    /// [`migrate`] or [`create_tables`].
     ///
+    /// [`create_tables`]: crate::create_tables()
     /// [`migrate`]: crate::migrate()
     ///
     /// # Examples

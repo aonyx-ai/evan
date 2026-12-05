@@ -5,21 +5,25 @@ typed_fields::name! {
     ///
     /// A tag tells what an event is about, such as one account or one user.
     /// An event can have several tags, because it can be about several
-    /// things. A reader uses tags to select the events of one thing, and it
-    /// does not need to decode a payload for that.
+    /// things. An application selects the events of one thing by a tag, with
+    /// a [`Query`]. It does not need to decode a payload for that.
     ///
     /// Evan accepts any text as a tag and keeps no list of tags. It compares
     /// two tags as full texts and does not interpret a part of them. An
     /// application usually joins the type of a thing and its id, such as
     /// `account:123`.
     ///
-    /// A store can refuse a text that it cannot keep. For example, a store in
-    /// PostgreSQL does not accept the NUL character, and the store in memory
-    /// does. Thus do not use this character in a tag.
+    /// A store can refuse a text that it cannot keep. The append of the
+    /// event then returns an error. For example, a store in PostgreSQL does
+    /// not accept the NUL character, and the store in memory does. Thus do
+    /// not use this character in a tag.
     ///
     /// A store can also refuse a long text, because it keeps an index of the
     /// tags. Thus use a short identifier as a tag, and put longer data
-    /// in the payload. Each store of Evan accepts 2,000 bytes.
+    /// in the payload. The stores of Evan accept a tag of 2,000 bytes or
+    /// less.
+    ///
+    /// [`Query`]: crate::Query
     ///
     /// # Examples
     ///

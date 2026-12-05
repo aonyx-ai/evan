@@ -14,6 +14,10 @@ use std::error::Error;
 /// a later call to [`next`] tries to read the same event again, and the
 /// subscription does not skip an event.
 ///
+/// A fault can stay, such as a record that the store cannot decode. Each
+/// later call then returns the same error, and the subscription cannot move
+/// past that record. Thus read the source of the error before you try again.
+///
 /// [`Reader`]: super::Reader
 /// [`Subscription::next`]: crate::Subscription::next
 /// [`next`]: crate::Subscription::next

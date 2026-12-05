@@ -17,7 +17,8 @@ const UNAVAILABLE_CODES: [&str; 4] = ["08", "57P01", "57P02", "57P03"];
 /// Returns `true` if an error of the driver tells that the database cannot
 /// be reached
 ///
-/// This includes a pool that has no open connection.
+/// This includes a pool that is closed, and a pool that gives no connection
+/// before its timeout.
 pub(crate) fn is_unavailable(error: &sqlx::Error) -> bool {
     match error {
         sqlx::Error::Io(_)

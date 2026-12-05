@@ -23,8 +23,9 @@ use crate::{
 /// events. A mutex inside the store puts the appends in one order. No
 /// function keeps the mutex locked across an `.await`.
 ///
-/// The store keeps every event until the last handle, the last log, and the
-/// last subscription are dropped. It has no limit on the number of events. If
+/// The store keeps every event until the last handle, the last log, the last
+/// subscription, and the last selection are dropped. It has no limit on the
+/// number of events. If
 /// a thread panics while it appends or reads, the store stays usable for the
 /// other threads, and it keeps all recorded events.
 ///

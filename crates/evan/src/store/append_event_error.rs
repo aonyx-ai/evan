@@ -6,8 +6,8 @@ use std::error::Error;
 ///
 /// [`Log::append`] and [`Selection::append`] return this error.
 ///
-/// The [`Store`] of the log creates the error, and the log returns it without
-/// a change. Each variant keeps the error of the store as its `source`. Thus
+/// The store of the log creates the error, and the log returns it without a
+/// change. Each variant keeps the error of the store as its `source`. Thus
 /// a reporter that shows the chain of sources shows the details of the store.
 ///
 /// An error does not prove that the log did not record the event. For
@@ -22,7 +22,6 @@ use std::error::Error;
 ///
 /// [`Log::append`]: crate::Log::append
 /// [`Selection::append`]: crate::Selection::append
-/// [`Store`]: super::Store
 ///
 /// # Examples
 ///

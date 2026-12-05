@@ -1,92 +1,76 @@
 # Evan
 
-Evan is the start of an embeddable event log for Rust applications. It
-records events, returns them in the order of recording, and does not depend
-on the types of an application.
+The `evan` crate records events and returns them in the order of recording.
+Your application uses a `Log`, and the store of the log decides where the
+events are kept. Use `memory::Store` for tests and experiments. Use
+[evan-postgres] when the events and the places of the readers must stay
+after a restart.
 
-An `Event` carries a kind and an encoded payload. The application chooses a
-kind that stays stable when it renames its Rust types, and it chooses how to
-encode the payload. Evan keeps both exactly as it receives them, so a reader
-that does not know the types of the application can still carry an event and
-show its kind.
+The [quick start of the repository][quick-start] shows how to run a first
+example. The crate needs no database, and it brings no asynchronous runtime.
 
-An event can also have tags. A tag is a text that tells what the event is
-about, such as `account:123`. A reader can use tags to select the events of
-one thing, and Evan does not interpret them.
-
-Each event also has an id, which is a random UUID that the builder creates.
-The id identifies the event in each process, for example in a message of a
-logger. A log records an event with a given id only one time.
-
-The application appends events to a `Log`. A `Subscription` returns these
-events in the order of recording. When a subscription has returned all events,
-`next` returns `None`. If the log records more events after that, a later call
-to `next` returns them. The functions are asynchronous, so they work with any
-executor of futures.
-
-A subscription has a name, and the log keeps one place for each name. After
-the application has handled the events, it calls `acknowledge`, and the log
-saves the place. A later subscription with the same name continues after the
-acknowledged events. If the process stops before the acknowledgment, the next
-subscription returns the same events again. Thus the application gets each
-event one time or more, and it must accept an event that it has handled
-before. A subscription with a new name starts at the beginning of the log.
-
-An application can also guard a decision with the log. A `Query` is a list
-of kinds and a list of tags, and `select` returns the events that the query
-selects as a `Selection`. The application decides with these events, and it
-appends the result through the selection. The log records that event only if
-it recorded no other selected event after the selection. Thus if two tasks
-decide at the same time and each result is an event that the query selects,
-the log records only one result.
-
-A log keeps its events in a store, and the application chooses the store when
-it creates the log. The `memory` module holds a store that keeps its events in
-the memory of the process. It is for tests, for prototypes, and for
-applications that do not need their events after the process stops. The
-`evan-postgres` crate holds a store that keeps its events in a PostgreSQL
-database. All other code uses the `Log` in the same way with each store.
-
-## Usage
+## Append an Event and Continue a Reader
 
 ```rust
 use evan::memory::Store;
-use evan::{Event, Log};
+use evan::{Event, Log, Tag};
 
-async fn record_and_read() -> Result<(), Box<dyn std::error::Error>> {
+async fn audit() -> Result<(), Box<dyn std::error::Error>> {
     let log = Log::new(Store::new());
-
-    let event = Event::builder()
+    let opened = Event::builder()
         .kind("account.opened")
+        .tags([Tag::new("account:123")])
         .payload(br#"{"owner":"Ada"}"#)
         .build();
-    log.append(event).await?;
+    log.append(opened.clone()).await?;
 
-    let mut subscription = log.subscribe("accounts");
-    while let Some(event) = subscription.next().await? {
-        assert_eq!(event.kind().get(), "account.opened");
-        subscription.acknowledge().await?;
-    }
+    let mut reader = log.subscribe("audit");
+    assert_eq!(reader.next().await?, Some(opened));
+    reader.acknowledge().await?;
+    drop(reader);
 
+    let mut resumed = log.subscribe("audit");
+    assert_eq!(resumed.next().await?, None);
     Ok(())
 }
 ```
 
-## Decisions
+`next` moves this reader forward. `acknowledge` saves the place of the
+reader under its name, after **all** events that `next` returned. Call it
+after you handled the events. If you handle an event and the acknowledgment
+then fails, a new reader with the same name gets that event again. Thus
+accept an event a second time.
 
-Some rules need all events about one thing, such as "a user name is taken
-only one time". A subscription cannot enforce such a rule, because it can be
-behind the log. A selection can, because the log checks it in the append.
+`None` tells that the reader has read each event that the log holds now. It
+does not tell that the log is closed, so call `next` again after a later
+append.
 
-Do these steps for such a decision:
+Give each independent reader a name of its own. Do not use two subscriptions
+of a log with the same name at the same time, because the last
+acknowledgment replaces the other. For workers that share a name, the
+PostgreSQL store has the `TransactionalSubscription`.
 
-1. Build a `Query` with the kinds that can change the decision and the tags
-   of the thing.
-2. Call `select` on the log to read the events that the query selects.
-3. Decide with the events of the selection.
-4. Call `append` on the selection with the new event. Give the event the tags
-   of the query, so that it makes other selections outdated.
-5. If `append` returns `SelectionOutdated`, start again at step 2.
+## Choose the Parts of an Event
+
+- **Kind:** a name that stays the same, such as `account.opened`. You can
+  then rename your Rust types, and the events in the log keep their kind.
+- **Payload:** bytes in an encoding that you choose. Evan does not decode
+  or check them.
+- **Tags:** optional identifiers, such as `account:123` or `region:west`.
+  You can select events by their tags, and Evan does not read a payload for
+  that.
+- **Id:** a UUID that the builder creates. A log records an event with a
+  given id only one time. Thus keep the event or its id for a second
+  attempt. An append of a clone is safe. A new event with the same payload
+  gets a different id. A second append with the same id does not change the
+  first event.
+
+## Guard a Decision
+
+Two requests can try to register the same username at the same time. Each
+one can read that the name is free. `Log::append` does not check what a
+request read. Thus select the registration events of that name, and append
+through the `Selection` that you get.
 
 ```rust
 use evan::{AppendOutcome, Event, EventId, Kind, Log, Query, Tag};
@@ -94,15 +78,15 @@ use evan::{AppendOutcome, Event, EventId, Kind, Log, Query, Tag};
 async fn register(
     log: &Log,
     username: &str,
-    id: EventId,
+    request_id: EventId,
 ) -> Result<bool, Box<dyn std::error::Error>> {
     let tag = Tag::new(format!("username:{username}"));
     let query = Query::builder()
         .kinds([Kind::new("user.registered")])
         .tags([tag.clone()])
         .build();
-    let registered = Event::builder()
-        .id(id)
+    let claim = Event::builder()
+        .id(request_id)
         .kind("user.registered")
         .tags([tag])
         .payload(b"{}")
@@ -110,99 +94,55 @@ async fn register(
 
     loop {
         let selection = log.select(&query).await?;
-        if let Some(first) = selection.events().first() {
-            return Ok(first.id() == id);
+        if let Some(owner) = selection.events().first() {
+            return Ok(owner.id() == request_id);
         }
-
-        match selection.append(registered.clone()).await? {
+        match selection.append(claim.clone()).await? {
             AppendOutcome::Recorded => return Ok(true),
-            AppendOutcome::SelectionOutdated => {}
+            AppendOutcome::SelectionOutdated => continue,
         }
     }
 }
 ```
 
-`SelectionOutdated` is not an error. It tells that the log recorded a
-selected event after the selection, so the application decided without that
-event. An event that the query does not select does not make the selection
-outdated.
+A query selects an event that has **one of its kinds and each of its tags**.
+A query without kinds selects no event, and a query without tags selects the
+events of its kinds with any tags. `select` loads each selected event into
+memory, so give the query only what the decision needs.
 
-`select` reads all selected events into memory. Thus give the query the tags
-that keep the selection small.
+In the example, the query selects the new claim itself. Thus when the log
+records the claim of one request, the selection of the other request is
+outdated. An event for a different username does not make it outdated.
 
-### After an Error
+The rule holds only if each writer that claims a name uses the guard. The
+example treats a registration as permanent. If a user can release a name,
+add the kind of the release event to the query, and decide with all selected
+events.
 
-An error of `append` does not prove that the log did not record the event.
-The application has two ways to make sure:
+If the store loses its connection during an append, the log can hold the
+event already. After such an error, append through the same selection again,
+or call `register` again with the same id. `Recorded` tells that the log
+holds an event with that id. It does not tell that this attempt recorded it.
 
-- Append a clone of the event again through the same selection. The log
-  records an event with a given id only one time.
-- Keep the id of the event, and decide again later with the same id. In the
-  example, the caller keeps the id with its request and calls `register`
-  again. The function then finds its own event in the new selection.
+## Implement a Store
 
-Do not decide again with a new id. The new selection can contain the event of
-the first call, and the function then reports that a different user has the
-name. Do not use a plain `append` of the log for the second append, because
-it makes no check.
-
-`Recorded` tells that the log contains an event with this id. It does not
-tell that this call recorded it. Thus do not use `Recorded` as the signal to
-do an effect outside the log one time only.
-
-### Limits of the Guard
-
-The log checks only the events that the query selects. Thus the rule holds
-only if each event that can change the decision has a kind and the tags of
-the query. If two tasks append events that the query does not select, the log
-records both.
-
-Only an append through a selection makes the check. A plain `append` of the
-log always records its event. Thus each part of the application that records
-such an event must append through a selection.
-
-## Errors
-
-`append`, `select`, `next`, and `acknowledge` return an error when the store
-fails. The store in memory never fails, but the functions return a `Result`
-with each store. Thus the code of the application does not change when it
-changes the store.
-
-An error has two variants. `StoreUnavailable` means that the store cannot be
-reached now, so a later call can succeed. `StoreFailed` is each other fault.
-The source of the error gives the details of the store.
-
-An error of `append` does not prove that the log did not record the event. A
-store can record the event and then lose the connection before it confirms
-the append. To make sure that the log contains the event, keep a clone and
-append it again. The log does not record the same event two times. This is
-also true for an append through a selection. Use the same selection for the
-second append, because a new selection can contain the event.
-
-## Stores
-
-A store is a type that implements the `Store` trait. Its `Reader` returns the
-events to a subscription, and its `Guard` records the event of a selection. A
-crate implements the three traits to keep events in a new place. The
-documentation of each trait gives the rules that a store must keep.
-
-The three traits use the `async_trait` macro of the `async-trait` crate. Thus a
-crate that implements them also depends on `async-trait`, and it puts the
-macro on each `impl` block.
+Most applications use only `Log`, `Subscription`, and `Selection`. To keep
+the events in a new place, implement three traits. `Store` appends and
+selects events. `Reader` reads events and saves a place. `Guard` checks a
+selection and appends in one atomic step. The documentation of each trait
+gives its rules for the order, for a second attempt, and for errors. The
+traits use the `async_trait` macro, so an implementation uses it too.
 
 ## License
 
-Copyright (c) 2026 Aonyx B.V.
-
-Licensed under either of
-
-- Apache License, Version 2.0 (<http://www.apache.org/licenses/LICENSE-2.0>)
-- MIT license (<http://opensource.org/licenses/MIT>)
-
-at your option.
-
-## Contribution
+Copyright (c) 2026 Aonyx B.V. Licensed under either the [Apache License,
+Version 2.0][apache] or the [MIT license][mit], at your option.
 
 Unless you explicitly state otherwise, any contribution intentionally submitted
 for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
 dual licensed as above, without any additional terms or conditions.
+
+[apache]: https://www.apache.org/licenses/LICENSE-2.0
+[evan-postgres]: https://github.com/aonyx-ai/evan/tree/main/crates/evan-postgres
+[mit]: https://opensource.org/licenses/MIT
+[quick-start]: https://github.com/aonyx-ai/evan#try-it-without-a-database
