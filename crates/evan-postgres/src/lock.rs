@@ -19,6 +19,16 @@ use sqlx::PgConnection;
 /// same key for its own advisory locks.
 const LOCK_KEY: i64 = 0x6576_616E;
 
+/// The statement that opens a transaction that an append of the log owns
+///
+/// An append must see each event that was committed before its transaction
+/// got the lock of the log. With `READ COMMITTED`, each statement sees the
+/// data that is committed when the statement starts. A stricter level sees
+/// the data from the start of the transaction, which is before the wait for
+/// the lock. Thus the statement sets the level, and the default of the
+/// database has no effect.
+pub(crate) const BEGIN_READ_COMMITTED: &str = "BEGIN ISOLATION LEVEL READ COMMITTED";
+
 /// Takes the advisory lock of the log for the current transaction
 ///
 /// The function waits until no other transaction holds the lock. PostgreSQL

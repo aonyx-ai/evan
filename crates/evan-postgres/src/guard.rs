@@ -41,16 +41,6 @@ const SELECT_EVENTS: &str = indoc! {"
     ORDER BY position
 "};
 
-/// The statement that opens the transaction of a guarded append
-///
-/// The check of the guard must see each event that was committed before the
-/// transaction got the lock of the log. With `READ COMMITTED`, each
-/// statement sees the data that is committed when the statement starts. A
-/// stricter level sees the data from the start of the transaction, which is
-/// before the wait for the lock. Thus the statement sets the level, and the
-/// default of the database has no effect.
-const BEGIN_READ_COMMITTED: &str = "BEGIN ISOLATION LEVEL READ COMMITTED";
-
 /// The statement that records an event if the table holds no selected event
 /// after a position
 ///
@@ -112,7 +102,7 @@ impl Guard {
     /// Returns the error of the driver if a statement fails. The transaction
     /// is then dropped, and the database rolls it back.
     async fn record(&self, event: &Event) -> Result<AppendOutcome, sqlx::Error> {
-        let mut transaction = self.pool.begin_with(BEGIN_READ_COMMITTED).await?;
+        let mut transaction = self.pool.begin_with(lock::BEGIN_READ_COMMITTED).await?;
 
         let outcome =
             record_unless_selected(&mut transaction, event, &self.query, self.position).await?;
