@@ -1,13 +1,17 @@
 # Evan
 
+[![Crates.io][crates-badge]][crates]
+[![Documentation][docs-badge]][docs]
+
 The `evan` crate records events and returns them in the order of recording.
-Your application uses a `Log`, and the store of the log decides where the
-events are kept. Use `memory::Store` for tests and experiments. Use
+Your application uses a [`Log`], and the store of the log decides where the
+events are kept. Use [`memory::Store`] for tests and experiments. Use
 [evan-postgres] when the events and the places of the readers must stay
 after a restart.
 
-The [quick start of the repository][quick-start] shows how to run a first
-example. The crate needs no database, and it brings no asynchronous runtime.
+Add the crate with `cargo add evan`. It needs no database, and it brings no
+asynchronous runtime, so it works with the executor of your application. The
+[quick start of the repository][quick-start] runs a first example with Tokio.
 
 ## Append an Event and Continue a Reader
 
@@ -70,7 +74,7 @@ PostgreSQL store has the `TransactionalSubscription`.
 Two requests can try to register the same username at the same time. Each
 one can read that the name is free. `Log::append` does not check what a
 request read. Thus select the registration events of that name, and append
-through the `Selection` that you get.
+through the [`Selection`] that you get.
 
 ```rust
 use evan::{AppendOutcome, Event, EventId, Kind, Log, Query, Tag};
@@ -126,9 +130,9 @@ holds an event with that id. It does not tell that this attempt recorded it.
 
 ## Implement a Store
 
-Most applications use only `Log`, `Subscription`, and `Selection`. To keep
-the events in a new place, implement three traits. `Store` appends and
-selects events. `Reader` reads events and saves a place. `Guard` checks a
+Most applications use only `Log`, [`Subscription`], and `Selection`. To keep
+the events in a new place, implement three traits. [`Store`] appends and
+selects events. [`Reader`] reads events and saves a place. [`Guard`] checks a
 selection and appends in one atomic step. The documentation of each trait
 gives its rules for the order, for a second attempt, and for errors. The
 traits use the `async_trait` macro, so an implementation uses it too.
@@ -142,7 +146,18 @@ Unless you explicitly state otherwise, any contribution intentionally submitted
 for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
 dual licensed as above, without any additional terms or conditions.
 
+[`guard`]: https://docs.rs/evan/latest/evan/trait.Guard.html
+[`log`]: https://docs.rs/evan/latest/evan/struct.Log.html
+[`memory::store`]: https://docs.rs/evan/latest/evan/memory/struct.Store.html
+[`reader`]: https://docs.rs/evan/latest/evan/trait.Reader.html
+[`selection`]: https://docs.rs/evan/latest/evan/struct.Selection.html
+[`store`]: https://docs.rs/evan/latest/evan/trait.Store.html
+[`subscription`]: https://docs.rs/evan/latest/evan/struct.Subscription.html
 [apache]: https://www.apache.org/licenses/LICENSE-2.0
-[evan-postgres]: https://github.com/aonyx-ai/evan/tree/main/crates/evan-postgres
+[crates]: https://crates.io/crates/evan
+[crates-badge]: https://img.shields.io/crates/v/evan.svg
+[docs]: https://docs.rs/evan
+[docs-badge]: https://docs.rs/evan/badge.svg
+[evan-postgres]: https://crates.io/crates/evan-postgres
 [mit]: https://opensource.org/licenses/MIT
 [quick-start]: https://github.com/aonyx-ai/evan#try-it-without-a-database
