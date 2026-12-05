@@ -7,7 +7,7 @@
 /// them as a value and not as an error.
 ///
 /// The type is `must_use`. If the application ignores the value, it does not
-/// know if its transaction contains the event.
+/// know if the log refused the event.
 ///
 /// [`append_in_transaction_unless_selected`]: crate::append_in_transaction_unless_selected
 ///
@@ -26,7 +26,7 @@
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
 #[must_use]
 pub enum ConditionalAppendOutcome {
-    /// The transaction contains the event
+    /// The log holds the event, or holds it after the commit
     ///
     /// The function recorded the event in this call, or the log already
     /// contained an event with the same id. The value does not tell which of

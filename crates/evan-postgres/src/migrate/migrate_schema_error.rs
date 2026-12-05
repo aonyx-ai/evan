@@ -9,37 +9,41 @@ use crate::database;
 /// An error that [`migrate`] returns when it cannot migrate the schema of the
 /// log
 ///
-/// Each variant keeps the error of the database driver as its `source`. Thus
-/// a reporter that shows the chain of sources shows the details of the
-/// database.
+/// The source of each variant is the error of the migrations of `sqlx`, a
+/// `sqlx::migrate::MigrateError`. If PostgreSQL rejected a statement, the
+/// source of that error has the diagnostic of the database.
 ///
 /// Each migration runs in a transaction of its own. Thus after an error, the
 /// database contains each migration either fully or not at all. A later call
 /// to [`migrate`] continues with the first migration that is not applied.
 ///
+/// After an error, the connection of [`migrate`] can keep a lock. The
+/// documentation of [`migrate`] tells when a second call is safe.
+///
 /// [`migrate`]: crate::migrate()
 ///
 /// # Examples
 ///
+/// This function closes the pool after an error, so that no connection
+/// keeps the lock of the migrations.
+///
 /// ```
 /// use evan_postgres::{MigrateSchemaError, migrate};
 ///
-/// # async fn example(pool: sqlx::PgPool) -> Result<(), MigrateSchemaError> {
-/// let mut result = migrate(&pool).await;
-/// if let Err(MigrateSchemaError::StoreUnavailable { .. }) = result {
-///     result = migrate(&pool).await;
+/// async fn prepare(pool: &sqlx::PgPool) -> Result<(), MigrateSchemaError> {
+///     if let Err(error) = migrate(pool).await {
+///         pool.close().await;
+///         return Err(error);
+///     }
+///     Ok(())
 /// }
-///
-/// result?;
-/// # Ok(())
-/// # }
 /// ```
 #[derive(Debug, thiserror::Error)]
 pub enum MigrateSchemaError {
-    /// The database cannot be reached, or the pool has no open connection
+    /// The database cannot be reached, or the pool gave no connection
     #[error("failed to reach the database")]
     StoreUnavailable {
-        /// The error of the database driver
+        /// The error of the migrations of `sqlx`
         source: Box<dyn Error + Send + Sync>,
     },
 
@@ -61,14 +65,14 @@ pub enum MigrateSchemaError {
     /// table.
     #[error("failed to migrate the schema, because the database rejected a statement")]
     StatementRejected {
-        /// The error of the database driver
+        /// The error of the migrations of `sqlx`
         source: Box<dyn Error + Send + Sync>,
     },
 
     /// The database driver reported a different fault
     #[error("failed to migrate the schema")]
     StoreFailed {
-        /// The error of the database driver
+        /// The error of the migrations of `sqlx`
         source: Box<dyn Error + Send + Sync>,
     },
 }

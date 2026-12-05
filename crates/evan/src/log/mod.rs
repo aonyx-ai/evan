@@ -16,6 +16,11 @@ use crate::{
 /// the same time, the log records one event first, and each subscription
 /// returns the two events in that same order.
 ///
+/// A log has three functions. [`append`] records an event. [`subscribe`]
+/// creates a [`Subscription`], which returns each event in the order of the
+/// log. [`select`] reads the events that a [`Query`] selects into a
+/// [`Selection`], which guards a decision of the application.
+///
 /// A log keeps its events in a [`Store`], and the store decides where the
 /// events are. The application chooses the store when it creates the log. All
 /// other code uses the log in the same way with each store. Thus a test can
@@ -25,7 +30,10 @@ use crate::{
 /// store. Thus you can give a clone to each task or thread that appends or
 /// reads.
 ///
+/// [`append`]: Log::append
 /// [`memory`]: crate::memory
+/// [`select`]: Log::select
+/// [`subscribe`]: Log::subscribe
 ///
 /// # Examples
 ///
@@ -83,11 +91,20 @@ impl Log {
     /// already contains an event with the id of this event, the function
     /// records nothing and returns `Ok`.
     ///
+    /// The function does not look at the other events of the log. To record
+    /// an event only while a decision is still correct, use [`select`] and
+    /// [`Selection::append`].
+    ///
+    /// [`select`]: Log::select
+    ///
     /// # Errors
     ///
     /// Returns an [`AppendEventError`] if the store cannot record the event.
     /// An error does not prove that the log did not record the event. To make
     /// sure that the log contains the event, append a clone of it again.
+    ///
+    /// The same is true if the caller drops the future before it completes,
+    /// such as after a timeout. The log can then contain the event.
     ///
     /// # Examples
     ///
@@ -110,8 +127,9 @@ impl Log {
     /// The result is a [`Selection`]. It contains the events that the query
     /// selects, in the order of recording, as the log held them at one moment
     /// of this call. Use it to make a decision that depends on these events.
-    /// Then record the result with [`Selection::append`], which records an
-    /// event only if the log recorded no other selected event.
+    /// Then record the result with [`Selection::append`]. It records an
+    /// event only if the log recorded no other selected event after this
+    /// call.
     ///
     /// The function reads all selected events into memory. Thus give the
     /// query the tags that keep the selection small, such as the tag of one
@@ -149,8 +167,11 @@ impl Log {
     /// subscription starts at the beginning of the log. It then returns every
     /// event, also the events that were recorded before this call.
     ///
-    /// Give each reader of the log a name of its own, such as the name of a
-    /// projection. The function does not wait for the store.
+    /// Give each part of the application that reads the log a name of its
+    /// own. An example is the name of the table that this part builds.
+    ///
+    /// The function does not wait for the store. A store can read the saved
+    /// place in this call, or in the first call to [`Subscription::next`].
     ///
     /// # Examples
     ///

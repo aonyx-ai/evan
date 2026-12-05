@@ -1,11 +1,11 @@
 # Maintenance Tasks
 
-This crate implements a CLI with maintenance tasks for this repository. It can
-be used to format, lint, and test the code in this repository, or perform any
-other repetitive task.
+This crate is Evan's development CLI. It runs the same formatting, lint,
+build, and test commands locally and in CI. Applications that use Evan do
+not need it. From the repository root, list the available commands:
 
 ```shell
-mise run rakko --help
+mise run rakko -- --help
 ```
 
 The CLI is built with [Rakko], our internal task runner. It pulls in shared

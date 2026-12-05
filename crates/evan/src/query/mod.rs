@@ -9,22 +9,29 @@ use crate::{Event, Kind, Tag};
 
 /// A rule that selects events of a log by their kinds and their tags
 ///
-/// A query is a list of kinds and a list of tags. A reader gives a query to
-/// say which events it needs. The query holds no events and no place in a
-/// log. Thus a clone is cheap, and each process can build an equal query.
+/// An application gives a query to [`Log::select`] to read the events that
+/// a decision depends on. The [`Selection`] that it gets holds these events
+/// and keeps the query. [`Selection::append`] then records an event only if
+/// the log recorded no newer event that the query selects.
+///
+/// The query holds no events and no place in a log. Thus a clone is cheap,
+/// and an application can use one query for many reads.
+///
+/// [`Log::select`]: crate::Log::select
+/// [`Selection`]: crate::Selection
+/// [`Selection::append`]: crate::Selection::append
 ///
 /// # Selection
 ///
-/// A query selects an event that agrees with both lists. The kind of the
-/// event must be in the list of kinds. The event must also have each tag in
-/// the list of tags. An event can have more tags than the query.
+/// A query selects an event that has **one of the kinds** and **each of the
+/// tags** of the query. An event can have more tags than the query.
 ///
-/// A query without kinds selects no event. The list of tags is optional.
-/// Without tags, the query selects the events of its kinds with any tags.
+/// A query without kinds selects no event. A query without tags selects the
+/// events of its kinds with any tags.
 ///
-/// The kinds and the tags are sets. Thus the order in each list has no
-/// meaning, and a repeated kind or tag counts one time. Two queries are equal
-/// if they have the same kinds and the same tags.
+/// The kinds and the tags are sets. Thus their order has no meaning, and a
+/// repeated kind or tag counts one time. Two queries are equal if they have
+/// the same kinds and the same tags.
 ///
 /// A query compares a kind or a tag as a full text, byte by byte. It does not
 /// interpret a part of the text.

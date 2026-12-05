@@ -7,15 +7,14 @@ use crate::database;
 /// An error that [`create_tables`] returns when it cannot create the tables
 /// of the log
 ///
-/// Each variant keeps the error of the database driver as its `source`. Thus
-/// a reporter that shows the chain of sources shows the details of the
-/// database.
+/// Each variant keeps the error of `sqlx` as its `source`. Thus a reporter
+/// that shows the chain of sources shows the details of the database.
 ///
 /// PostgreSQL runs the statements of [`create_tables`] as one unit. Thus
 /// after a rejected statement, the database contains none of the tables of
-/// that call. If the connection has an open transaction, PostgreSQL also
-/// stops that transaction. Then roll the transaction back before you use the
-/// connection again.
+/// that call. If the connection has an open transaction, PostgreSQL then
+/// rejects each later statement of that transaction. Roll the transaction
+/// back before you use the connection again.
 ///
 /// [`create_tables`]: crate::create_tables()
 ///
@@ -42,7 +41,7 @@ pub enum CreateTablesError {
     /// The database cannot be reached
     #[error("failed to reach the database")]
     StoreUnavailable {
-        /// The error of the database driver
+        /// The error of `sqlx`
         source: Box<dyn Error + Send + Sync>,
     },
 
@@ -52,14 +51,14 @@ pub enum CreateTablesError {
     /// user of the connection has no permission to create a table.
     #[error("failed to create the tables, because the database rejected a statement")]
     StatementRejected {
-        /// The error of the database driver
+        /// The error of `sqlx`
         source: Box<dyn Error + Send + Sync>,
     },
 
     /// The database driver reported a different fault
     #[error("failed to create the tables")]
     StoreFailed {
-        /// The error of the database driver
+        /// The error of `sqlx`
         source: Box<dyn Error + Send + Sync>,
     },
 }

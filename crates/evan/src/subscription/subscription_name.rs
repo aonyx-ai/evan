@@ -9,8 +9,16 @@ typed_fields::name! {
     /// saved place. A subscription with a new name starts at the beginning
     /// of the log.
     ///
-    /// Give each reader of the log a name of its own, such as the name of a
-    /// projection. Use each name in only one process at a time.
+    /// Give each part of the application that reads the log a name of its
+    /// own. An example is the name of the table that this part builds.
+    ///
+    /// Do not use two subscriptions of a log with the same name at the same
+    /// time. Each one saves its own place under the name, so the last
+    /// acknowledgment replaces the other.
+    ///
+    /// A store can refuse a name that it cannot keep. For example, a store
+    /// in PostgreSQL does not accept the NUL character. A read with such a
+    /// name returns an error.
     ///
     /// # Examples
     ///

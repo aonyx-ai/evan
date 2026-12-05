@@ -7,10 +7,15 @@ use crate::database;
 /// An error that [`TransactionalSubscription::advance`] returns when it
 /// cannot move a subscription to its next event
 ///
-/// After each error, the place of the subscription is the same as before the
-/// call. If PostgreSQL rejected a statement in a transaction, it also stops
-/// that transaction. Then roll the transaction back before you use the
-/// connection again.
+/// An error never moves the place forward. If PostgreSQL rejected a
+/// statement in a transaction, it rejects each later statement of that
+/// transaction. Roll the transaction back before you use the connection
+/// again. The rollback returns the place to its value before the
+/// transaction, so it also undoes each earlier advance of that transaction.
+///
+/// The source of each variant is the error of `sqlx`, a `sqlx::Error`. If
+/// PostgreSQL rejected a statement, this error has the SQLSTATE code of the
+/// server.
 ///
 /// [`TransactionalSubscription::advance`]: crate::TransactionalSubscription::advance
 ///
@@ -26,6 +31,21 @@ use crate::database;
 ///     }
 /// }
 /// ```
+///
+/// This function reads the SQLSTATE code of an error, if PostgreSQL gave
+/// one:
+///
+/// ```
+/// use evan_postgres::AdvanceSubscriptionError;
+///
+/// fn sqlstate(error: &AdvanceSubscriptionError) -> Option<String> {
+///     let (AdvanceSubscriptionError::StoreUnavailable { source }
+///     | AdvanceSubscriptionError::StoreFailed { source }) = error;
+///     let database_error = source.downcast_ref::<sqlx::Error>()?.as_database_error()?;
+///
+///     Some(database_error.code()?.into_owned())
+/// }
+/// ```
 #[derive(Debug, thiserror::Error)]
 pub enum AdvanceSubscriptionError {
     /// The database cannot be reached now
@@ -33,7 +53,7 @@ pub enum AdvanceSubscriptionError {
     /// A later call can succeed without a change to the application.
     #[error("failed to advance the subscription, because the store is unavailable")]
     StoreUnavailable {
-        /// The error of the database driver
+        /// The error of `sqlx`
         source: Box<dyn Error + Send + Sync>,
     },
 
@@ -44,7 +64,7 @@ pub enum AdvanceSubscriptionError {
     /// statement of the function if the connection has no open transaction.
     #[error("failed to advance the subscription")]
     StoreFailed {
-        /// The error of the database driver
+        /// The error of `sqlx`
         source: Box<dyn Error + Send + Sync>,
     },
 }

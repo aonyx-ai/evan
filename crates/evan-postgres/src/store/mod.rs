@@ -30,16 +30,21 @@ const INSERT_EVENT: &str = indoc! {"
 /// same database at the same time.
 ///
 /// A `Store` is a handle around a pool of connections. A clone is cheap, and
-/// each clone refers to the same events. Two stores that use the same
-/// database also refer to the same events, because the database holds the
-/// events and not the handle.
+/// it uses the same pool. Two stores with different pools hold the same
+/// events if their connections find the same tables.
 ///
-/// The store does not create its tables. Call [`migrate`] one time before
-/// the first append or read.
+/// The store does not create its tables. Create them with [`migrate`] or
+/// with [`create_tables`] before the first append or read.
 ///
-/// The store keeps the place that each subscription saves under its name in
-/// the database. Thus a later subscription with the same name continues at
-/// the saved place, also in a different process.
+/// The statements of the crate give the names of the tables without a
+/// schema. Thus each connection must find the tables through its
+/// `search_path`. This applies to the connections of the pool, and to each
+/// connection that the application gives to a function of the crate.
+///
+/// The database keeps one place for each name of a subscription, and a
+/// subscription saves its place with `acknowledge`. Thus a later
+/// subscription with the same name continues at the saved place, also in a
+/// different process.
 ///
 /// # Appends
 ///
@@ -47,12 +52,28 @@ const INSERT_EVENT: &str = indoc! {"
 /// it inserts the event and commits. The lock makes appends wait for each
 /// other, so only one append records an event at a time.
 ///
+/// The lock keeps the order of the log. The table gives each event a
+/// position from a sequence. Without the lock, two transactions can commit
+/// in the opposite order of their positions. A reader can then move past the
+/// lower position, and it never returns that event.
+///
+/// The lock is the transaction-level advisory lock with the single `bigint`
+/// key `1702257006`. Do not use this key for an advisory lock of the
+/// application in the same database.
+///
 /// The table has a unique constraint on the id of an event. If the table
 /// already holds an event with the same id, the append records nothing and
 /// returns `Ok`.
 ///
+/// The transaction of an append has the default isolation level of the
+/// database. At a stricter level than `READ COMMITTED`, PostgreSQL can
+/// reject an event that a different connection committed at the same time.
+/// The append then fails with the SQLSTATE code `40001`. Append the event
+/// again.
+///
 /// PostgreSQL does not accept the NUL character in text. Thus an append fails
-/// for an event whose kind or tag contains this character.
+/// for an event whose kind or tag contains this character, with the SQLSTATE
+/// code `22021`.
 ///
 /// The table has an index on the kinds and an index on the tags, and an
 /// index limits the size of its entries. A kind or a tag of 2,000 bytes or
@@ -61,10 +82,14 @@ const INSERT_EVENT: &str = indoc! {"
 ///
 /// # Selections
 ///
-/// [`Log::select`] reads the selected events with two statements and opens
-/// no transaction. An append through the selection takes the same advisory
-/// lock as each other append. In the same transaction, it records the event
-/// only if the table holds no selected event after the selection.
+/// [`Log::select`] does not take the lock of the log. Thus it does not wait
+/// for an append, and no append waits for it. One statement reads the
+/// selected events in the order of recording, so the result shows the log
+/// as it was at one moment.
+///
+/// An append through the selection takes the same advisory lock as each
+/// other append. In the same transaction, it records the event only if the
+/// log recorded no selected event after [`Log::select`] read the events.
 ///
 /// The transaction of this append sets the isolation level `READ COMMITTED`
 /// itself. Thus the check is correct with each default level of the
@@ -72,14 +97,18 @@ const INSERT_EVENT: &str = indoc! {"
 ///
 /// # Errors
 ///
-/// Each call returns the `StoreUnavailable` variant of its error if the
-/// database cannot be reached. This includes a pool that has no open
-/// connection. It returns the `StoreFailed` variant for each other fault.
-/// The source is the SQLx error, which includes the PostgreSQL diagnostic
-/// when the server rejected a statement.
+/// Each function of the log, of its subscriptions, and of its selections
+/// returns the `StoreUnavailable` variant of its error if the database
+/// cannot be reached. This includes a pool that is closed, and a pool that
+/// gives no connection before its timeout. Each function returns the
+/// `StoreFailed` variant for each other fault.
+///
+/// The source is the error of `sqlx`, a `sqlx::Error`. If PostgreSQL
+/// rejected a statement, this error has the SQLSTATE code of the server.
 ///
 /// [`Log::new`]: evan::Log::new
 /// [`Log::select`]: evan::Log::select
+/// [`create_tables`]: crate::create_tables()
 /// [`migrate`]: crate::migrate()
 ///
 /// # Examples

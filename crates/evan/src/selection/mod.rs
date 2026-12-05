@@ -11,15 +11,18 @@ use crate::{AppendEventError, Event, Guard};
 /// The events that a query selects, as the log held them at one moment
 ///
 /// [`Log::select`] creates a selection. An application reads the events of
-/// the selection to make a decision, such as "this user name is free". Then
+/// the selection to make a decision, such as "this username is free". Then
 /// it records the result of the decision with [`append`]. The log records
-/// that event only if the selection is still complete. Thus if two tasks
-/// decide at the same time with events that the query selects, the log
-/// records only one of the two events.
+/// that event only if the selection is still complete.
+///
+/// Two tasks can select with the same query at the same time, and each one
+/// can append an event that the query selects. The log then records only
+/// one of the two events.
 ///
 /// A selection is complete while the log has recorded no other event that
-/// the query selects. An event that the query does not select does not
-/// change the selection, so it does not stop the append.
+/// the query selects. A selection that is not complete is outdated. An
+/// event that the query does not select does not change the selection, so
+/// it does not stop the append.
 ///
 /// The selection keeps its place in the log privately. It does not change
 /// when the log records more events. To get the newer events, select again.
@@ -27,18 +30,18 @@ use crate::{AppendEventError, Event, Guard};
 /// # Decisions
 ///
 /// Choose the query so that it selects each event that can change the
-/// decision, and give the new event the tags of the query. For a user name,
-/// the query has the kinds that take or release a name and the tag of that
-/// name. Then a second event for the same name makes the first selection
-/// outdated.
+/// decision. Give the new event a kind and the tags of the query. For a
+/// username, the query has the kinds that take or release a name and the
+/// tag of that name. Then a second event for the same name makes the first
+/// selection outdated.
 ///
 /// If the query does not select the new event, the event does not make other
 /// selections outdated. Then two tasks with the same query can both record
 /// their event.
 ///
-/// Only [`append`] of a selection makes the check. [`Log::append`] always
-/// records its event. Thus each part of the application that records an
-/// event of the decision must append through a selection.
+/// Only [`append`] of a selection makes the check. [`Log::append`] records
+/// its event without this check. Thus each part of the application that
+/// records an event of the decision must append through a selection.
 ///
 /// [`Log::append`]: crate::Log::append
 /// [`Log::select`]: crate::Log::select
@@ -80,8 +83,8 @@ pub struct Selection {
     /// The guard of the store, which holds the query and the place of the
     /// selection
     ///
-    /// A store gives its guard to the builder. An application does not
-    /// build a selection.
+    /// A store gives its guard to the builder. An application builds a
+    /// selection only in a test.
     #[builder(with = |guard: impl Guard + 'static| Box::new(guard))]
     guard: Box<dyn Guard>,
 }
@@ -124,12 +127,15 @@ impl Selection {
     /// is its own. Do not use [`Log::append`] for the second append, because
     /// it makes no check.
     ///
+    /// The same is true if the caller drops the future before it completes,
+    /// such as after a timeout. The log can then contain the event.
+    ///
     /// [`Log::append`]: crate::Log::append
     ///
     /// # Examples
     ///
     /// The caller keeps the id with its request. After an error, it calls
-    /// the function again with the same id.
+    /// `register` again with the same id.
     ///
     /// ```
     /// use evan::{AppendOutcome, Event, EventId, Kind, Log, Query, Tag};

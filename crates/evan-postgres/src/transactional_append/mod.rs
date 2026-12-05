@@ -64,18 +64,19 @@ const READ_COMMITTED: &str = "read committed";
 /// append as the last step of the transaction, and commit immediately after
 /// it.
 ///
-/// After the append, do not take a different lock in the transaction. For
-/// example, do not advance a [`TransactionalSubscription`] after the append.
-/// A second transaction can hold that lock and wait for the lock of the log.
-/// Then the two transactions wait for each other, and PostgreSQL stops one
-/// of them.
+/// After the append, do not run a statement that waits for a different lock
+/// in the transaction. Examples are an `UPDATE` of a row and an advance of a
+/// [`TransactionalSubscription`]. A second transaction can hold that lock
+/// and wait for the lock of the log. Then the two transactions wait for each
+/// other, and PostgreSQL ends one of them with the SQLSTATE code `40P01`.
 ///
-/// Also do not call [`Log::append`] on a log of the same database before the
-/// commit. That append runs on a different connection, and it waits for the
-/// lock that this transaction holds. The transaction waits for that append,
-/// so neither one continues. PostgreSQL cannot find this wait, because one
-/// half of it is in the application. Record a second event with this
-/// function on the same connection, or commit before the append.
+/// Also do not call [`Log::append`] or [`Selection::append`] on a log of the
+/// same database before the commit. That append runs on a different
+/// connection, and it waits for the lock that this transaction holds. The
+/// transaction waits for that append, so neither one continues. PostgreSQL
+/// cannot find this wait, because one half of it is in the application.
+/// Record a second event with this function on the same connection, or
+/// commit before the append.
 ///
 /// # Errors
 ///
@@ -89,15 +90,17 @@ const READ_COMMITTED: &str = "read committed";
 /// the transaction of the caller started to read. Then roll the transaction
 /// back and repeat the full transaction.
 ///
-/// The connection must have an open transaction. Without one, PostgreSQL
-/// rejects the first statement of the function with the SQLSTATE code
-/// `25P01`. The function then records nothing.
+/// The connection must have an open transaction. The function first runs
+/// `LOCK TABLE evan_events IN ACCESS SHARE MODE`, which PostgreSQL accepts
+/// only in a transaction. Without one, PostgreSQL rejects this statement
+/// with the SQLSTATE code `25P01`. The function then records nothing.
 ///
-/// If PostgreSQL rejected a statement in a transaction, it also stops that
-/// transaction. Then roll the transaction back before you use the connection
-/// again.
+/// If PostgreSQL rejected a statement in a transaction, it rejects each
+/// later statement of that transaction. Roll the transaction back before you
+/// use the connection again.
 ///
 /// [`Log::append`]: evan::Log::append
+/// [`Selection::append`]: evan::Selection::append
 /// [`TransactionalSubscription`]: crate::TransactionalSubscription
 ///
 /// # Examples
@@ -133,10 +136,13 @@ pub async fn append_in_transaction(
 /// Records an event in a transaction of the caller, unless the log holds an
 /// event that a query selects
 ///
-/// The function is [`append_in_transaction`] with a condition. It takes the
-/// lock of the log, and then it looks for an event that the query selects.
-/// If the log holds one, the function records nothing and returns
-/// [`ConditionalAppendOutcome::Refused`]. If not, it records the event.
+/// The function is [`append_in_transaction`] with a condition, and it also
+/// leaves the commit to the caller. It takes the lock of the log, and then
+/// it looks for an event that the query selects. If the log holds one, the
+/// function records nothing and returns
+/// [`ConditionalAppendOutcome::Refused`]. If not, it records the event. An
+/// event whose id the log already holds is an exception, which a later
+/// paragraph describes.
 ///
 /// The lock stays from the check until the transaction ends. Thus no other
 /// append can record a selected event between the check and the commit. If
@@ -150,10 +156,13 @@ pub async fn append_in_transaction(
 /// selection. A query without kinds selects no event, so the function then
 /// always records the event.
 ///
-/// The check reads the full log. It also finds an event that the same
-/// transaction recorded before the call. The function cannot guard a decision
-/// that depends on what the selected events contain. For such a decision,
-/// read the events with [`Log::select`].
+/// The check applies to each event of the log, also to an event that the
+/// same transaction recorded before the call. Thus the log refuses the fact
+/// for as long as it holds such an event.
+///
+/// The function cannot guard a decision that depends on what the selected
+/// events contain. For such a decision, read the events with
+/// [`Log::select`].
 ///
 /// If the log already holds an event with the same id, the function returns
 /// [`ConditionalAppendOutcome::Recorded`], also when the query selects that
@@ -178,9 +187,9 @@ pub async fn append_in_transaction(
 ///
 /// The transaction must have the isolation level `READ COMMITTED`, which is
 /// the default of PostgreSQL. At a stricter level, the check does not see an
-/// event that a different transaction committed during the wait for the
-/// lock. The function reads the level before it takes the lock. For a
-/// different level, it returns an error and changes nothing.
+/// event that a different transaction committed after this transaction
+/// started to read. The function reads the level before it takes the lock.
+/// For a different level, it returns an error and records nothing.
 ///
 /// # Errors
 ///
@@ -193,13 +202,14 @@ pub async fn append_in_transaction(
 /// the level, and it is not an error of `sqlx`. The transaction stays
 /// usable.
 ///
-/// The connection must have an open transaction. Without one, PostgreSQL
-/// rejects the first statement of the function with the SQLSTATE code
-/// `25P01`. The function then records nothing.
+/// The connection must have an open transaction. The function first runs
+/// `LOCK TABLE evan_events IN ACCESS SHARE MODE`, which PostgreSQL accepts
+/// only in a transaction. Without one, PostgreSQL rejects this statement
+/// with the SQLSTATE code `25P01`. The function then records nothing.
 ///
-/// If PostgreSQL rejected a statement in a transaction, it also stops that
-/// transaction. Then roll the transaction back before you use the connection
-/// again.
+/// If PostgreSQL rejected a statement in a transaction, it rejects each
+/// later statement of that transaction. Roll the transaction back before you
+/// use the connection again.
 ///
 /// [`Log::select`]: evan::Log::select
 ///

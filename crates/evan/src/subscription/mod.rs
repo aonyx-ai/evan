@@ -12,6 +12,10 @@ use crate::{AcknowledgeEventsError, Event, ReadEventError, Reader};
 /// events of the log. The subscription keeps its place in the log privately,
 /// and it returns each event one time.
 ///
+/// A subscription returns each event of the log, of each kind and with each
+/// tag. It has no filter, so the application ignores the events that it does
+/// not handle.
+///
 /// # Acknowledgment
 ///
 /// [`next`] moves the place only in the memory of the process. After the
@@ -147,6 +151,9 @@ impl Subscription {
     /// Returns a [`ReadEventError`] if the store cannot read the next event.
     /// The subscription then keeps its place, so the next call tries to read
     /// the same event again.
+    ///
+    /// The subscription also keeps its place if the caller drops the future
+    /// before it completes, such as after a timeout.
     ///
     /// # Examples
     ///
