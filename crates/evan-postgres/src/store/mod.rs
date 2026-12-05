@@ -65,11 +65,10 @@ const INSERT_EVENT: &str = indoc! {"
 /// already holds an event with the same id, the append records nothing and
 /// returns `Ok`.
 ///
-/// The transaction of an append has the default isolation level of the
-/// database. At a stricter level than `READ COMMITTED`, PostgreSQL can
-/// reject an event that a different connection committed at the same time.
-/// The append then fails with the SQLSTATE code `40001`. Append the event
-/// again.
+/// The transaction of an append sets the isolation level `READ COMMITTED`
+/// itself. Thus the default level of the database has no effect. An append
+/// of a recorded event returns `Ok`, also when a different connection
+/// commits that event at the same time.
 ///
 /// PostgreSQL does not accept the NUL character in text. Thus an append fails
 /// for an event whose kind or tag contains this character, with the SQLSTATE
@@ -159,13 +158,18 @@ impl Store {
 
     /// Records an event in a transaction of its own
     ///
+    /// The transaction has the isolation level `READ COMMITTED`. At a
+    /// stricter level, the insert does not see an event with the same id
+    /// that was committed during the wait for the lock. PostgreSQL then
+    /// rejects the insert, and the append of a recorded event fails.
+    ///
     /// # Errors
     ///
     /// Returns the error of the driver if a statement fails. The transaction
     /// is then dropped, and the database rolls it back. The position that the
     /// insert took stays unused.
     async fn record(&self, event: &Event) -> Result<(), sqlx::Error> {
-        let mut transaction = self.pool.begin().await?;
+        let mut transaction = self.pool.begin_with(lock::BEGIN_READ_COMMITTED).await?;
 
         record_under_lock(&mut transaction, event).await?;
 
@@ -627,6 +631,38 @@ mod tests {
             .expect_err("append should fail");
 
         assert_eq!(sqlstate(&error).as_deref(), Some("23514"));
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn append_with_serializable_as_the_default_level_of_the_event_of_an_open_append_succeeds(
+        pool_options: PgPoolOptions,
+        connect_options: PgConnectOptions,
+    ) {
+        let connect_options =
+            connect_options.options([("default_transaction_isolation", "serializable")]);
+        let pool = pool_with_connections(pool_options, connect_options).await;
+        let log = migrated_log(pool.clone()).await;
+        let opened = event("account.opened");
+        let mut earlier = pool.begin().await.expect("the transaction should begin");
+        lock::acquire(&mut earlier)
+            .await
+            .expect("the lock should be taken");
+        sqlx::query(INSERT_EVENT)
+            .bind(Uuid::from_bytes(opened.id().to_bytes()))
+            .bind(opened.kind().get())
+            .bind(Vec::<String>::new())
+            .bind(opened.payload().get())
+            .execute(&mut *earlier)
+            .await
+            .expect("the insert should succeed");
+
+        let (append, ()) = join(log.append(opened.clone()), async {
+            pause(&pool).await;
+            earlier.commit().await.expect("the commit should succeed");
+        })
+        .await;
+
+        assert!(append.is_ok());
     }
 
     #[sqlx::test(migrations = false)]
