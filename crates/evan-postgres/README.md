@@ -1,6 +1,10 @@
 # Evan for PostgreSQL
 
-The `evan-postgres` crate keeps the log of [Evan] in a PostgreSQL database.
+[![Crates.io][crates-badge]][crates]
+[![Documentation][docs-badge]][docs]
+
+The `evan-postgres` crate keeps the log of [Evan] in a PostgreSQL database,
+with its [`Store`].
 The events and the places of the readers stay when the process stops. If the
 data of your application is in the same database, you can also commit an
 event together with the row that it describes. In the same way, you can
@@ -8,11 +12,10 @@ commit the place of a reader together with the rows that the reader writes.
 
 ## Open a Log
 
-Add `evan-postgres` next to `evan`. In the demo application of the
-[quick start of the repository][quick-start], run these commands:
+Add `evan-postgres` next to `evan`, and add SQLx with a runtime:
 
 ```sh
-cargo add --path ../evan/crates/evan-postgres
+cargo add evan evan-postgres
 cargo add sqlx@0.9 --no-default-features --features postgres,runtime-tokio
 ```
 
@@ -46,10 +49,10 @@ functions as a log in memory: `append`, `subscribe`, and `select`.
 Let only **one** tool own the schema. Each connection must find the same
 tables under the names `evan_events` and `evan_subscriptions`.
 
-| Who Records the Migrations? | What to Call                                                                                                                                                    |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Evan                        | Call `migrate(&pool)` before you use the log. It records the applied versions and their checksums in `evan_migrations`, and it does not use `_sqlx_migrations`. |
-| Your framework              | Call `create_tables` one time on the connection of a migration. In an open transaction, the tables and the record of your framework commit together.            |
+| Who Records the Migrations? | What to Call                                                                                                                                               |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Evan                        | Call [`migrate`] before you use the log. It records the applied versions and their checksums in `evan_migrations`, and it does not use `_sqlx_migrations`. |
+| Your framework              | Call [`create_tables`] one time on the connection of a migration. In an open transaction, the tables and the record of your framework commit together.     |
 
 `create_tables` writes no record for `migrate`. Thus do not call `migrate`
 after it, because `migrate` then tries to create the tables a second time.
@@ -65,7 +68,7 @@ backup, and plan how to move the events before you upgrade.
 ## Commit an Event With Application Data
 
 `Log::append` commits a transaction of its own. To save an event together
-with other changes, give your open transaction to `append_in_transaction`.
+with other changes, give your open transaction to [`append_in_transaction`].
 In this example, `accounts` is a table of the application:
 
 ```rust
@@ -102,7 +105,7 @@ for them. Append in the same transaction, or commit first.
 
 ### Reject a Duplicate Claim
 
-Use `append_in_transaction_unless_selected` when the full decision is:
+Use [`append_in_transaction_unless_selected`] when the full decision is:
 record this event, unless the log holds a selected event. For example, give
 the claim of a username and its query the kind `username.claimed` and the
 tag `username:ada`. The function makes its check while it holds the lock of
@@ -125,7 +128,7 @@ append through its selection.
 ## Commit a Projection With Its Place
 
 Use `Log::subscribe` when only one reader uses a name. For workers that
-share a name, use a `TransactionalSubscription`. Its function `advance`
+share a name, use a [`TransactionalSubscription`]. Its function `advance`
 locks the saved place and returns the next event that the query selects.
 Write the changes for the event **on the same connection**. A rollback then
 undoes the changes and the advance together.
@@ -218,7 +221,16 @@ Unless you explicitly state otherwise, any contribution intentionally submitted
 for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
 dual licensed as above, without any additional terms or conditions.
 
+[`append_in_transaction`]: https://docs.rs/evan-postgres/latest/evan_postgres/fn.append_in_transaction.html
+[`append_in_transaction_unless_selected`]: https://docs.rs/evan-postgres/latest/evan_postgres/fn.append_in_transaction_unless_selected.html
+[`create_tables`]: https://docs.rs/evan-postgres/latest/evan_postgres/fn.create_tables.html
+[`migrate`]: https://docs.rs/evan-postgres/latest/evan_postgres/fn.migrate.html
+[`store`]: https://docs.rs/evan-postgres/latest/evan_postgres/struct.Store.html
+[`transactionalsubscription`]: https://docs.rs/evan-postgres/latest/evan_postgres/struct.TransactionalSubscription.html
 [apache]: https://www.apache.org/licenses/LICENSE-2.0
-[evan]: https://github.com/aonyx-ai/evan/tree/main/crates/evan
+[crates]: https://crates.io/crates/evan-postgres
+[crates-badge]: https://img.shields.io/crates/v/evan-postgres.svg
+[docs]: https://docs.rs/evan-postgres
+[docs-badge]: https://docs.rs/evan-postgres/badge.svg
+[evan]: https://docs.rs/evan
 [mit]: https://opensource.org/licenses/MIT
-[quick-start]: https://github.com/aonyx-ai/evan#try-it-without-a-database

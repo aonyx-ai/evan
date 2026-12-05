@@ -1,5 +1,9 @@
 # Evan
 
+[![Crates.io][crates-badge]][crates]
+[![Documentation][docs-badge]][docs]
+[![License][license-badge]][license]
+
 Evan is an **embeddable event log for Rust**. Your application records a
 fact, such as `account.opened`, as an event. Different parts of the
 application then read these events in the order of recording. For example, a
@@ -16,14 +20,13 @@ the [guidance for the schema][schema].
 
 ## Try It Without a Database
 
-You need Rust 1.94 or later, and a checkout of this repository in a
-directory with the name `evan`. Create a small application next to the
-checkout:
+You need Rust 1.94 or later. Create a small application, and add Evan and
+[Tokio] to it:
 
 ```sh
-cargo new ../evan-demo
-cd ../evan-demo
-cargo add --path ../evan/crates/evan
+cargo new evan-demo
+cd evan-demo
+cargo add evan
 cargo add tokio@1 --features macros,rt
 ```
 
@@ -81,8 +84,8 @@ continues after a restart, use the [PostgreSQL store].
 | [Core crate]       | Events, subscriptions with a name, guarded decisions, and the memory store |
 | [PostgreSQL store] | The schema, the store, and the functions for your own transactions         |
 
-For the API reference of your checkout, run
-`cargo doc -p evan -p evan-postgres --no-deps --open`.
+The API reference of each crate is on docs.rs: [`evan`][docs] and
+[`evan-postgres`][docs-postgres].
 
 ## Contributing
 
@@ -115,9 +118,17 @@ dual licensed as above, without any additional terms or conditions.
 [agents]: AGENTS.md
 [apache]: LICENSE-APACHE
 [core crate]: crates/evan/README.md
+[crates]: https://crates.io/crates/evan
+[crates-badge]: https://img.shields.io/crates/v/evan.svg
 [dcb]: https://dcb.events
+[docs]: https://docs.rs/evan
+[docs-badge]: https://docs.rs/evan/badge.svg
+[docs-postgres]: https://docs.rs/evan-postgres
 [issues]: https://github.com/aonyx-ai/evan/issues
+[license]: #license
+[license-badge]: https://img.shields.io/crates/l/evan.svg
 [mise]: https://mise.jdx.dev
 [mit]: LICENSE-MIT
 [postgresql store]: crates/evan-postgres/README.md
 [schema]: crates/evan-postgres/README.md#create-the-tables
+[tokio]: https://tokio.rs
