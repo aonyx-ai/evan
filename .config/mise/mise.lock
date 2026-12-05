@@ -22,12 +22,6 @@ version = "0.6.0"
 backend = "github:aonyx-ai/stiles"
 specifiers = ["stiles@0.6.0"]
 
-[tools."github:aonyx-ai/stiles"."platforms.linux-arm64"]
-checksum = "sha256:d554af3ec7bca96e628c7f5012949831aed84d3f61d3ee444a406a8f8da6479d"
-checksum_source = "mise-versions"
-url = "https://github.com/aonyx-ai/stiles/releases/download/stiles%400.6.0/stiles-0.6.0-aarch64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/aonyx-ai/stiles/releases/assets/729111799"
-
 [tools."github:aonyx-ai/stiles"."platforms.linux-x64"]
 checksum = "sha256:176761f8fa5d103fd4df3624a0ce2dc907eeaa7045a83ddb364ad8723b9c9ed5"
 checksum_source = "mise-versions"
@@ -60,11 +54,6 @@ version = "0.10.0"
 backend = "aqua:tamasfe/taplo"
 specifiers = ["0.10.0"]
 
-[tools.taplo."platforms.linux-arm64"]
-checksum = "sha256:033681d01eec8376c3fd38fa3703c79316f5e14bb013d859943b60a07bccdcc3"
-url = "https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-linux-aarch64.gz"
-url_api = "https://api.github.com/repos/tamasfe/taplo/releases/assets/257322597"
-
 [tools.taplo."platforms.linux-x64"]
 checksum = "sha256:8fe196b894ccf9072f98d4e1013a180306e17d244830b03986ee5e8eabeb6156"
 url = "https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-linux-x86_64.gz"
@@ -85,12 +74,6 @@ uv = { path = "locks/yamllint/1.38.0", digest = "sha256:3336815e9039e69a1121da81
 version = "1.32.0"
 backend = "aqua:zizmorcore/zizmor"
 specifiers = ["1.32.0"]
-
-[tools.zizmor."platforms.linux-arm64"]
-checksum = "sha256:cb152b207f815116d7fa1c1ee4614f61578803351395052908095e79adfd9fd0"
-url = "https://github.com/zizmorcore/zizmor/releases/download/v1.32.0/zizmor-aarch64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/zizmorcore/zizmor/releases/assets/703541931"
-provenance = "github-attestations"
 
 [tools.zizmor."platforms.linux-x64"]
 checksum = "sha256:bb110cc765eca9cd7efb2e284a956be5974c60027b0970f16397d86208a9957b"

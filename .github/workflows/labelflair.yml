@@ -23,7 +23,7 @@ concurrency:
 jobs:
   action:
     name: Sync labels
-    runs-on: [self-hosted, linux, ARM64]
+    runs-on: ubuntu-latest
 
     permissions:
       contents: read
