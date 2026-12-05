@@ -13,8 +13,8 @@
 
 mod migrate_schema_error;
 
-use sqlx::PgPool;
-use sqlx::migrate::Migrator;
+use sqlx::migrate::{Migrate, MigrateError, Migrator};
+use sqlx::{PgConnection, PgPool};
 
 pub use self::migrate_schema_error::MigrateSchemaError;
 
@@ -42,6 +42,11 @@ const MIGRATIONS_TABLE: &str = "evan_migrations";
 /// migrations. Thus two processes that start at the same time apply each
 /// migration one time.
 ///
+/// The function takes one connection from the pool, and it closes this
+/// connection at its end. Thus the lock never stays in the pool, also when
+/// the function fails or when the caller drops its future. The pool opens a
+/// new connection when it needs one.
+///
 /// Do not call the function for a database whose tables [`create_tables`]
 /// created. That database has no record of the migrations, so the function
 /// tries to create the tables again, and PostgreSQL rejects the statement.
@@ -65,15 +70,9 @@ const MIGRATIONS_TABLE: &str = "evan_migrations";
 /// does not agree with the migrations of this version of the crate. Returns
 /// [`MigrateSchemaError::StoreFailed`] for each other fault.
 ///
-/// The migrations of `sqlx` take a session-level advisory lock, and they
-/// release it only after a success. Thus after an error, the connection of
-/// the function can keep the lock, and the pool keeps this connection. A
-/// later call on a different connection then waits and does not return.
-///
-/// After an error, correct the cause and close the pool. PostgreSQL releases
-/// the lock when the connection closes. Then call the function with a new
-/// pool. If the pool gave no connection, the function took no lock, and a
-/// second call with the same pool is safe.
+/// The function releases the lock of the migrations before it returns an
+/// error. Thus a second call is safe after each error. Correct the cause of
+/// the error first, because the second call starts the same work again.
 ///
 /// [`create_tables`]: crate::create_tables()
 ///
@@ -90,10 +89,31 @@ const MIGRATIONS_TABLE: &str = "evan_migrations";
 /// # }
 /// ```
 pub async fn migrate(pool: &PgPool) -> Result<(), MigrateSchemaError> {
-    migrator()
-        .run(pool)
+    let mut connection = pool
+        .acquire()
         .await
-        .map_err(MigrateSchemaError::from_migrate_error)
+        .map_err(MigrateError::from)
+        .map_err(MigrateSchemaError::from_migrate_error)?;
+    connection.close_on_drop();
+
+    let Err(error) = migrator().run(&mut *connection).await else {
+        return Ok(());
+    };
+    release_lock(&mut connection).await;
+
+    Err(MigrateSchemaError::from_migrate_error(error))
+}
+
+/// Releases the lock of the migrations after a migration failed
+///
+/// The migrations of `sqlx` take a session-level advisory lock, and they
+/// release it only after a success. Without this function, the lock stays
+/// until the connection closes, and each other migration waits for it.
+///
+/// The function ignores an error of the release. The connection is then
+/// broken, and PostgreSQL releases the lock when the connection closes.
+async fn release_lock(connection: &mut PgConnection) {
+    connection.unlock().await.ok();
 }
 
 /// Returns the embedded migrations of the log with the table of their record
@@ -188,6 +208,20 @@ mod tests {
         .expect("the query should succeed")
     }
 
+    /// Returns the number of advisory locks that the connections to the
+    /// database of the pool hold
+    async fn held_advisory_locks(pool: &PgPool) -> i64 {
+        sqlx::query_scalar::<_, i64>(indoc! {"
+            SELECT count(*)
+            FROM pg_locks AS held
+            JOIN pg_database AS current ON current.oid = held.database
+            WHERE held.locktype = 'advisory' AND current.datname = current_database()
+        "})
+        .fetch_one(pool)
+        .await
+        .expect("the query should succeed")
+    }
+
     async fn record_unknown_migration(pool: &PgPool) {
         sqlx::query(indoc! {"
             INSERT INTO evan_migrations (version, description, success, checksum, execution_time)
@@ -196,6 +230,23 @@ mod tests {
         .execute(pool)
         .await
         .expect("the insert should succeed");
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn migrate_after_create_tables_releases_the_lock_of_the_migrations(pool: PgPool) {
+        let mut connection = pool
+            .acquire()
+            .await
+            .expect("the connection should be acquired");
+        create_tables(&mut connection)
+            .await
+            .expect("create_tables should succeed");
+        drop(connection);
+
+        let _error = migrate(&pool).await.expect_err("migrate should fail");
+        let locks = held_advisory_locks(&pool).await;
+
+        assert_eq!(locks, 0);
     }
 
     #[sqlx::test(migrations = false)]
@@ -301,6 +352,19 @@ mod tests {
         let result = migrate(&pool).await;
 
         assert!(result.is_ok());
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn migrate_with_unknown_applied_migration_releases_the_lock_of_the_migrations(
+        pool: PgPool,
+    ) {
+        migrate(&pool).await.expect("migrate should succeed");
+        record_unknown_migration(&pool).await;
+
+        let _error = migrate(&pool).await.expect_err("migrate should fail");
+        let locks = held_advisory_locks(&pool).await;
+
+        assert_eq!(locks, 0);
     }
 
     #[sqlx::test(migrations = false)]

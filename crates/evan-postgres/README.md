@@ -56,10 +56,6 @@ after it, because `migrate` then tries to create the tables a second time.
 When you restore a schema dump, also restore the migration records of your
 framework.
 
-After an error, `migrate` can leave the migration lock of SQLx on a
-connection of the pool. Read the documentation of the function before you
-call it a second time.
-
 The schema is not stable yet. If a new version of the crate changes a
 migration that the database has already, `migrate` returns
 `SchemaMismatched`, and it does not change the tables. Use a new database

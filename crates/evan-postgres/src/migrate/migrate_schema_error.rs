@@ -17,25 +17,29 @@ use crate::database;
 /// database contains each migration either fully or not at all. A later call
 /// to [`migrate`] continues with the first migration that is not applied.
 ///
-/// After an error, the connection of [`migrate`] can keep a lock. The
-/// documentation of [`migrate`] tells when a second call is safe.
+/// [`migrate`] releases the lock of the migrations before it returns an
+/// error. Thus a second call is safe after each error.
 ///
 /// [`migrate`]: crate::migrate()
 ///
 /// # Examples
 ///
-/// This function closes the pool after an error, so that no connection
-/// keeps the lock of the migrations.
+/// This function makes a second attempt when the database cannot be reached.
 ///
 /// ```
 /// use evan_postgres::{MigrateSchemaError, migrate};
 ///
 /// async fn prepare(pool: &sqlx::PgPool) -> Result<(), MigrateSchemaError> {
-///     if let Err(error) = migrate(pool).await {
-///         pool.close().await;
-///         return Err(error);
+///     let Err(error) = migrate(pool).await else {
+///         return Ok(());
+///     };
+///
+///     match error {
+///         MigrateSchemaError::StoreUnavailable { .. } => migrate(pool).await,
+///         MigrateSchemaError::SchemaMismatched { .. }
+///         | MigrateSchemaError::StatementRejected { .. }
+///         | MigrateSchemaError::StoreFailed { .. } => Err(error),
 ///     }
-///     Ok(())
 /// }
 /// ```
 #[derive(Debug, thiserror::Error)]
