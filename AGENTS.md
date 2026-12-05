@@ -237,6 +237,22 @@ commands, or `rakko` where mise supplies its environment.
   paragraph onto one line, because GitHub renders every newline as a line
   break. Do not use `gh pr create --fill`.
 
+### Changesets
+
+- A pull request that makes a change that users of the crates notice adds a
+  changeset to `.changeset/`. Its [README][changesets] gives the format.
+- Write one changeset for each change, not one for each pull request.
+- A change that users do not notice needs no changeset. Examples are a test, a
+  change to CI, and a change to the documentation of the repository.
+
+### Releases
+
+[Otto] releases the crates. `evan` and `evan-postgres` are one release unit,
+so they release together with one version. An owner runs `otto release` in a
+checkout of `main`. The run derives the next version from the changesets,
+opens and merges a release pull request, and creates the GitHub release. The
+`publish` workflow then takes the crates to crates.io with trusted publishing.
+
 ### Commit Messages
 
 - We use Git as our Version Control System and GitHub to host the code.
@@ -257,7 +273,9 @@ commands, or `rakko` where mise supplies its environment.
 - **Never** add yourself as a co-author.
 
 [adr-001]: adrs/001-adrs.md
+[changesets]: .changeset/README.md
 [git-style-guide]: https://tbaggery.com/2008/04/19/a-note-about-git-commit-messages.html
 [mise]: https://mise.jdx.dev
+[otto]: https://crates.io/crates/otto
 [rakko]: https://github.com/aonyx-ai/rakko
 [readme]: README.md
