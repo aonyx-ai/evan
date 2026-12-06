@@ -77,7 +77,7 @@ request read. Thus select the registration events of that name, and append
 through the [`Selection`] that you get.
 
 ```rust
-use evan::{AppendOutcome, Event, EventId, Kind, Log, Query, Tag};
+use evan::{AppendOutcome, Event, EventId, Kind, Log, Query, QueryItem, Tag};
 
 async fn register(
     log: &Log,
@@ -85,10 +85,10 @@ async fn register(
     request_id: EventId,
 ) -> Result<bool, Box<dyn std::error::Error>> {
     let tag = Tag::new(format!("username:{username}"));
-    let query = Query::builder()
+    let query = Query::any_of([QueryItem::builder()
         .kinds([Kind::new("user.registered")])
         .tags([tag.clone()])
-        .build();
+        .build()]);
     let claim = Event::builder()
         .id(request_id)
         .kind("user.registered")
@@ -109,10 +109,11 @@ async fn register(
 }
 ```
 
-A query selects an event that has **one of its kinds and each of its tags**.
-A query without kinds selects no event, and a query without tags selects the
-events of its kinds with any tags. `select` loads each selected event into
-memory, so give the query only what the decision needs.
+A query has one item for each rule of the decision. An item selects an
+event that has **one of its kinds and each of its tags**. An item without
+kinds selects no event, and an item without tags selects the events of its
+kinds with any tags. `select` loads each selected event into memory, so give
+the query only what the decision needs.
 
 In the example, the query selects the new claim itself. Thus when the log
 records the claim of one request, the selection of the other request is
@@ -127,6 +128,33 @@ If the store loses its connection during an append, the log can hold the
 event already. After such an error, append through the same selection again,
 or call `register` again with the same id. `Recorded` tells that the log
 holds an event with that id. It does not tell that this attempt recorded it.
+
+### Guard More Than One Rule
+
+Some decisions depend on two rules. For example, a booking needs a seat that
+is free and a passenger who has no seat. Give the query one item for each
+rule. The query then selects an event that **one of its items** selects.
+
+```rust
+use evan::{Kind, Query, QueryItem, Tag};
+
+fn bookings(tag: String) -> QueryItem {
+    QueryItem::builder()
+        .kinds([Kind::new("seat.booked"), Kind::new("seat.released")])
+        .tags([Tag::new(tag)])
+        .build()
+}
+
+let query = Query::any_of([
+    bookings("seat:12A".to_owned()),
+    bookings("passenger:ada".to_owned()),
+]);
+```
+
+Give the booking the tags `seat:12A` and `passenger:ada`, so that each item
+selects it. Then the selection is outdated after a different booking of the
+seat, and also after a different booking for the passenger. The log records
+only one of two such bookings that are made at the same time.
 
 ## Implement a Store
 

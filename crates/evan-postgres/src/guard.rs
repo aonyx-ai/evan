@@ -9,11 +9,12 @@
 
 use async_trait::async_trait;
 use bon::Builder;
-use evan::{AppendEventError, AppendOutcome, Event, Kind, Query, Selection, Tag};
+use evan::{AppendEventError, AppendOutcome, Event, Query, Selection, Tag};
 use indoc::indoc;
 use sqlx::types::Uuid;
-use sqlx::{PgConnection, PgPool};
+use sqlx::{PgConnection, PgPool, Postgres, QueryBuilder};
 
+use crate::condition;
 use crate::database;
 use crate::event_row::EventRow;
 use crate::lock;
@@ -30,32 +31,6 @@ pub(crate) const BEFORE_FIRST_EVENT: i64 = 0;
 const SELECT_LAST_POSITION: &str = indoc! {"
     SELECT COALESCE(MAX(position), 0)
     FROM evan_events
-"};
-
-/// The statement that reads each event that has one of the given kinds and
-/// each of the given tags
-const SELECT_EVENTS: &str = indoc! {"
-    SELECT position, id, kind, tags, payload
-    FROM evan_events
-    WHERE kind = ANY($1) AND tags @> $2
-    ORDER BY position
-"};
-
-/// The statement that records an event if the table holds no selected event
-/// after a position
-///
-/// If the table already holds an event with the same id, the statement
-/// records nothing. If the table holds no selected event, such an attempt
-/// still takes a position, which stays unused.
-const INSERT_EVENT_UNLESS_SELECTED: &str = indoc! {"
-    INSERT INTO evan_events (id, kind, tags, payload)
-    SELECT $1, $2, $3, $4
-    WHERE NOT EXISTS (
-        SELECT 1
-        FROM evan_events
-        WHERE position > $5 AND kind = ANY($6) AND tags @> $7
-    )
-    ON CONFLICT (id) DO NOTHING
 "};
 
 /// The statement that tells if the table holds an event with an id
@@ -137,9 +112,8 @@ pub(crate) async fn select(pool: &PgPool, query: &Query) -> Result<Selection, sq
     let last_position = sqlx::query_scalar::<_, i64>(SELECT_LAST_POSITION)
         .fetch_one(&mut *connection)
         .await?;
-    let rows = sqlx::query_as::<_, EventRow>(SELECT_EVENTS)
-        .bind(kinds_of(query))
-        .bind(tags_of(query))
+    let rows = select_events(query)
+        .build_query_as::<EventRow>()
         .fetch_all(&mut *connection)
         .await?;
 
@@ -182,17 +156,10 @@ pub(crate) async fn record_unless_selected(
     position: i64,
 ) -> Result<AppendOutcome, sqlx::Error> {
     let id = Uuid::from_bytes(event.id().to_bytes());
-    let tags: Vec<&str> = event.tags().iter().map(Tag::get).collect();
 
     lock::acquire(connection).await?;
-    let inserted = sqlx::query(INSERT_EVENT_UNLESS_SELECTED)
-        .bind(id)
-        .bind(event.kind().get())
-        .bind(tags)
-        .bind(event.payload().get())
-        .bind(position)
-        .bind(kinds_of(query))
-        .bind(tags_of(query))
+    let inserted = insert_event_unless_selected(event, query, position)
+        .build()
         .execute(&mut *connection)
         .await?
         .rows_affected();
@@ -211,14 +178,47 @@ pub(crate) async fn record_unless_selected(
     Ok(AppendOutcome::SelectionOutdated)
 }
 
-/// Returns the kinds of a query as the texts that a statement binds
-fn kinds_of(query: &Query) -> Vec<&str> {
-    query.kinds().iter().map(Kind::get).collect()
+/// Returns the statement that reads each event that a query selects, in the
+/// order of the table
+fn select_events(query: &Query) -> QueryBuilder<Postgres> {
+    let mut statement =
+        QueryBuilder::new("SELECT position, id, kind, tags, payload FROM evan_events WHERE ");
+    condition::push_selected(&mut statement, query);
+    statement.push(" ORDER BY position");
+
+    statement
 }
 
-/// Returns the tags of a query as the texts that a statement binds
-fn tags_of(query: &Query) -> Vec<&str> {
-    query.tags().iter().map(Tag::get).collect()
+/// Returns the statement that records an event if the table holds no event
+/// after a position that a query selects
+///
+/// If the table already holds an event with the same id, the statement
+/// records nothing. If the table holds no selected event, such an attempt
+/// still takes a position, which stays unused.
+fn insert_event_unless_selected(
+    event: &Event,
+    query: &Query,
+    position: i64,
+) -> QueryBuilder<Postgres> {
+    let tags: Vec<&str> = event.tags().iter().map(Tag::get).collect();
+
+    let mut statement = QueryBuilder::new("INSERT INTO evan_events (id, kind, tags, payload) ");
+    statement
+        .push("SELECT ")
+        .push_bind(Uuid::from_bytes(event.id().to_bytes()))
+        .push(", ")
+        .push_bind(event.kind().get())
+        .push(", ")
+        .push_bind(tags)
+        .push(", ")
+        .push_bind(event.payload().get())
+        .push(" WHERE NOT EXISTS (SELECT 1 FROM evan_events WHERE position > ")
+        .push_bind(position)
+        .push(" AND ");
+    condition::push_selected(&mut statement, query);
+    statement.push(") ON CONFLICT (id) DO NOTHING");
+
+    statement
 }
 
 #[cfg(test)]
@@ -226,7 +226,8 @@ mod tests {
     #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
 
     use evan::{
-        AppendEventError, AppendOutcome, Event, Kind, Log, Query, SelectEventsError, Selection, Tag,
+        AppendEventError, AppendOutcome, Event, Kind, Log, Query, QueryItem, SelectEventsError,
+        Selection, Tag,
     };
     use indoc::indoc;
     use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
@@ -259,10 +260,29 @@ mod tests {
     }
 
     fn query() -> Query {
-        Query::builder()
+        Query::any_of([QueryItem::builder()
             .kinds([Kind::new("user.registered"), Kind::new("user.renamed")])
             .tags([Tag::new("username:ada")])
-            .build()
+            .build()])
+    }
+
+    fn booked(tags: &[&str]) -> Event {
+        tagged("seat.booked", tags)
+    }
+
+    fn released(tags: &[&str]) -> Event {
+        tagged("seat.released", tags)
+    }
+
+    /// Returns a query with one item for each tag, which selects the events
+    /// that book or release a seat with that tag
+    fn booking_query(tags: &[&str]) -> Query {
+        Query::any_of(tags.iter().map(|tag| {
+            QueryItem::builder()
+                .kinds([Kind::new("seat.booked"), Kind::new("seat.released")])
+                .tags([Tag::new(*tag)])
+                .build()
+        }))
     }
 
     fn kinds(events: &[Event]) -> Vec<&str> {
@@ -324,11 +344,74 @@ mod tests {
         log.select(&query()).await.expect("select should succeed")
     }
 
+    async fn select_for_booking(log: &Log, tags: &[&str]) -> Selection {
+        log.select(&booking_query(tags))
+            .await
+            .expect("select should succeed")
+    }
+
+    /// Selects for each booking first, and then appends the bookings at the
+    /// same time
+    async fn outcomes_of_bookings_at_the_same_time(
+        log: &Log,
+        bookings: &[[String; 2]],
+    ) -> Vec<AppendOutcome> {
+        let bookings: Vec<[&str; 2]> = bookings
+            .iter()
+            .map(|tags| tags.each_ref().map(String::as_str))
+            .collect();
+        let mut selections = Vec::new();
+        for tags in &bookings {
+            selections.push(select_for_booking(log, tags).await);
+        }
+
+        let appends: Vec<TestFuture<'_, AppendOutcome>> = selections
+            .iter()
+            .zip(&bookings)
+            .map(|(selection, tags)| -> TestFuture<'_, AppendOutcome> {
+                Box::pin(append_through(selection, booked(tags)))
+            })
+            .collect();
+
+        join_all(appends).await
+    }
+
+    fn count_recorded(outcomes: &[AppendOutcome]) -> usize {
+        outcomes
+            .iter()
+            .filter(|outcome| **outcome == AppendOutcome::Recorded)
+            .count()
+    }
+
     async fn append_through(selection: &Selection, event: Event) -> AppendOutcome {
         selection
             .append(event)
             .await
             .expect("append should succeed")
+    }
+
+    /// Returns the number of bookings that no later release ended
+    fn open_bookings(events: &[Event]) -> usize {
+        events.iter().fold(0, |open: usize, event| {
+            if event.kind().get() == "seat.booked" {
+                open + 1
+            } else {
+                open.saturating_sub(1)
+            }
+        })
+    }
+
+    /// Books a seat for a passenger if the selected events show that the seat
+    /// is free and that the passenger has no seat
+    ///
+    /// The function returns `None` if the decision refuses the booking.
+    async fn book_if_free(log: &Log, tags: &[&str]) -> Option<AppendOutcome> {
+        let selection = select_for_booking(log, tags).await;
+        if open_bookings(selection.events()) > 0 {
+            return None;
+        }
+
+        Some(append_through(&selection, booked(tags)).await)
     }
 
     async fn recorded(log: &Log) -> Vec<Event> {
@@ -381,6 +464,43 @@ mod tests {
             .execute(pool)
             .await
             .expect("the table should be renamed");
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn append_after_a_booking_for_the_same_passenger_returns_selection_outdated(
+        pool: PgPool,
+    ) {
+        let log = migrated_log(&pool).await;
+        let selection = select_for_booking(&log, &["seat:12A", "passenger:ada"]).await;
+        append(&log, booked(&["seat:14C", "passenger:ada"])).await;
+
+        let outcome = append_through(&selection, booked(&["seat:12A", "passenger:ada"])).await;
+
+        assert_eq!(outcome, AppendOutcome::SelectionOutdated);
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn append_after_a_booking_of_a_different_seat_for_a_different_passenger_returns_recorded(
+        pool: PgPool,
+    ) {
+        let log = migrated_log(&pool).await;
+        let selection = select_for_booking(&log, &["seat:12A", "passenger:ada"]).await;
+        append(&log, booked(&["seat:14C", "passenger:grace"])).await;
+
+        let outcome = append_through(&selection, booked(&["seat:12A", "passenger:ada"])).await;
+
+        assert_eq!(outcome, AppendOutcome::Recorded);
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn append_after_a_booking_of_the_same_seat_returns_selection_outdated(pool: PgPool) {
+        let log = migrated_log(&pool).await;
+        let selection = select_for_booking(&log, &["seat:12A", "passenger:ada"]).await;
+        append(&log, booked(&["seat:12A", "passenger:grace"])).await;
+
+        let outcome = append_through(&selection, booked(&["seat:12A", "passenger:ada"])).await;
+
+        assert_eq!(outcome, AppendOutcome::SelectionOutdated);
     }
 
     #[sqlx::test(migrations = false)]
@@ -447,12 +567,40 @@ mod tests {
             })
             .collect();
         let outcomes = join_all(appends).await;
-        let recorded = outcomes
-            .iter()
-            .filter(|outcome| **outcome == AppendOutcome::Recorded)
-            .count();
 
-        assert_eq!(recorded, 1);
+        assert_eq!(count_recorded(&outcomes), 1);
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn append_from_several_connections_for_the_same_passenger_records_one_booking(
+        pool_options: PgPoolOptions,
+        connect_options: PgConnectOptions,
+    ) {
+        let pool = pool_with_connections(pool_options, connect_options).await;
+        let log = migrated_log(&pool).await;
+        let bookings: Vec<[String; 2]> = (0..APPENDERS)
+            .map(|seat| [format!("seat:{seat}A"), "passenger:ada".to_owned()])
+            .collect();
+
+        let outcomes = outcomes_of_bookings_at_the_same_time(&log, &bookings).await;
+
+        assert_eq!(count_recorded(&outcomes), 1);
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn append_from_several_connections_for_the_same_seat_records_one_booking(
+        pool_options: PgPoolOptions,
+        connect_options: PgConnectOptions,
+    ) {
+        let pool = pool_with_connections(pool_options, connect_options).await;
+        let log = migrated_log(&pool).await;
+        let bookings: Vec<[String; 2]> = (0..APPENDERS)
+            .map(|passenger| ["seat:12A".to_owned(), format!("passenger:{passenger}")])
+            .collect();
+
+        let outcomes = outcomes_of_bookings_at_the_same_time(&log, &bookings).await;
+
+        assert_eq!(count_recorded(&outcomes), 1);
     }
 
     #[sqlx::test(migrations = false)]
@@ -511,6 +659,20 @@ mod tests {
     }
 
     #[sqlx::test(migrations = false)]
+    async fn append_of_recorded_event_that_the_query_does_not_select_returns_recorded(
+        pool: PgPool,
+    ) {
+        let log = migrated_log(&pool).await;
+        let selection = select(&log).await;
+        let event = tagged("user.deleted", &["username:ada"]);
+        let _ = append_through(&selection, event.clone()).await;
+
+        let outcome = append_through(&selection, event).await;
+
+        assert_eq!(outcome, AppendOutcome::Recorded);
+    }
+
+    #[sqlx::test(migrations = false)]
     async fn append_records_an_equal_event_at_the_end_of_the_table(pool: PgPool) {
         let log = migrated_log(&pool).await;
         let opened = tagged("account.opened", &[]);
@@ -545,6 +707,20 @@ mod tests {
         .await;
 
         assert_eq!(outcome, AppendOutcome::SelectionOutdated);
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn append_with_a_query_without_items_after_an_event_returns_recorded(pool: PgPool) {
+        let log = migrated_log(&pool).await;
+        let selection = log
+            .select(&Query::any_of([]))
+            .await
+            .expect("select should succeed");
+        append(&log, registered()).await;
+
+        let outcome = append_through(&selection, registered()).await;
+
+        assert_eq!(outcome, AppendOutcome::Recorded);
     }
 
     #[sqlx::test(migrations = false)]
@@ -605,6 +781,37 @@ mod tests {
             .expect_err("append should fail");
 
         assert_eq!(sqlstate(&error).as_deref(), Some("42P01"));
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn book_if_free_after_the_release_of_the_seat_returns_recorded(pool: PgPool) {
+        let log = migrated_log(&pool).await;
+        append(&log, booked(&["seat:12A", "passenger:ada"])).await;
+        append(&log, released(&["seat:12A", "passenger:ada"])).await;
+
+        let outcome = book_if_free(&log, &["seat:12A", "passenger:grace"]).await;
+
+        assert_eq!(outcome, Some(AppendOutcome::Recorded));
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn book_if_free_for_a_passenger_with_a_seat_returns_none(pool: PgPool) {
+        let log = migrated_log(&pool).await;
+        append(&log, booked(&["seat:14C", "passenger:grace"])).await;
+
+        let outcome = book_if_free(&log, &["seat:12A", "passenger:grace"]).await;
+
+        assert_eq!(outcome, None);
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn book_if_free_with_an_occupied_seat_returns_none(pool: PgPool) {
+        let log = migrated_log(&pool).await;
+        append(&log, booked(&["seat:12A", "passenger:ada"])).await;
+
+        let outcome = book_if_free(&log, &["seat:12A", "passenger:grace"]).await;
+
+        assert_eq!(outcome, None);
     }
 
     #[test]
@@ -669,6 +876,16 @@ mod tests {
     }
 
     #[sqlx::test(migrations = false)]
+    async fn select_with_an_event_that_two_items_select_returns_the_event_one_time(pool: PgPool) {
+        let log = migrated_log(&pool).await;
+        append(&log, booked(&["seat:12A", "passenger:ada"])).await;
+
+        let selection = select_for_booking(&log, &["seat:12A", "passenger:ada"]).await;
+
+        assert_eq!(selection.events().len(), 1);
+    }
+
+    #[sqlx::test(migrations = false)]
     async fn select_with_closed_pool_returns_store_unavailable(pool: PgPool) {
         let log = Log::new(Store::new(pool.clone()));
         pool.close().await;
@@ -676,6 +893,35 @@ mod tests {
         let error = log.select(&query()).await.expect_err("select should fail");
 
         assert_eq!(select_variant(&error), "store unavailable");
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn select_with_two_items_returns_the_events_of_each_item_in_the_order_of_recording(
+        pool: PgPool,
+    ) {
+        let log = migrated_log(&pool).await;
+        let of_the_seat = booked(&["seat:12A", "passenger:grace"]);
+        let of_the_passenger = booked(&["seat:14C", "passenger:ada"]);
+        append(&log, of_the_seat.clone()).await;
+        append(&log, booked(&["seat:20F", "passenger:edsger"])).await;
+        append(&log, of_the_passenger.clone()).await;
+
+        let selection = select_for_booking(&log, &["seat:12A", "passenger:ada"]).await;
+
+        assert_eq!(selection.events(), &[of_the_seat, of_the_passenger]);
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn select_without_items_returns_no_events(pool: PgPool) {
+        let log = migrated_log(&pool).await;
+        append(&log, registered()).await;
+
+        let selection = log
+            .select(&Query::any_of([]))
+            .await
+            .expect("select should succeed");
+
+        assert!(selection.events().is_empty());
     }
 
     #[sqlx::test(migrations = false)]

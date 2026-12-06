@@ -1,18 +1,26 @@
-//! The rule that selects events of a log
+//! The rules that select events of a log
+
+mod query_item;
 
 use std::collections::BTreeSet;
 
-use bon::Builder;
 use getset::Getters;
 
-use crate::{Event, Kind, Tag};
+pub use self::query_item::QueryItem;
+use crate::Event;
 
-/// A rule that selects events of a log by their kinds and their tags
+/// The rules that select the events that a decision depends on
 ///
-/// An application gives a query to [`Log::select`] to read the events that
-/// a decision depends on. The [`Selection`] that it gets holds these events
+/// A query holds a set of items, and each [`QueryItem`] is one rule. An
+/// application gives a query to [`Log::select`] to read the events that a
+/// decision depends on. The [`Selection`] that it gets holds these events
 /// and keeps the query. [`Selection::append`] then records an event only if
 /// the log recorded no newer event that the query selects.
+///
+/// Some decisions depend on more than one rule. For example, a booking of a
+/// seat needs a seat that is free and a passenger who has no seat. A query
+/// with one item for the seat and one item for the passenger guards the two
+/// rules with one append.
 ///
 /// The query holds no events and no place in a log. Thus a clone is cheap,
 /// and an application can use one query for many reads.
@@ -23,57 +31,77 @@ use crate::{Event, Kind, Tag};
 ///
 /// # Selection
 ///
-/// A query selects an event that has **one of the kinds** and **each of the
-/// tags** of the query. An event can have more tags than the query.
+/// A query selects an event that **one of its items** selects. The
+/// documentation of [`QueryItem`] gives the rule of an item. A read with the
+/// query returns an event one time, also when more than one item selects it.
 ///
-/// A query without kinds selects no event. A query without tags selects the
-/// events of its kinds with any tags.
+/// A query without items selects no event.
 ///
-/// The kinds and the tags are sets. Thus their order has no meaning, and a
-/// repeated kind or tag counts one time. Two queries are equal if they have
-/// the same kinds and the same tags.
-///
-/// A query compares a kind or a tag as a full text, byte by byte. It does not
-/// interpret a part of the text.
+/// The items are a set. Thus their order has no meaning, and a repeated item
+/// counts one time. Two queries are equal if they have the same items.
 ///
 /// # Examples
 ///
+/// The query selects each event that books or releases the seat `12A`, and
+/// each event that books or releases a seat for the passenger Ada.
+///
 /// ```
-/// use evan::{Event, Kind, Query, Tag};
+/// use evan::{Event, Kind, Query, QueryItem, Tag};
 ///
-/// let query = Query::builder()
-///     .kinds([Kind::new("account.opened"), Kind::new("account.closed")])
-///     .tags([Tag::new("account:123")])
+/// let kinds = [Kind::new("seat.booked"), Kind::new("seat.released")];
+/// let seat = QueryItem::builder()
+///     .kinds(kinds.clone())
+///     .tags([Tag::new("seat:12A")])
 ///     .build();
+/// let passenger = QueryItem::builder()
+///     .kinds(kinds)
+///     .tags([Tag::new("passenger:ada")])
+///     .build();
+/// let query = Query::any_of([seat, passenger]);
 ///
-/// let event = Event::builder()
-///     .kind("account.opened")
-///     .tags([Tag::new("account:123"), Tag::new("user:ada")])
+/// let booked = Event::builder()
+///     .kind("seat.booked")
+///     .tags([Tag::new("seat:14C"), Tag::new("passenger:ada")])
 ///     .payload(b"{}")
 ///     .build();
 ///
-/// assert!(query.selects(&event));
+/// assert!(query.selects(&booked));
 /// ```
-#[derive(Clone, Eq, PartialEq, Debug, Builder, Getters)]
+#[derive(Clone, Eq, PartialEq, Debug, Getters)]
 pub struct Query {
-    /// The kinds of the events that the query selects
+    /// The items of the query, each of which is one rule
     ///
-    /// The kinds are a set, so the order of the kinds has no meaning, and a
-    /// repeated kind counts one time.
-    #[builder(with = FromIterator::from_iter)]
+    /// The items are a set, so the order of the items has no meaning, and a
+    /// repeated item counts one time.
     #[getset(get = "pub")]
-    kinds: BTreeSet<Kind>,
-
-    /// The tags that an event must have, so that the query selects it
-    ///
-    /// The tags are a set, as the tags of an event are. Without tags, the
-    /// query selects the events of its kinds with any tags.
-    #[builder(default, with = FromIterator::from_iter)]
-    #[getset(get = "pub")]
-    tags: BTreeSet<Tag>,
+    items: BTreeSet<QueryItem>,
 }
 
 impl Query {
+    /// Creates a query that selects an event that one of the items selects
+    ///
+    /// Give one item for each rule that the decision depends on. A query
+    /// with one item is the usual query for one rule.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use evan::{Kind, Query, QueryItem};
+    ///
+    /// let opened = QueryItem::builder()
+    ///     .kinds([Kind::new("account.opened")])
+    ///     .build();
+    ///
+    /// let query = Query::any_of([opened]);
+    ///
+    /// assert_eq!(query.items().len(), 1);
+    /// ```
+    pub fn any_of(items: impl IntoIterator<Item = QueryItem>) -> Self {
+        Self {
+            items: items.into_iter().collect(),
+        }
+    }
+
     /// Returns `true` if the query selects an event
     ///
     /// The function reads only the kind and the tags of the event. A store
@@ -83,18 +111,19 @@ impl Query {
     /// # Examples
     ///
     /// ```
-    /// use evan::{Event, Kind, Query};
+    /// use evan::{Event, Kind, Query, QueryItem};
     ///
-    /// let query = Query::builder()
+    /// let opened = QueryItem::builder()
     ///     .kinds([Kind::new("account.opened")])
     ///     .build();
+    /// let query = Query::any_of([opened]);
     ///
     /// let closed = Event::builder().kind("account.closed").payload(b"{}").build();
     ///
     /// assert!(!query.selects(&closed));
     /// ```
     pub fn selects(&self, event: &Event) -> bool {
-        self.kinds.contains(event.kind()) && self.tags.is_subset(event.tags())
+        self.items.iter().any(|item| item.selects(event))
     }
 }
 
@@ -102,57 +131,40 @@ impl Query {
 mod tests {
     #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
 
-    use super::Query;
+    use super::{Query, QueryItem};
     use crate::{Event, Kind, Tag};
 
-    fn query(kinds: &[&str], tags: &[&str]) -> Query {
-        Query::builder()
-            .kinds(kinds.iter().map(|kind| Kind::new(*kind)))
-            .tags(tags.iter().map(|tag| Tag::new(*tag)))
+    fn item(tag: &str) -> QueryItem {
+        QueryItem::builder()
+            .kinds([Kind::new("seat.booked"), Kind::new("seat.released")])
+            .tags([Tag::new(tag)])
             .build()
     }
 
-    fn event(kind: &str, tags: &[&str]) -> Event {
+    fn booked(tags: &[&str]) -> Event {
         Event::builder()
-            .kind(kind)
+            .kind("seat.booked")
             .tags(tags.iter().map(|tag| Tag::new(*tag)))
             .payload(Vec::new())
             .build()
     }
 
     #[test]
-    fn build_with_lists_in_a_different_order_gives_an_equal_query() {
-        let first = query(
-            &["account.opened", "account.closed"],
-            &["account:123", "user:ada"],
-        );
+    fn any_of_with_items_in_a_different_order_gives_an_equal_query() {
+        let first = Query::any_of([item("seat:12A"), item("passenger:ada")]);
 
-        let second = query(
-            &["account.closed", "account.opened"],
-            &["user:ada", "account:123"],
-        );
+        let second = Query::any_of([item("passenger:ada"), item("seat:12A")]);
 
         assert_eq!(first, second);
     }
 
     #[test]
-    fn build_with_repeated_kind_keeps_the_kind_one_time() {
-        let query = query(&["account.opened", "account.opened"], &[]);
+    fn any_of_with_repeated_item_keeps_the_item_one_time() {
+        let query = Query::any_of([item("seat:12A"), item("seat:12A")]);
 
-        let kinds = query.kinds();
+        let items = query.items();
 
-        assert_eq!(kinds.len(), 1);
-    }
-
-    #[test]
-    fn build_without_tags_gives_a_query_without_tags() {
-        let query = Query::builder()
-            .kinds([Kind::new("account.opened")])
-            .build();
-
-        let tags = query.tags();
-
-        assert!(tags.is_empty());
+        assert_eq!(items.len(), 1);
     }
 
     #[test]
@@ -177,9 +189,19 @@ mod tests {
     }
 
     #[test]
-    fn selects_with_each_tag_and_more_tags_on_the_event_returns_true() {
-        let query = query(&["account.opened"], &["account:123"]);
-        let event = event("account.opened", &["account:123", "user:ada"]);
+    fn selects_with_event_that_no_item_selects_returns_false() {
+        let query = Query::any_of([item("seat:12A"), item("passenger:ada")]);
+        let event = booked(&["seat:14C", "passenger:grace"]);
+
+        let selected = query.selects(&event);
+
+        assert!(!selected);
+    }
+
+    #[test]
+    fn selects_with_event_that_only_the_first_item_selects_returns_true() {
+        let query = Query::any_of([item("passenger:ada"), item("seat:12A")]);
+        let event = booked(&["seat:14C", "passenger:ada"]);
 
         let selected = query.selects(&event);
 
@@ -187,9 +209,9 @@ mod tests {
     }
 
     #[test]
-    fn selects_with_kind_in_the_query_and_no_tags_returns_true() {
-        let query = query(&["account.opened", "account.closed"], &[]);
-        let event = event("account.closed", &["account:123"]);
+    fn selects_with_event_that_only_the_last_item_selects_returns_true() {
+        let query = Query::any_of([item("passenger:ada"), item("seat:12A")]);
+        let event = booked(&["seat:12A", "passenger:grace"]);
 
         let selected = query.selects(&event);
 
@@ -197,39 +219,9 @@ mod tests {
     }
 
     #[test]
-    fn selects_with_kind_that_differs_in_case_returns_false() {
-        let query = query(&["account.opened"], &[]);
-        let event = event("Account.Opened", &[]);
-
-        let selected = query.selects(&event);
-
-        assert!(!selected);
-    }
-
-    #[test]
-    fn selects_with_kind_that_is_not_in_the_query_returns_false() {
-        let query = query(&["account.opened"], &[]);
-        let event = event("account.closed", &[]);
-
-        let selected = query.selects(&event);
-
-        assert!(!selected);
-    }
-
-    #[test]
-    fn selects_with_only_a_part_of_the_tags_on_the_event_returns_false() {
-        let query = query(&["account.opened"], &["account:123", "user:ada"]);
-        let event = event("account.opened", &["account:123"]);
-
-        let selected = query.selects(&event);
-
-        assert!(!selected);
-    }
-
-    #[test]
-    fn selects_without_kinds_returns_false() {
-        let query = query(&[], &[]);
-        let event = event("account.opened", &[]);
+    fn selects_without_items_returns_false() {
+        let query = Query::any_of([]);
+        let event = booked(&["seat:12A"]);
 
         let selected = query.selects(&event);
 

@@ -12,7 +12,7 @@ mod subscription;
 
 pub use self::event::{Event, EventId, Kind, ParseEventIdError, Payload, Tag};
 pub use self::log::Log;
-pub use self::query::Query;
+pub use self::query::{Query, QueryItem};
 pub use self::selection::{AppendOutcome, Selection};
 pub use self::store::{
     AcknowledgeEventsError, AppendEventError, Guard, ReadEventError, Reader, SelectEventsError,

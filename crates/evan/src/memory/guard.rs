@@ -51,7 +51,7 @@ mod tests {
     use super::Guard;
     use crate::executor::block_on;
     use crate::memory::Store;
-    use crate::{AppendOutcome, Event, Kind, Log, Query, Selection, Tag};
+    use crate::{AppendOutcome, Event, Kind, Log, Query, QueryItem, Selection, Tag};
 
     /// The number of threads that append through a selection at the same time
     const THREADS: usize = 8;
@@ -69,10 +69,29 @@ mod tests {
     }
 
     fn query() -> Query {
-        Query::builder()
+        Query::any_of([QueryItem::builder()
             .kinds([Kind::new("user.registered"), Kind::new("user.renamed")])
             .tags([Tag::new("username:ada")])
-            .build()
+            .build()])
+    }
+
+    fn booked(tags: &[&str]) -> Event {
+        tagged("seat.booked", tags)
+    }
+
+    fn released(tags: &[&str]) -> Event {
+        tagged("seat.released", tags)
+    }
+
+    /// Returns a query with one item for each tag, which selects the events
+    /// that book or release a seat with that tag
+    fn booking_query(tags: &[&str]) -> Query {
+        Query::any_of(tags.iter().map(|tag| {
+            QueryItem::builder()
+                .kinds([Kind::new("seat.booked"), Kind::new("seat.released")])
+                .tags([Tag::new(*tag)])
+                .build()
+        }))
     }
 
     fn kinds(events: &[Event]) -> Vec<&str> {
@@ -87,8 +106,36 @@ mod tests {
         block_on(log.select(&query())).expect("select should succeed")
     }
 
+    fn select_for_booking(log: &Log, tags: &[&str]) -> Selection {
+        block_on(log.select(&booking_query(tags))).expect("select should succeed")
+    }
+
     fn append_through(selection: &Selection, event: Event) -> AppendOutcome {
         block_on(selection.append(event)).expect("append should succeed")
+    }
+
+    /// Returns the number of bookings that no later release ended
+    fn open_bookings(events: &[Event]) -> usize {
+        events.iter().fold(0, |open: usize, event| {
+            if event.kind().get() == "seat.booked" {
+                open + 1
+            } else {
+                open.saturating_sub(1)
+            }
+        })
+    }
+
+    /// Books a seat for a passenger if the selected events show that the seat
+    /// is free and that the passenger has no seat
+    ///
+    /// The function returns `None` if the decision refuses the booking.
+    fn book_if_free(log: &Log, tags: &[&str]) -> Option<AppendOutcome> {
+        let selection = select_for_booking(log, tags);
+        if open_bookings(selection.events()) > 0 {
+            return None;
+        }
+
+        Some(append_through(&selection, booked(tags)))
     }
 
     fn recorded_kinds(log: &Log) -> Vec<String> {
@@ -102,19 +149,20 @@ mod tests {
         kinds
     }
 
-    fn outcomes_of_appends_at_the_same_time(log: &Log) -> Vec<AppendOutcome> {
-        let start = Barrier::new(THREADS);
+    fn outcomes_of_appends_at_the_same_time(
+        appends: Vec<(Selection, Event)>,
+    ) -> Vec<AppendOutcome> {
+        let start = Barrier::new(appends.len());
         let start = &start;
 
         thread::scope(|scope| {
-            let threads: Vec<_> = (0..THREADS)
-                .map(|_| {
-                    let selection = select(log);
-
+            let threads: Vec<_> = appends
+                .into_iter()
+                .map(|(selection, event)| {
                     scope.spawn(move || {
                         start.wait();
 
-                        append_through(&selection, registered())
+                        append_through(&selection, event)
                     })
                 })
                 .collect();
@@ -124,6 +172,46 @@ mod tests {
                 .map(|thread| thread.join().expect("the thread should not panic"))
                 .collect()
         })
+    }
+
+    fn recorded(outcomes: &[AppendOutcome]) -> usize {
+        outcomes
+            .iter()
+            .filter(|outcome| **outcome == AppendOutcome::Recorded)
+            .count()
+    }
+
+    #[test]
+    fn append_after_a_booking_for_the_same_passenger_returns_selection_outdated() {
+        let log = Log::new(Store::new());
+        let selection = select_for_booking(&log, &["seat:12A", "passenger:ada"]);
+        append(&log, booked(&["seat:14C", "passenger:ada"]));
+
+        let outcome = append_through(&selection, booked(&["seat:12A", "passenger:ada"]));
+
+        assert_eq!(outcome, AppendOutcome::SelectionOutdated);
+    }
+
+    #[test]
+    fn append_after_a_booking_of_a_different_seat_for_a_different_passenger_returns_recorded() {
+        let log = Log::new(Store::new());
+        let selection = select_for_booking(&log, &["seat:12A", "passenger:ada"]);
+        append(&log, booked(&["seat:14C", "passenger:grace"]));
+
+        let outcome = append_through(&selection, booked(&["seat:12A", "passenger:ada"]));
+
+        assert_eq!(outcome, AppendOutcome::Recorded);
+    }
+
+    #[test]
+    fn append_after_a_booking_of_the_same_seat_returns_selection_outdated() {
+        let log = Log::new(Store::new());
+        let selection = select_for_booking(&log, &["seat:12A", "passenger:ada"]);
+        append(&log, booked(&["seat:12A", "passenger:grace"]));
+
+        let outcome = append_through(&selection, booked(&["seat:12A", "passenger:ada"]));
+
+        assert_eq!(outcome, AppendOutcome::SelectionOutdated);
     }
 
     #[test]
@@ -174,14 +262,45 @@ mod tests {
     #[test]
     fn append_from_several_threads_at_the_same_time_records_one_event() {
         let log = Log::new(Store::new());
+        let appends = (0..THREADS).map(|_| (select(&log), registered())).collect();
 
-        let outcomes = outcomes_of_appends_at_the_same_time(&log);
-        let recorded = outcomes
-            .iter()
-            .filter(|outcome| **outcome == AppendOutcome::Recorded)
-            .count();
+        let outcomes = outcomes_of_appends_at_the_same_time(appends);
 
-        assert_eq!(recorded, 1);
+        assert_eq!(recorded(&outcomes), 1);
+    }
+
+    #[test]
+    fn append_from_several_threads_for_the_same_passenger_records_one_booking() {
+        let log = Log::new(Store::new());
+        let appends = (0..THREADS)
+            .map(|seat| {
+                let seat = format!("seat:{seat}A");
+                let tags = [seat.as_str(), "passenger:ada"];
+
+                (select_for_booking(&log, &tags), booked(&tags))
+            })
+            .collect();
+
+        let outcomes = outcomes_of_appends_at_the_same_time(appends);
+
+        assert_eq!(recorded(&outcomes), 1);
+    }
+
+    #[test]
+    fn append_from_several_threads_for_the_same_seat_records_one_booking() {
+        let log = Log::new(Store::new());
+        let appends = (0..THREADS)
+            .map(|passenger| {
+                let passenger = format!("passenger:{passenger}");
+                let tags = ["seat:12A", passenger.as_str()];
+
+                (select_for_booking(&log, &tags), booked(&tags))
+            })
+            .collect();
+
+        let outcomes = outcomes_of_appends_at_the_same_time(appends);
+
+        assert_eq!(recorded(&outcomes), 1);
     }
 
     #[test]
@@ -259,6 +378,37 @@ mod tests {
     }
 
     #[test]
+    fn book_if_free_after_the_release_of_the_seat_returns_recorded() {
+        let log = Log::new(Store::new());
+        append(&log, booked(&["seat:12A", "passenger:ada"]));
+        append(&log, released(&["seat:12A", "passenger:ada"]));
+
+        let outcome = book_if_free(&log, &["seat:12A", "passenger:grace"]);
+
+        assert_eq!(outcome, Some(AppendOutcome::Recorded));
+    }
+
+    #[test]
+    fn book_if_free_for_a_passenger_with_a_seat_returns_none() {
+        let log = Log::new(Store::new());
+        append(&log, booked(&["seat:14C", "passenger:grace"]));
+
+        let outcome = book_if_free(&log, &["seat:12A", "passenger:grace"]);
+
+        assert_eq!(outcome, None);
+    }
+
+    #[test]
+    fn book_if_free_with_an_occupied_seat_returns_none() {
+        let log = Log::new(Store::new());
+        append(&log, booked(&["seat:12A", "passenger:ada"]));
+
+        let outcome = book_if_free(&log, &["seat:12A", "passenger:grace"]);
+
+        assert_eq!(outcome, None);
+    }
+
+    #[test]
     fn implements_send() {
         fn assert_send<T: Send>() {}
 
@@ -302,5 +452,29 @@ mod tests {
         let selection = select(&log);
 
         assert!(selection.events().is_empty());
+    }
+
+    #[test]
+    fn select_with_an_event_that_two_items_select_returns_the_event_one_time() {
+        let log = Log::new(Store::new());
+        append(&log, booked(&["seat:12A", "passenger:ada"]));
+
+        let selection = select_for_booking(&log, &["seat:12A", "passenger:ada"]);
+
+        assert_eq!(selection.events().len(), 1);
+    }
+
+    #[test]
+    fn select_with_two_items_returns_the_events_of_each_item_in_the_order_of_recording() {
+        let log = Log::new(Store::new());
+        let of_the_seat = booked(&["seat:12A", "passenger:grace"]);
+        let of_the_passenger = booked(&["seat:14C", "passenger:ada"]);
+        append(&log, of_the_seat.clone());
+        append(&log, booked(&["seat:20F", "passenger:edsger"]));
+        append(&log, of_the_passenger.clone());
+
+        let selection = select_for_booking(&log, &["seat:12A", "passenger:ada"]);
+
+        assert_eq!(selection.events(), &[of_the_seat, of_the_passenger]);
     }
 }

@@ -153,8 +153,8 @@ pub async fn append_in_transaction(
 /// the claim of a username. Give a query that selects the event of the call.
 /// If the query does not select it, a later call finds no event and records
 /// a second one. The documentation of [`Query`] gives the rule of the
-/// selection. A query without kinds selects no event, so the function then
-/// always records the event.
+/// selection. A query without items selects no event, and an item without
+/// kinds selects no event. The function then always records the event.
 ///
 /// The check applies to each event of the log, also to an event that the
 /// same transaction recorded before the call. Thus the log refuses the fact
@@ -216,14 +216,14 @@ pub async fn append_in_transaction(
 /// # Examples
 ///
 /// ```
-/// use evan::{Event, Kind, Query, Tag};
+/// use evan::{Event, Kind, Query, QueryItem, Tag};
 /// use evan_postgres::{ConditionalAppendOutcome, append_in_transaction_unless_selected};
 ///
 /// # async fn example(pool: sqlx::PgPool) -> Result<(), Box<dyn std::error::Error>> {
-/// let claim = Query::builder()
+/// let claim = Query::any_of([QueryItem::builder()
 ///     .kinds([Kind::new("username.claimed")])
 ///     .tags([Tag::new("username:ada")])
-///     .build();
+///     .build()]);
 /// let event = Event::builder()
 ///     .kind("username.claimed")
 ///     .tags([Tag::new("username:ada")])
@@ -311,7 +311,7 @@ async fn require_read_committed(connection: &mut PgConnection) -> Result<(), App
 mod tests {
     #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
 
-    use evan::{AppendEventError, Event, Kind, Log, Query, Tag};
+    use evan::{AppendEventError, Event, Kind, Log, Query, QueryItem, Tag};
     use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
     use sqlx::{PgPool, Postgres, Transaction};
 
@@ -343,10 +343,10 @@ mod tests {
     }
 
     fn query() -> Query {
-        Query::builder()
+        Query::any_of([QueryItem::builder()
             .kinds([Kind::new("username.claimed")])
             .tags([Tag::new("username:ada")])
-            .build()
+            .build()])
     }
 
     fn kinds(events: &[Event]) -> Vec<&str> {
@@ -756,7 +756,7 @@ mod tests {
     ) {
         migrated_log(&pool).await;
         let _ = claim_and_commit(&pool).await;
-        let query = Query::builder().kinds([]).build();
+        let query = Query::any_of([QueryItem::builder().kinds([]).build()]);
         let mut transaction = begin(&pool).await;
 
         let outcome = append_in_transaction_unless_selected(&mut transaction, claimed(), &query)

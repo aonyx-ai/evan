@@ -16,11 +16,12 @@
 mod advance_subscription_error;
 
 use bon::Builder;
-use evan::{Event, Kind, Query, SubscriptionName, Tag};
+use evan::{Event, Query, SubscriptionName};
 use indoc::indoc;
-use sqlx::PgConnection;
+use sqlx::{PgConnection, Postgres, QueryBuilder};
 
 pub use self::advance_subscription_error::AdvanceSubscriptionError;
+use crate::condition;
 use crate::event_row::EventRow;
 
 /// The statement that PostgreSQL accepts only in a transaction
@@ -53,16 +54,6 @@ const LOCK_PLACE: &str = indoc! {"
     FROM evan_subscriptions
     WHERE name = $1
     FOR UPDATE
-"};
-
-/// The statement that reads the first event after a position that has one of
-/// the given kinds and each of the given tags
-const SELECT_NEXT_EVENT: &str = indoc! {"
-    SELECT position, id, kind, tags, payload
-    FROM evan_events
-    WHERE position > $1 AND kind = ANY($2) AND tags @> $3
-    ORDER BY position
-    LIMIT 1
 "};
 
 /// The statement that moves the place of a name to a position
@@ -102,7 +93,8 @@ const MOVE_PLACE: &str = indoc! {"
 /// # Selection
 ///
 /// The query selects an event by its kind and its tags. The documentation of
-/// [`Query`] gives the rule. A query without kinds selects no event.
+/// [`Query`] gives the rule. A query without items selects no event, and an
+/// item without kinds selects no event.
 ///
 /// The database keeps one place for a name, not one place for each kind or
 /// tag. Thus give the full list of kinds that the reader handles, and use an
@@ -120,16 +112,16 @@ const MOVE_PLACE: &str = indoc! {"
 /// # Examples
 ///
 /// ```
-/// use evan::{Kind, Query};
+/// use evan::{Kind, Query, QueryItem};
 /// use evan_postgres::TransactionalSubscription;
 ///
 /// # async fn example(pool: sqlx::PgPool) -> Result<(), Box<dyn std::error::Error>> {
-/// let query = Query::builder()
+/// let accounts = QueryItem::builder()
 ///     .kinds([Kind::new("account.opened"), Kind::new("account.closed")])
 ///     .build();
 /// let subscription = TransactionalSubscription::builder()
 ///     .name("open-accounts")
-///     .query(query)
+///     .query(Query::any_of([accounts]))
 ///     .build();
 ///
 /// loop {
@@ -230,13 +222,16 @@ impl TransactionalSubscription {
     /// # Examples
     ///
     /// ```
-    /// use evan::{Kind, Query};
+    /// use evan::{Kind, Query, QueryItem};
     /// use evan_postgres::TransactionalSubscription;
     ///
     /// # async fn example(pool: sqlx::PgPool) -> Result<(), Box<dyn std::error::Error>> {
+    /// let opened = QueryItem::builder()
+    ///     .kinds([Kind::new("account.opened")])
+    ///     .build();
     /// let subscription = TransactionalSubscription::builder()
     ///     .name("opened-accounts")
-    ///     .query(Query::builder().kinds([Kind::new("account.opened")]).build())
+    ///     .query(Query::any_of([opened]))
     ///     .build();
     ///
     /// let mut transaction = pool.begin().await?;
@@ -293,15 +288,23 @@ impl TransactionalSubscription {
         connection: &mut PgConnection,
         position: i64,
     ) -> Result<Option<EventRow>, sqlx::Error> {
-        let kinds: Vec<&str> = self.query.kinds().iter().map(Kind::get).collect();
-        let tags: Vec<&str> = self.query.tags().iter().map(Tag::get).collect();
-
-        sqlx::query_as::<_, EventRow>(SELECT_NEXT_EVENT)
-            .bind(position)
-            .bind(kinds)
-            .bind(tags)
+        self.select_next_event(position)
+            .build_query_as::<EventRow>()
             .fetch_optional(connection)
             .await
+    }
+
+    /// Returns the statement that reads the first event after a position
+    /// that the query selects
+    fn select_next_event(&self, position: i64) -> QueryBuilder<Postgres> {
+        let mut statement = QueryBuilder::new(
+            "SELECT position, id, kind, tags, payload FROM evan_events WHERE position > ",
+        );
+        statement.push_bind(position).push(" AND ");
+        condition::push_selected(&mut statement, &self.query);
+        statement.push(" ORDER BY position LIMIT 1");
+
+        statement
     }
 }
 
@@ -363,7 +366,7 @@ async fn move_place(
 mod tests {
     #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
 
-    use evan::{Event, Kind, Log, Query, SubscriptionName, Tag};
+    use evan::{Event, Kind, Log, Query, QueryItem, SubscriptionName, Tag};
     use indoc::indoc;
     use sqlx::postgres::PgConnection;
     use sqlx::{PgPool, Postgres, Transaction};
@@ -389,11 +392,15 @@ mod tests {
         SubscriptionName::new("accounts")
     }
 
-    fn query(kinds: &[&str], tags: &[&str]) -> Query {
-        Query::builder()
+    fn item(kinds: &[&str], tags: &[&str]) -> QueryItem {
+        QueryItem::builder()
             .kinds(kinds.iter().map(|kind| Kind::new(*kind)))
             .tags(tags.iter().map(|tag| Tag::new(*tag)))
             .build()
+    }
+
+    fn query(kinds: &[&str], tags: &[&str]) -> Query {
+        Query::any_of([item(kinds, tags)])
     }
 
     fn subscription() -> TransactionalSubscription {
@@ -823,6 +830,23 @@ mod tests {
     }
 
     #[sqlx::test(migrations = false)]
+    async fn advance_with_no_items_returns_none(pool: PgPool) {
+        log_with_events(&pool, &["account.opened"]).await;
+        let subscription = TransactionalSubscription::builder()
+            .name(name())
+            .query(Query::any_of([]))
+            .build();
+        let mut transaction = begin(&pool).await;
+
+        let next = subscription
+            .advance(&mut transaction)
+            .await
+            .expect("advance should succeed");
+
+        assert_eq!(next, None);
+    }
+
+    #[sqlx::test(migrations = false)]
     async fn advance_with_no_kinds_returns_none(pool: PgPool) {
         log_with_events(&pool, &["account.opened"]).await;
         let mut transaction = begin(&pool).await;
@@ -879,6 +903,31 @@ mod tests {
         let events = remaining_of(&subscription, &mut transaction).await;
 
         assert_eq!(kinds(&events), ["account.opened"]);
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn advance_with_two_items_returns_the_events_that_one_of_them_selects(pool: PgPool) {
+        let opened = tagged("account.opened", &["account:123"]);
+        let invited = tagged("user.invited", &["user:ada"]);
+        let events = vec![
+            opened.clone(),
+            tagged("account.opened", &["account:456"]),
+            tagged("user.invited", &["user:grace"]),
+            invited.clone(),
+        ];
+        log_with_tagged_events(&pool, events).await;
+        let subscription = TransactionalSubscription::builder()
+            .name(name())
+            .query(Query::any_of([
+                item(&["account.opened"], &["account:123"]),
+                item(&["user.invited"], &["user:ada"]),
+            ]))
+            .build();
+        let mut transaction = begin(&pool).await;
+
+        let events = remaining_of(&subscription, &mut transaction).await;
+
+        assert_eq!(events, [opened, invited]);
     }
 
     #[sqlx::test(migrations = false)]
