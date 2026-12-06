@@ -6,6 +6,13 @@
 //! log, which makes a position visible only after each lower position.
 //! Thus an event that is recorded after the read has a higher position than
 //! each event that the read saw.
+//!
+//! An event that the read saw stays in the table, with one exception. A
+//! transaction of an application can read its own events before it commits
+//! them. It can then roll back to a savepoint, and the newest of these
+//! events are gone. The read ended at the newest event that it saw. Thus
+//! the guard also records nothing if the table no longer holds the event at
+//! the position.
 
 use async_trait::async_trait;
 use bon::Builder;
@@ -96,19 +103,45 @@ impl evan::Guard for Guard {
 
 /// Returns the events that a query selects, with a guard for an append
 ///
-/// The function reads the highest position of the table first, and the
-/// selected events after that. The guard gets the higher value of that
-/// position and the position of the last selected event. The first value
-/// keeps the check of the guard short when the query selects no event or
-/// only old events. The second value covers a selected event that was
-/// recorded between the two statements.
+/// The function reads on a connection of the pool. The guard gets the
+/// position where the read ended.
 ///
 /// # Errors
 ///
 /// Returns the error of the driver if a statement fails.
 pub(crate) async fn select(pool: &PgPool, query: &Query) -> Result<Selection, sqlx::Error> {
     let mut connection = pool.acquire().await?;
+    let (events, position) = read_selection(&mut connection, query).await?;
 
+    let guard = Guard::builder()
+        .pool(pool.clone())
+        .query(query.clone())
+        .position(position)
+        .build();
+
+    Ok(Selection::builder().events(events).guard(guard).build())
+}
+
+/// Returns the events that a query selects, and the position where the read
+/// ended
+///
+/// The function reads the highest position of the table first, and the
+/// selected events after that. It returns the higher value of that position
+/// and the position of the last selected event. The first value keeps the
+/// check of an append short when the query selects no event or only old
+/// events. The second value covers a selected event that was recorded
+/// between the two statements.
+///
+/// The function reads on the given connection. In an open transaction, it
+/// also returns the events that the transaction recorded.
+///
+/// # Errors
+///
+/// Returns the error of the driver if a statement fails.
+pub(crate) async fn read_selection(
+    connection: &mut PgConnection,
+    query: &Query,
+) -> Result<(Vec<Event>, i64), sqlx::Error> {
     let last_position = sqlx::query_scalar::<_, i64>(SELECT_LAST_POSITION)
         .fetch_one(&mut *connection)
         .await?;
@@ -125,13 +158,7 @@ pub(crate) async fn select(pool: &PgPool, query: &Query) -> Result<Selection, sq
         events.push(event);
     }
 
-    let guard = Guard::builder()
-        .pool(pool.clone())
-        .query(query.clone())
-        .position(position)
-        .build();
-
-    Ok(Selection::builder().events(events).guard(guard).build())
+    Ok((events, position))
 }
 
 /// Takes the lock of the log and inserts an event, unless the table holds a
@@ -142,9 +169,14 @@ pub(crate) async fn select(pool: &PgPool, query: &Query) -> Result<Selection, sq
 /// ends. Thus no other transaction can record a selected event between the
 /// check and the commit.
 ///
+/// The function also inserts nothing if the table no longer holds the event
+/// at the position. Then the transaction rolled back an event that the read
+/// of the selection saw. The position before the first event has no event,
+/// so this check does not apply to it.
+///
 /// If the statement inserts no row, the function reads if the table holds
 /// the id of the event. An event that the table already holds counts as
-/// recorded, also when the table holds a selected event after the position.
+/// recorded, also when the selection is outdated.
 ///
 /// # Errors
 ///
@@ -192,6 +224,12 @@ fn select_events(query: &Query) -> QueryBuilder<Postgres> {
 /// Returns the statement that records an event if the table holds no event
 /// after a position that a query selects
 ///
+/// The statement also records nothing if the table does not hold the event
+/// at the position, unless the position is before the first event. A
+/// rollback to a savepoint removes the newest events of a transaction. Thus
+/// if the event at the position is there, each event that the read saw is
+/// there.
+///
 /// If the table already holds an event with the same id, the statement
 /// records nothing. If the table holds no selected event, such an attempt
 /// still takes a position, which stays unused.
@@ -216,7 +254,14 @@ fn insert_event_unless_selected(
         .push_bind(position)
         .push(" AND ");
     condition::push_selected(&mut statement, query);
-    statement.push(") ON CONFLICT (id) DO NOTHING");
+    statement
+        .push(") AND (")
+        .push_bind(position)
+        .push(" = ")
+        .push_bind(BEFORE_FIRST_EVENT)
+        .push(" OR EXISTS (SELECT 1 FROM evan_events WHERE position = ")
+        .push_bind(position)
+        .push(")) ON CONFLICT (id) DO NOTHING");
 
     statement
 }

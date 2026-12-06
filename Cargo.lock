@@ -285,6 +285,7 @@ dependencies = [
  "async-trait",
  "bon",
  "evan",
+ "getset",
  "indoc",
  "sqlx",
  "thiserror",
