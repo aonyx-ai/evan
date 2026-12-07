@@ -7,6 +7,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog], and this project adheres to
 [Semantic Versioning].
 
+## [0.2.0] - 2026-12-07
+
+### Added
+
+- `select_in_transaction` of evan-postgres reads the events of a decision and guards its append in a transaction of the application ([#43])
+
+### Changed
+
+- A `Query` selects events by several rules: build it with `Query::any_of` from one `QueryItem` for each rule, in place of `Query::builder`, and read its rules with `Query::items`, in place of `Query::kinds` and `Query::tags` ([#42])
+
 ## [0.1.0] - 2026-12-05
 
 ### Added
@@ -17,3 +27,6 @@ The format is based on [Keep a Changelog], and this project adheres to
 [semantic versioning]: https://semver.org/spec/v2.0.0.html
 [0.1.0]: https://github.com/aonyx-ai/evan/releases/tag/evan@0.1.0
 [#37]: https://github.com/aonyx-ai/evan/pull/37
+[0.2.0]: https://github.com/aonyx-ai/evan/releases/tag/evan@0.2.0
+[#43]: https://github.com/aonyx-ai/evan/pull/43
+[#42]: https://github.com/aonyx-ai/evan/pull/42
