@@ -7,6 +7,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog], and this project adheres to
 [Semantic Versioning].
 
+## [0.3.0] - 2026-12-07
+
+### Added
+
+- `Log::find` returns the event with an id, or `None` if the log holds no such event ([#47])
+- `find_on_connection` of evan-postgres reads the event with an id on a connection of the application ([#47])
+
+### Changed
+
+- The `Store` trait requires the new function `find`, so an implementation of the trait must add it ([#47])
+
 ## [0.2.0] - 2026-12-07
 
 ### Added
@@ -30,3 +41,5 @@ The format is based on [Keep a Changelog], and this project adheres to
 [0.2.0]: https://github.com/aonyx-ai/evan/releases/tag/evan@0.2.0
 [#43]: https://github.com/aonyx-ai/evan/pull/43
 [#42]: https://github.com/aonyx-ai/evan/pull/42
+[0.3.0]: https://github.com/aonyx-ai/evan/releases/tag/evan@0.3.0
+[#47]: https://github.com/aonyx-ai/evan/pull/47
