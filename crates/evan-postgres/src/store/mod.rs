@@ -101,8 +101,8 @@ const INSERT_EVENT: &str = indoc! {"
 /// # Searches
 ///
 /// [`Log::find`] reads the event with an id in one statement, with the index
-/// of the unique constraint on the id. It takes no lock and opens no
-/// transaction.
+/// of the unique constraint on the id. It takes no lock that stops an
+/// append, and it opens no transaction.
 ///
 /// # Errors
 ///

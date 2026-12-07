@@ -5,8 +5,8 @@
 //! table of events has a unique constraint on the id, so the index of that
 //! constraint serves the read.
 //!
-//! The read takes no lock and needs no transaction, because it guards no
-//! decision. It returns an event as the store received it, and an event of
+//! The read takes no lock that stops an append, and it needs no
+//! transaction, because it guards no decision. It returns an event as the store received it, and an event of
 //! the log does not change.
 
 use evan::{Event, EventId, FindEventError};

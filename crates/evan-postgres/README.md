@@ -250,9 +250,9 @@ This read is for a part of the application that kept only the id of an
 event, such as a job in a queue. The job reads the event when it runs, and
 `None` tells it that the event is not there.
 
-The function needs no transaction and takes no lock. In an open
-transaction, it also returns an event that the transaction recorded. It
-guards no decision, so decide with a selection.
+The function needs no transaction, and it takes no lock that stops an
+append. In an open transaction, it also returns an event that the
+transaction recorded. It guards no decision, so decide with a selection.
 
 ## Commit a Projection With Its Place
 

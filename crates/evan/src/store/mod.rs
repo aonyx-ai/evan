@@ -66,9 +66,11 @@ use crate::{Event, EventId, Query, Selection, SubscriptionName};
 /// - The store records an event with a given id only one time. If it already
 ///   holds an event with the id of a new event, `append` records nothing and
 ///   returns `Ok`.
-/// - `find` returns the event with an id as the store received it. It returns
-///   the event after `append` returned `Ok` for it. It returns `None` only if
-///   the store holds no event with the id.
+/// - `find` returns the event that the store recorded with an id, with the
+///   kind, the tags, and the payload that the store received. If several
+///   appends gave the same id, this is the event of the first one. `find`
+///   returns the event after `append` returned `Ok` for it, and it returns
+///   `None` only if the store holds no event with the id.
 /// - The store keeps the place that a reader saves under its name for as long
 ///   as it keeps its events. A reader with a name starts at the place that
 ///   the store keeps for this name.
