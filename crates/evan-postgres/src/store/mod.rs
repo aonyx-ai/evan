@@ -1,12 +1,16 @@
 //! The store that keeps the events of a log in PostgreSQL
 
 use async_trait::async_trait;
-use evan::{AppendEventError, Event, Query, SelectEventsError, Selection, SubscriptionName, Tag};
+use evan::{
+    AppendEventError, Event, EventId, FindEventError, Query, SelectEventsError, Selection,
+    SubscriptionName, Tag,
+};
 use indoc::indoc;
 use sqlx::types::Uuid;
 use sqlx::{PgConnection, PgPool};
 
 use crate::database;
+use crate::find;
 use crate::guard;
 use crate::lock;
 use crate::reader::Reader;
@@ -94,6 +98,12 @@ const INSERT_EVENT: &str = indoc! {"
 /// itself. Thus the check is correct with each default level of the
 /// database.
 ///
+/// # Searches
+///
+/// [`Log::find`] reads the event with an id in one statement, with the index
+/// of the unique constraint on the id. It takes no lock and opens no
+/// transaction.
+///
 /// # Errors
 ///
 /// Each function of the log, of its subscriptions, and of its selections
@@ -105,6 +115,7 @@ const INSERT_EVENT: &str = indoc! {"
 /// The source is the error of `sqlx`, a `sqlx::Error`. If PostgreSQL
 /// rejected a statement, this error has the SQLSTATE code of the server.
 ///
+/// [`Log::find`]: evan::Log::find
 /// [`Log::new`]: evan::Log::new
 /// [`Log::select`]: evan::Log::select
 /// [`create_tables`]: crate::create_tables()
@@ -207,6 +218,15 @@ pub(crate) async fn record_under_lock(
 impl evan::Store for Store {
     async fn append(&self, event: Event) -> Result<(), AppendEventError> {
         self.record(&event).await.map_err(database::append_error)
+    }
+
+    /// Returns the event with an id, if the table of events holds it
+    ///
+    /// The function reads with one statement on a connection of the pool.
+    async fn find(&self, id: EventId) -> Result<Option<Event>, FindEventError> {
+        find::find(&self.pool, id)
+            .await
+            .map_err(database::find_error)
     }
 
     /// Returns a reader that starts at the place saved under a name

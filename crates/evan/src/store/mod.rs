@@ -13,6 +13,7 @@
 
 mod acknowledge_events_error;
 mod append_event_error;
+mod find_event_error;
 mod guard;
 #[cfg(test)]
 pub(crate) mod offline;
@@ -26,11 +27,12 @@ use async_trait::async_trait;
 
 pub use self::acknowledge_events_error::AcknowledgeEventsError;
 pub use self::append_event_error::AppendEventError;
+pub use self::find_event_error::FindEventError;
 pub use self::guard::Guard;
 pub use self::read_event_error::ReadEventError;
 pub use self::reader::Reader;
 pub use self::select_events_error::SelectEventsError;
-use crate::{Event, Query, Selection, SubscriptionName};
+use crate::{Event, EventId, Query, Selection, SubscriptionName};
 
 /// A place that keeps the events of a log, such as a database
 ///
@@ -64,6 +66,9 @@ use crate::{Event, Query, Selection, SubscriptionName};
 /// - The store records an event with a given id only one time. If it already
 ///   holds an event with the id of a new event, `append` records nothing and
 ///   returns `Ok`.
+/// - `find` returns the event with an id as the store received it. It returns
+///   the event after `append` returned `Ok` for it. It returns `None` only if
+///   the store holds no event with the id.
 /// - The store keeps the place that a reader saves under its name for as long
 ///   as it keeps its events. A reader with a name starts at the place that
 ///   the store keeps for this name.
@@ -89,8 +94,8 @@ use crate::{Event, Query, Selection, SubscriptionName};
 ///
 /// use async_trait::async_trait;
 /// use evan::{
-///     AcknowledgeEventsError, AppendEventError, Event, Query, ReadEventError, Reader,
-///     SelectEventsError, Selection, Store, SubscriptionName,
+///     AcknowledgeEventsError, AppendEventError, Event, EventId, FindEventError, Query,
+///     ReadEventError, Reader, SelectEventsError, Selection, Store, SubscriptionName,
 /// };
 ///
 /// #[derive(Debug)]
@@ -104,6 +109,10 @@ use crate::{Event, Query, Selection, SubscriptionName};
 /// impl Store for Offline {
 ///     async fn append(&self, _event: Event) -> Result<(), AppendEventError> {
 ///         Err(AppendEventError::StoreUnavailable { source: refused() })
+///     }
+///
+///     async fn find(&self, _id: EventId) -> Result<Option<Event>, FindEventError> {
+///         Err(FindEventError::StoreUnavailable { source: refused() })
 ///     }
 ///
 ///     fn reader(&self, _name: SubscriptionName) -> Box<dyn Reader> {
@@ -136,6 +145,18 @@ pub trait Store: Debug + Send + Sync {
     /// reached now. Returns [`AppendEventError::StoreFailed`] for each other
     /// fault. Put the cause in the `source` of the error.
     async fn append(&self, event: Event) -> Result<(), AppendEventError>;
+
+    /// Returns the event with an id, if the store holds it
+    ///
+    /// Return `Ok(None)` if the store holds no event with the id. This is
+    /// not an error.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`FindEventError::StoreUnavailable`] if the store cannot be
+    /// reached now. Returns [`FindEventError::StoreFailed`] for each other
+    /// fault. Put the cause in the `source` of the error.
+    async fn find(&self, id: EventId) -> Result<Option<Event>, FindEventError>;
 
     /// Returns a reader that starts at the place that the store keeps for a
     /// name

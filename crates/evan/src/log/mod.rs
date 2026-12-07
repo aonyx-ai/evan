@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use crate::{
-    AppendEventError, Event, Query, SelectEventsError, Selection, Store, Subscription,
-    SubscriptionName,
+    AppendEventError, Event, EventId, FindEventError, Query, SelectEventsError, Selection, Store,
+    Subscription, SubscriptionName,
 };
 
 /// An event log that records events and returns them in the order of
@@ -16,10 +16,11 @@ use crate::{
 /// the same time, the log records one event first, and each subscription
 /// returns the two events in that same order.
 ///
-/// A log has three functions. [`append`] records an event. [`subscribe`]
+/// A log has four functions. [`append`] records an event. [`subscribe`]
 /// creates a [`Subscription`], which returns each event in the order of the
 /// log. [`select`] reads the events that a [`Query`] selects into a
-/// [`Selection`], which guards a decision of the application.
+/// [`Selection`], which guards a decision of the application. [`find`]
+/// returns the one event that has a given id.
 ///
 /// A log keeps its events in a [`Store`], and the store decides where the
 /// events are. The application chooses the store when it creates the log. All
@@ -31,6 +32,7 @@ use crate::{
 /// reads.
 ///
 /// [`append`]: Log::append
+/// [`find`]: Log::find
 /// [`memory`]: crate::memory
 /// [`select`]: Log::select
 /// [`subscribe`]: Log::subscribe
@@ -122,6 +124,46 @@ impl Log {
         self.store.append(event).await
     }
 
+    /// Returns the event with an id, if the log holds it
+    ///
+    /// Use the function when the application kept only the id of an event
+    /// and needs the event again. An example is a message to a different
+    /// process that holds only the id. The event that the function returns
+    /// is equal to the event that the log recorded.
+    ///
+    /// `Ok(None)` tells that the log holds no event with the id.
+    ///
+    /// The function guards no decision. For a decision that depends on the
+    /// events of the log, use [`select`] and [`Selection::append`].
+    ///
+    /// [`select`]: Log::select
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`FindEventError`] if the store cannot look for the event.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use evan::memory::Store;
+    /// use evan::{Event, Log};
+    ///
+    /// # async fn example() -> Result<(), Box<dyn std::error::Error>> {
+    /// let log = Log::new(Store::new());
+    /// let opened = Event::builder().kind("account.opened").payload(b"{}").build();
+    /// let id = opened.id();
+    /// log.append(opened.clone()).await?;
+    ///
+    /// let found = log.find(id).await?;
+    ///
+    /// assert_eq!(found, Some(opened));
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub async fn find(&self, id: EventId) -> Result<Option<Event>, FindEventError> {
+        self.store.find(id).await
+    }
+
     /// Returns the events that a query selects, as the log holds them now
     ///
     /// The result is a [`Selection`]. It contains the events that the query
@@ -202,10 +244,19 @@ mod tests {
     use crate::executor::block_on;
     use crate::memory::Store;
     use crate::store::offline::Offline;
-    use crate::{AppendEventError, Event, Kind, Query, QueryItem, SelectEventsError};
+    use crate::{
+        AppendEventError, Event, EventId, FindEventError, Kind, Query, QueryItem, SelectEventsError,
+    };
 
     fn event(kind: &str) -> Event {
         Event::builder().kind(kind).payload(Vec::new()).build()
+    }
+
+    fn find_variant(error: &FindEventError) -> &'static str {
+        match error {
+            FindEventError::StoreUnavailable { .. } => "store unavailable",
+            FindEventError::StoreFailed { .. } => "store failed",
+        }
     }
 
     fn query() -> Query {
@@ -262,6 +313,27 @@ mod tests {
         let next = block_on(log.subscribe("reader").next()).expect("next should succeed");
 
         assert_eq!(kind(next.as_ref()), Some("account.opened"));
+    }
+
+    #[test]
+    fn find_returns_the_event_of_the_store() {
+        let store = Store::new();
+        let log = Log::new(store.clone());
+        let opened = event("account.opened");
+        block_on(Log::new(store).append(opened.clone())).expect("append should succeed");
+
+        let found = block_on(log.find(opened.id())).expect("find should succeed");
+
+        assert_eq!(found, Some(opened));
+    }
+
+    #[test]
+    fn find_with_unavailable_store_returns_the_error_of_the_store() {
+        let log = Log::new(Offline);
+
+        let error = block_on(log.find(EventId::random())).expect_err("find should fail");
+
+        assert_eq!(find_variant(&error), "store unavailable");
     }
 
     #[test]
