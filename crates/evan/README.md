@@ -67,7 +67,8 @@ PostgreSQL store has the `TransactionalSubscription`.
   given id only one time. Thus keep the event or its id for a second
   attempt. An append of a clone is safe. A new event with the same payload
   gets a different id. A second append with the same id does not change the
-  first event.
+  first event. `Log::find` returns the event with an id, so a part of your
+  application can keep only the id and read the event later.
 
 ## Guard a Decision
 
@@ -159,11 +160,11 @@ only one of two such bookings that are made at the same time.
 ## Implement a Store
 
 Most applications use only `Log`, [`Subscription`], and `Selection`. To keep
-the events in a new place, implement three traits. [`Store`] appends and
-selects events. [`Reader`] reads events and saves a place. [`Guard`] checks a
-selection and appends in one atomic step. The documentation of each trait
-gives its rules for the order, for a second attempt, and for errors. The
-traits use the `async_trait` macro, so an implementation uses it too.
+the events in a new place, implement three traits. [`Store`] appends, finds,
+and selects events. [`Reader`] reads events and saves a place. [`Guard`]
+checks a selection and appends in one atomic step. The documentation of each
+trait gives its rules for the order, for a second attempt, and for errors.
+The traits use the `async_trait` macro, so an implementation uses it too.
 
 ## License
 

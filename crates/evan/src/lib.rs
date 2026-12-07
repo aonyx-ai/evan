@@ -15,7 +15,7 @@ pub use self::log::Log;
 pub use self::query::{Query, QueryItem};
 pub use self::selection::{AppendOutcome, Selection};
 pub use self::store::{
-    AcknowledgeEventsError, AppendEventError, Guard, ReadEventError, Reader, SelectEventsError,
-    Store,
+    AcknowledgeEventsError, AppendEventError, FindEventError, Guard, ReadEventError, Reader,
+    SelectEventsError, Store,
 };
 pub use self::subscription::{Subscription, SubscriptionName};

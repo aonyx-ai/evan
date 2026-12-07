@@ -42,7 +42,7 @@ async fn record(pool: PgPool) -> Result<(), Box<dyn std::error::Error>> {
 
 Use the `PgPool` that your application has already, or open one with
 `PgPool::connect(database_url).await?`. A `Log` with this store has the same
-functions as a log in memory: `append`, `subscribe`, and `select`.
+functions as a log in memory: `append`, `subscribe`, `select`, and `find`.
 
 ## Create the Tables
 
@@ -228,6 +228,32 @@ The append needs an open transaction with the isolation level
 `READ COMMITTED`, and it holds the lock of the log until the transaction
 ends.
 
+## Read an Event by Its Id
+
+`Log::find` returns the event with an id, or `None` if the log holds no
+such event. Use [`find_on_connection`] for the same read on a connection
+that your application has already:
+
+```rust
+use evan::{Event, EventId};
+use evan_postgres::find_on_connection;
+use sqlx::PgPool;
+
+async fn load(pool: &PgPool, id: EventId) -> Result<Option<Event>, Box<dyn std::error::Error>> {
+    let mut connection = pool.acquire().await?;
+    let event = find_on_connection(&mut connection, id).await?;
+    Ok(event)
+}
+```
+
+This read is for a part of the application that kept only the id of an
+event, such as a job in a queue. The job reads the event when it runs, and
+`None` tells it that the event is not there.
+
+The function needs no transaction, and it takes no lock that stops an
+append. In an open transaction, it also returns an event that the
+transaction recorded. It guards no decision, so decide with a selection.
+
 ## Commit a Projection With Its Place
 
 Use `Log::subscribe` when only one reader uses a name. For workers that
@@ -331,6 +357,7 @@ dual licensed as above, without any additional terms or conditions.
 [`append_in_transaction`]: https://docs.rs/evan-postgres/latest/evan_postgres/fn.append_in_transaction.html
 [`append_in_transaction_unless_selected`]: https://docs.rs/evan-postgres/latest/evan_postgres/fn.append_in_transaction_unless_selected.html
 [`create_tables`]: https://docs.rs/evan-postgres/latest/evan_postgres/fn.create_tables.html
+[`find_on_connection`]: https://docs.rs/evan-postgres/latest/evan_postgres/fn.find_on_connection.html
 [`migrate`]: https://docs.rs/evan-postgres/latest/evan_postgres/fn.migrate.html
 [`select_in_transaction`]: https://docs.rs/evan-postgres/latest/evan_postgres/fn.select_in_transaction.html
 [`store`]: https://docs.rs/evan-postgres/latest/evan_postgres/struct.Store.html

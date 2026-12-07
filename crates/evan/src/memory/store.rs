@@ -8,8 +8,8 @@ use async_trait::async_trait;
 use super::guard::Guard;
 use super::reader::Reader;
 use crate::{
-    AppendEventError, AppendOutcome, Event, EventId, Query, SelectEventsError, Selection,
-    SubscriptionName,
+    AppendEventError, AppendOutcome, Event, EventId, FindEventError, Query, SelectEventsError,
+    Selection, SubscriptionName,
 };
 
 /// A store that keeps the events of a log in the memory of the process
@@ -182,6 +182,18 @@ impl crate::Store for Store {
         Ok(())
     }
 
+    /// Returns the event with an id, if the store holds it
+    ///
+    /// The function compares the id with each event of the store while it
+    /// holds the mutex, so it takes longer in a large log. It does not wait
+    /// for anything else, and it always returns `Ok`.
+    async fn find(&self, id: EventId) -> Result<Option<Event>, FindEventError> {
+        let events = lock(&self.events);
+        let found = events.iter().find(|event| event.id() == id).cloned();
+
+        Ok(found)
+    }
+
     /// Returns a reader that starts at the place saved under a name
     ///
     /// The reader takes the saved place in this call.
@@ -229,7 +241,7 @@ mod tests {
 
     use super::Store;
     use crate::executor::block_on;
-    use crate::{Event, Log, Subscription, Tag};
+    use crate::{Event, EventId, Log, Subscription, Tag};
 
     /// The number of threads that append at the same time
     const THREADS: usize = 8;
@@ -413,6 +425,32 @@ mod tests {
         let first = block_on(log.subscribe("reader").next()).expect("next should succeed");
 
         assert_eq!(kind(first.as_ref()), Some("account.opened"));
+    }
+
+    #[test]
+    fn find_of_recorded_event_returns_an_equal_event() {
+        let log = Log::new(Store::new());
+        let opened = Event::builder()
+            .kind("account.opened")
+            .tags([Tag::new("account:123"), Tag::new("user:ada")])
+            .payload(br#"{"owner":"Ada"}"#)
+            .build();
+        block_on(log.append(event("account.closed"))).expect("append should succeed");
+        block_on(log.append(opened.clone())).expect("append should succeed");
+
+        let found = block_on(log.find(opened.id())).expect("find should succeed");
+
+        assert_eq!(found, Some(opened));
+    }
+
+    #[test]
+    fn find_of_unknown_id_returns_none() {
+        let log = Log::new(Store::new());
+        block_on(log.append(event("account.opened"))).expect("append should succeed");
+
+        let found = block_on(log.find(EventId::random())).expect("find should succeed");
+
+        assert_eq!(found, None);
     }
 
     #[test]

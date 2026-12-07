@@ -5,10 +5,10 @@ use std::io;
 use async_trait::async_trait;
 
 use super::{
-    AcknowledgeEventsError, AppendEventError, Guard, ReadEventError, Reader, SelectEventsError,
-    Store,
+    AcknowledgeEventsError, AppendEventError, FindEventError, Guard, ReadEventError, Reader,
+    SelectEventsError, Store,
 };
-use crate::{AppendOutcome, Event, Query, Selection, SubscriptionName};
+use crate::{AppendOutcome, Event, EventId, Query, Selection, SubscriptionName};
 
 /// A store whose calls all fail, because it cannot be reached
 ///
@@ -40,6 +40,10 @@ impl Reader for Offline {
 impl Store for Offline {
     async fn append(&self, _event: Event) -> Result<(), AppendEventError> {
         Err(AppendEventError::StoreUnavailable { source: refused() })
+    }
+
+    async fn find(&self, _id: EventId) -> Result<Option<Event>, FindEventError> {
+        Err(FindEventError::StoreUnavailable { source: refused() })
     }
 
     fn reader(&self, _name: SubscriptionName) -> Box<dyn Reader> {
