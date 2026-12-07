@@ -63,9 +63,9 @@ specifiers = ["1.100.1"]
 components = "clippy,rust-src,rustfmt"
 
 [[tools.rust]]
-version = "nightly-2026-11-30"
+version = "nightly-2026-12-07"
 backend = "core:rust"
-specifiers = ["nightly-2026-11-30"]
+specifiers = ["nightly-2026-12-07"]
 
 [tools.rust.options]
 components = "rustfmt"
