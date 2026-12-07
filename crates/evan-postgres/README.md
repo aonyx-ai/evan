@@ -134,14 +134,17 @@ Write the changes for the event **on the same connection**. A rollback then
 undoes the changes and the advance together.
 
 ```rust
-use evan::{Kind, Query};
+use evan::{Kind, Query, QueryItem};
 use evan_postgres::TransactionalSubscription;
 use sqlx::PgPool;
 
 async fn project_openings(pool: &PgPool) -> Result<(), Box<dyn std::error::Error>> {
+    let opened = QueryItem::builder()
+        .kinds([Kind::new("account.opened")])
+        .build();
     let openings = TransactionalSubscription::builder()
         .name("account-openings")
-        .query(Query::builder().kinds([Kind::new("account.opened")]).build())
+        .query(Query::any_of([opened]))
         .build();
 
     loop {

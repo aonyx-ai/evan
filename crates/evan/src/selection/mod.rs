@@ -30,14 +30,21 @@ use crate::{AppendEventError, Event, Guard};
 /// # Decisions
 ///
 /// Choose the query so that it selects each event that can change the
-/// decision. Give the new event a kind and the tags of the query. For a
-/// username, the query has the kinds that take or release a name and the
-/// tag of that name. Then a second event for the same name makes the first
-/// selection outdated.
+/// decision. A query has one [`QueryItem`] for each rule of the decision.
+/// Give the new event a kind and the tags of the item. For a username, the
+/// item has the kinds that take or release a name and the tag of that name.
+/// Then a second event for the same name makes the first selection
+/// outdated.
 ///
 /// If the query does not select the new event, the event does not make other
 /// selections outdated. Then two tasks with the same query can both record
 /// their event.
+///
+/// A decision can depend on more than one rule. For the booking of a seat,
+/// the seat must be free, and the passenger must have no seat. Give the
+/// query one item for each rule, and give the new event a kind and the tags
+/// of each item. Then a second booking of the same seat makes the selection
+/// outdated, and a second booking for the same passenger does the same.
 ///
 /// Only [`append`] of a selection makes the check. [`Log::append`] records
 /// its event without this check. Thus each part of the application that
@@ -45,22 +52,23 @@ use crate::{AppendEventError, Event, Guard};
 ///
 /// [`Log::append`]: crate::Log::append
 /// [`Log::select`]: crate::Log::select
+/// [`QueryItem`]: crate::QueryItem
 /// [`append`]: Selection::append
 ///
 /// # Examples
 ///
 /// ```
 /// use evan::memory::Store;
-/// use evan::{AppendOutcome, Event, Kind, Log, Query, Tag};
+/// use evan::{AppendOutcome, Event, Kind, Log, Query, QueryItem, Tag};
 ///
 /// # async fn example() -> Result<(), Box<dyn std::error::Error>> {
 /// let log = Log::new(Store::new());
-/// let query = Query::builder()
+/// let username = QueryItem::builder()
 ///     .kinds([Kind::new("user.registered")])
 ///     .tags([Tag::new("username:ada")])
 ///     .build();
 ///
-/// let selection = log.select(&query).await?;
+/// let selection = log.select(&Query::any_of([username])).await?;
 /// assert!(selection.events().is_empty());
 ///
 /// let registered = Event::builder()
@@ -138,7 +146,7 @@ impl Selection {
     /// `register` again with the same id.
     ///
     /// ```
-    /// use evan::{AppendOutcome, Event, EventId, Kind, Log, Query, Tag};
+    /// use evan::{AppendOutcome, Event, EventId, Kind, Log, Query, QueryItem, Tag};
     ///
     /// async fn register(
     ///     log: &Log,
@@ -146,10 +154,10 @@ impl Selection {
     ///     id: EventId,
     /// ) -> Result<bool, Box<dyn std::error::Error>> {
     ///     let tag = Tag::new(format!("username:{username}"));
-    ///     let query = Query::builder()
+    ///     let query = Query::any_of([QueryItem::builder()
     ///         .kinds([Kind::new("user.registered")])
     ///         .tags([tag.clone()])
-    ///         .build();
+    ///         .build()]);
     ///     let registered = Event::builder()
     ///         .id(id)
     ///         .kind("user.registered")
@@ -183,16 +191,16 @@ mod tests {
     use crate::executor::block_on;
     use crate::memory::Store;
     use crate::store::offline::Offline;
-    use crate::{AppendEventError, Event, Kind, Log, Query};
+    use crate::{AppendEventError, Event, Kind, Log, Query, QueryItem};
 
     fn event(kind: &str) -> Event {
         Event::builder().kind(kind).payload(Vec::new()).build()
     }
 
     fn query() -> Query {
-        Query::builder()
+        Query::any_of([QueryItem::builder()
             .kinds([Kind::new("account.opened")])
-            .build()
+            .build()])
     }
 
     fn variant(error: &AppendEventError) -> &'static str {

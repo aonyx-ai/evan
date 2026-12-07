@@ -142,15 +142,15 @@ impl Log {
     /// # Examples
     ///
     /// ```
-    /// use evan::{Kind, Log, Query, SelectEventsError, Tag};
+    /// use evan::{Kind, Log, Query, QueryItem, SelectEventsError, Tag};
     ///
     /// async fn is_open(log: &Log, account: &str) -> Result<bool, SelectEventsError> {
-    ///     let query = Query::builder()
+    ///     let account = QueryItem::builder()
     ///         .kinds([Kind::new("account.opened"), Kind::new("account.closed")])
     ///         .tags([Tag::new(format!("account:{account}"))])
     ///         .build();
     ///
-    ///     let selection = log.select(&query).await?;
+    ///     let selection = log.select(&Query::any_of([account])).await?;
     ///     let last = selection.events().last();
     ///
     ///     Ok(last.is_some_and(|event| event.kind().get() == "account.opened"))
@@ -202,16 +202,16 @@ mod tests {
     use crate::executor::block_on;
     use crate::memory::Store;
     use crate::store::offline::Offline;
-    use crate::{AppendEventError, Event, Kind, Query, SelectEventsError};
+    use crate::{AppendEventError, Event, Kind, Query, QueryItem, SelectEventsError};
 
     fn event(kind: &str) -> Event {
         Event::builder().kind(kind).payload(Vec::new()).build()
     }
 
     fn query() -> Query {
-        Query::builder()
+        Query::any_of([QueryItem::builder()
             .kinds([Kind::new("account.opened")])
-            .build()
+            .build()])
     }
 
     fn select_variant(error: &SelectEventsError) -> &'static str {
