@@ -122,8 +122,111 @@ the log. It needs an open transaction with the isolation level
   attempt. The id protects only the append, and not the other changes of
   the transaction.
 
-If a decision depends on what earlier events contain, use `Log::select`, and
-append through its selection.
+If a decision depends on what earlier events contain, read the events
+first. Use `Log::select` and append through its selection, or select in your
+transaction, as the next section shows.
+
+### Guard a Decision in Your Transaction
+
+Use [`select_in_transaction`] when a decision reads earlier events, and its
+event must commit together with other changes of your application. The
+function reads the selected events on your connection. Decide with them,
+write your changes, and append through the selection as the last step.
+
+```rust
+use evan::{AppendOutcome, Event, EventId, Kind, Query, QueryItem, Tag};
+use evan_postgres::select_in_transaction;
+use sqlx::PgPool;
+
+fn bookings(flight: &Tag, subject: &Tag) -> QueryItem {
+    QueryItem::builder()
+        .kinds([Kind::new("seat.booked"), Kind::new("seat.released")])
+        .tags([flight.clone(), subject.clone()])
+        .build()
+}
+
+async fn book(
+    pool: &PgPool,
+    flight: Tag,
+    seat: Tag,
+    passenger: Tag,
+    request_id: EventId,
+) -> Result<bool, Box<dyn std::error::Error>> {
+    let query = Query::any_of([bookings(&flight, &seat), bookings(&flight, &passenger)]);
+    let booked = Event::builder()
+        .id(request_id)
+        .kind("seat.booked")
+        .tags([flight, seat, passenger])
+        .payload(b"{}")
+        .build();
+
+    loop {
+        let mut tx = pool.begin().await?;
+        let selection = select_in_transaction(&mut tx, &query).await?;
+        if selection.events().iter().any(|event| event.id() == booked.id()) {
+            tx.rollback().await?;
+            return Ok(true);
+        }
+        let mut open = 0;
+        for event in selection.events() {
+            open += if event.kind().get() == "seat.booked" { 1 } else { -1 };
+        }
+        if open > 0 {
+            tx.rollback().await?;
+            return Ok(false);
+        }
+
+        sqlx::query("INSERT INTO bookings (event_id) VALUES ($1) ON CONFLICT DO NOTHING")
+            .bind(sqlx::types::Uuid::from_bytes(booked.id().to_bytes()))
+            .execute(&mut *tx)
+            .await?;
+        match selection.append(&mut tx, booked.clone()).await? {
+            AppendOutcome::Recorded => {
+                tx.commit().await?;
+                return Ok(true);
+            }
+            AppendOutcome::SelectionOutdated => tx.rollback().await?,
+        }
+    }
+}
+```
+
+The booking has the tags `flight:123`, `seat:12A`, and `passenger:ada`. The
+query has one item for the seat on the flight, and one item for the
+passenger on the flight. Thus the selection holds the events of the seat and
+the events of the passenger, and the decision uses the two rules.
+
+An event can have more tags than a decision uses. Give the query an item
+only for each rule of the decision, and not for each tag of the event. An
+item with only the tag of the flight selects each booking of that flight.
+The booking of a different seat then stops this booking.
+
+In the example, `bookings` is a table with one row for each booking, and its
+primary key is the UUID column `event_id`.
+
+`TransactionalSelection::append` records the event in your transaction:
+
+- If the log recorded no selected event after the read, the append records
+  the booking and returns `Recorded`. The commit stays with you.
+- If the log recorded one, the append records nothing and returns
+  `SelectionOutdated`. Your changes can then be wrong, so roll the
+  transaction back and repeat it, as the example does.
+- If your transaction rolled back to a savepoint and removed an event that
+  it recorded before the read, the append also returns `SelectionOutdated`.
+  The selection can hold an event that the log does not hold.
+- If the log holds an event with the id of the booking already, the append
+  returns `Recorded`, also when the selection is outdated. Thus use the same
+  id for each attempt. The example takes the id from its caller.
+
+`Recorded` does not tell that this transaction recorded the event. An
+earlier attempt can be the one that did. Thus the example first looks for
+its own event in the selection. The id protects only the append, and not the
+other changes of the transaction, so make these changes safe to repeat. The
+example does so with `ON CONFLICT DO NOTHING`.
+
+The append needs an open transaction with the isolation level
+`READ COMMITTED`, and it holds the lock of the log until the transaction
+ends.
 
 ## Commit a Projection With Its Place
 
@@ -204,16 +307,17 @@ fn sqlstate(error: &AppendEventError) -> Option<String> {
 }
 ```
 
-| SQLSTATE | What It Tells and What to Do                                                                                                  |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `25P01`  | The connection has no open transaction. Give a connection with an open transaction to a transactional append or to `advance`. |
-| `40001`  | PostgreSQL could not serialize the transaction. Repeat the full transaction, and not only the failed statement.               |
-| `40P01`  | Two transactions waited for each other. Examine the order in which your transactions take row locks and the lock of the log.  |
-| `42P01`  | A table does not exist. Examine how the application creates the tables, and the `search_path` of the connection.              |
-| `42P07`  | A table exists already. Make sure that only one tool creates the tables.                                                      |
+| SQLSTATE | What It Tells and What to Do                                                                                                                               |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `25P01`  | The connection has no open transaction. Give a connection with an open transaction to a transactional append, to `select_in_transaction`, or to `advance`. |
+| `40001`  | PostgreSQL could not serialize the transaction. Repeat the full transaction, and not only the failed statement.                                            |
+| `40P01`  | Two transactions waited for each other. Examine the order in which your transactions take row locks and the lock of the log.                               |
+| `42P01`  | A table does not exist. Examine how the application creates the tables, and the `search_path` of the connection.                                           |
+| `42P07`  | A table exists already. Make sure that only one tool creates the tables.                                                                                   |
 
-If a conditional append refuses the isolation level of its transaction, Evan
-itself returns the error. Thus that error has no SQLSTATE code.
+If a conditional append or an append through a selection refuses the
+isolation level of its transaction, Evan itself returns the error. Thus that
+error has no SQLSTATE code.
 
 ## License
 
@@ -228,6 +332,7 @@ dual licensed as above, without any additional terms or conditions.
 [`append_in_transaction_unless_selected`]: https://docs.rs/evan-postgres/latest/evan_postgres/fn.append_in_transaction_unless_selected.html
 [`create_tables`]: https://docs.rs/evan-postgres/latest/evan_postgres/fn.create_tables.html
 [`migrate`]: https://docs.rs/evan-postgres/latest/evan_postgres/fn.migrate.html
+[`select_in_transaction`]: https://docs.rs/evan-postgres/latest/evan_postgres/fn.select_in_transaction.html
 [`store`]: https://docs.rs/evan-postgres/latest/evan_postgres/struct.Store.html
 [`transactionalsubscription`]: https://docs.rs/evan-postgres/latest/evan_postgres/struct.TransactionalSubscription.html
 [apache]: https://www.apache.org/licenses/LICENSE-2.0

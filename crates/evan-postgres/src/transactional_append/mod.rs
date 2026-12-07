@@ -37,8 +37,8 @@ const REQUIRE_TRANSACTION: &str = "LOCK TABLE evan_events IN ACCESS SHARE MODE";
 /// The statement that reads the isolation level of the current transaction
 const SELECT_ISOLATION_LEVEL: &str = "SELECT current_setting('transaction_isolation')";
 
-/// The isolation level that a conditional append needs, as PostgreSQL shows
-/// it
+/// The isolation level that an append that checks the log needs, as
+/// PostgreSQL shows it
 const READ_COMMITTED: &str = "read committed";
 
 /// Records an event in a transaction of the caller
@@ -162,7 +162,7 @@ pub async fn append_in_transaction(
 ///
 /// The function cannot guard a decision that depends on what the selected
 /// events contain. For such a decision, read the events with
-/// [`Log::select`].
+/// [`select_in_transaction`] in your transaction, or with [`Log::select`].
 ///
 /// If the log already holds an event with the same id, the function returns
 /// [`ConditionalAppendOutcome::Recorded`], also when the query selects that
@@ -212,6 +212,7 @@ pub async fn append_in_transaction(
 /// use the connection again.
 ///
 /// [`Log::select`]: evan::Log::select
+/// [`select_in_transaction`]: crate::select_in_transaction()
 ///
 /// # Examples
 ///
@@ -279,7 +280,7 @@ async fn record(connection: &mut PgConnection, event: &Event) -> Result<(), sqlx
 ///
 /// Returns the error of the driver if the statement fails. PostgreSQL
 /// rejects the statement if the connection has no open transaction.
-async fn require_transaction(connection: &mut PgConnection) -> Result<(), sqlx::Error> {
+pub(crate) async fn require_transaction(connection: &mut PgConnection) -> Result<(), sqlx::Error> {
     sqlx::query(REQUIRE_TRANSACTION).execute(connection).await?;
 
     Ok(())
@@ -293,7 +294,9 @@ async fn require_transaction(connection: &mut PgConnection) -> Result<(), sqlx::
 /// Returns the error of an append with the error of the driver as its source
 /// if the statement fails. Returns [`AppendEventError::StoreFailed`] with a
 /// [`RequireReadCommittedError`] as its source for a different level.
-async fn require_read_committed(connection: &mut PgConnection) -> Result<(), AppendEventError> {
+pub(crate) async fn require_read_committed(
+    connection: &mut PgConnection,
+) -> Result<(), AppendEventError> {
     let level = sqlx::query_scalar::<_, String>(SELECT_ISOLATION_LEVEL)
         .fetch_one(connection)
         .await
@@ -824,7 +827,7 @@ mod tests {
         assert_eq!(
             source_message(&error),
             "the transaction has the isolation level `serializable`, but a conditional append \
-             needs `read committed`"
+             or an append through a selection needs `read committed`"
         );
     }
 
