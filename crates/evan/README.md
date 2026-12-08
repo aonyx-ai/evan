@@ -17,7 +17,7 @@ asynchronous runtime, so it works with the executor of your application. The
 
 ```rust
 use evan::memory::Store;
-use evan::{Event, Log, Tag};
+use evan::{Event, Log, RecordedEvent, Tag};
 
 async fn audit() -> Result<(), Box<dyn std::error::Error>> {
     let log = Log::new(Store::new());
@@ -29,7 +29,8 @@ async fn audit() -> Result<(), Box<dyn std::error::Error>> {
     log.append(opened.clone()).await?;
 
     let mut reader = log.subscribe("audit");
-    assert_eq!(reader.next().await?, Some(opened));
+    let recorded = reader.next().await?;
+    assert_eq!(recorded.map(RecordedEvent::into_event), Some(opened));
     reader.acknowledge().await?;
     drop(reader);
 
@@ -38,6 +39,10 @@ async fn audit() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 ```
+
+`next` returns a `RecordedEvent`. It holds the event that you appended, and
+the time at which the store recorded it. `event` gives a reference to your
+event, and `into_event` gives the event itself.
 
 `next` moves this reader forward. `acknowledge` saves the place of the
 reader under its name, after **all** events that `next` returned. Call it
@@ -100,7 +105,7 @@ async fn register(
     loop {
         let selection = log.select(&query).await?;
         if let Some(owner) = selection.events().first() {
-            return Ok(owner.id() == request_id);
+            return Ok(owner.event().id() == request_id);
         }
         match selection.append(claim.clone()).await? {
             AppendOutcome::Recorded => return Ok(true),

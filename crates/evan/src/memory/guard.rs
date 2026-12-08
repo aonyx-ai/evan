@@ -47,11 +47,12 @@ mod tests {
 
     use std::sync::Barrier;
     use std::thread;
+    use std::time::SystemTime;
 
     use super::Guard;
     use crate::executor::block_on;
     use crate::memory::Store;
-    use crate::{AppendOutcome, Event, Kind, Log, Query, QueryItem, Selection, Tag};
+    use crate::{AppendOutcome, Event, Kind, Log, Query, QueryItem, RecordedEvent, Selection, Tag};
 
     /// The number of threads that append through a selection at the same time
     const THREADS: usize = 8;
@@ -94,8 +95,11 @@ mod tests {
         }))
     }
 
-    fn kinds(events: &[Event]) -> Vec<&str> {
-        events.iter().map(|event| event.kind().get()).collect()
+    fn kinds(events: &[RecordedEvent]) -> Vec<&str> {
+        events
+            .iter()
+            .map(|recorded| recorded.event().kind().get())
+            .collect()
     }
 
     fn append(log: &Log, event: Event) {
@@ -115,9 +119,9 @@ mod tests {
     }
 
     /// Returns the number of bookings that no later release ended
-    fn open_bookings(events: &[Event]) -> usize {
-        events.iter().fold(0, |open: usize, event| {
-            if event.kind().get() == "seat.booked" {
+    fn open_bookings(events: &[RecordedEvent]) -> usize {
+        events.iter().fold(0, |open: usize, recorded| {
+            if recorded.event().kind().get() == "seat.booked" {
                 open + 1
             } else {
                 open.saturating_sub(1)
@@ -142,8 +146,8 @@ mod tests {
         let mut subscription = log.subscribe("reader");
         let mut kinds = Vec::new();
 
-        while let Some(event) = block_on(subscription.next()).expect("next should succeed") {
-            kinds.push(event.kind().get().to_owned());
+        while let Some(recorded) = block_on(subscription.next()).expect("next should succeed") {
+            kinds.push(recorded.event().kind().get().to_owned());
         }
 
         kinds
@@ -318,6 +322,27 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        deprecated,
+        reason = "The test reads the time, and the type of the time is not stable yet."
+    )]
+    fn append_gives_the_event_the_time_of_the_append() {
+        let log = Log::new(Store::new());
+        let selection = select(&log);
+        let event = registered();
+        let id = event.id();
+        let before = SystemTime::now();
+
+        let _ = append_through(&selection, event);
+        let after = SystemTime::now();
+        let recorded_at = block_on(log.find(id))
+            .expect("find should succeed")
+            .and_then(|event| event.recorded_at());
+
+        assert!(recorded_at.is_some_and(|time| (before..=after).contains(&time)));
+    }
+
+    #[test]
     fn append_of_a_second_event_after_its_own_selected_event_returns_selection_outdated() {
         let log = Log::new(Store::new());
         let selection = select(&log);
@@ -474,7 +499,12 @@ mod tests {
         append(&log, of_the_passenger.clone());
 
         let selection = select_for_booking(&log, &["seat:12A", "passenger:ada"]);
+        let events: Vec<&Event> = selection
+            .events()
+            .iter()
+            .map(RecordedEvent::event)
+            .collect();
 
-        assert_eq!(selection.events(), &[of_the_seat, of_the_passenger]);
+        assert_eq!(events, [&of_the_seat, &of_the_passenger]);
     }
 }

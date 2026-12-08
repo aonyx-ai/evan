@@ -32,7 +32,7 @@ pub use self::guard::Guard;
 pub use self::read_event_error::ReadEventError;
 pub use self::reader::Reader;
 pub use self::select_events_error::SelectEventsError;
-use crate::{Event, EventId, Query, Selection, SubscriptionName};
+use crate::{Event, EventId, Query, RecordedEvent, Selection, SubscriptionName};
 
 /// A place that keeps the events of a log, such as a database
 ///
@@ -63,6 +63,9 @@ use crate::{Event, EventId, Query, Selection, SubscriptionName};
 ///   event. This includes a reader that existed before the call.
 /// - A reader returns each event with the id, the kind, the tags, and the
 ///   payload that the store received.
+/// - The store takes the time of recording of each event from its own clock.
+///   Each later read returns a [`RecordedEvent`] with the event that the
+///   store received and this time. This includes `find` and `select`.
 /// - The store records an event with a given id only one time. If it already
 ///   holds an event with the id of a new event, `append` records nothing and
 ///   returns `Ok`.
@@ -97,7 +100,8 @@ use crate::{Event, EventId, Query, Selection, SubscriptionName};
 /// use async_trait::async_trait;
 /// use evan::{
 ///     AcknowledgeEventsError, AppendEventError, Event, EventId, FindEventError, Query,
-///     ReadEventError, Reader, SelectEventsError, Selection, Store, SubscriptionName,
+///     ReadEventError, Reader, RecordedEvent, SelectEventsError, Selection, Store,
+///     SubscriptionName,
 /// };
 ///
 /// #[derive(Debug)]
@@ -113,7 +117,7 @@ use crate::{Event, EventId, Query, Selection, SubscriptionName};
 ///         Err(AppendEventError::StoreUnavailable { source: refused() })
 ///     }
 ///
-///     async fn find(&self, _id: EventId) -> Result<Option<Event>, FindEventError> {
+///     async fn find(&self, _id: EventId) -> Result<Option<RecordedEvent>, FindEventError> {
 ///         Err(FindEventError::StoreUnavailable { source: refused() })
 ///     }
 ///
@@ -128,7 +132,7 @@ use crate::{Event, EventId, Query, Selection, SubscriptionName};
 ///
 /// #[async_trait]
 /// impl Reader for Offline {
-///     async fn next(&mut self) -> Result<Option<Event>, ReadEventError> {
+///     async fn next(&mut self) -> Result<Option<RecordedEvent>, ReadEventError> {
 ///         Err(ReadEventError::StoreUnavailable { source: refused() })
 ///     }
 ///
@@ -158,7 +162,7 @@ pub trait Store: Debug + Send + Sync {
     /// Returns [`FindEventError::StoreUnavailable`] if the store cannot be
     /// reached now. Returns [`FindEventError::StoreFailed`] for each other
     /// fault. Put the cause in the `source` of the error.
-    async fn find(&self, id: EventId) -> Result<Option<Event>, FindEventError>;
+    async fn find(&self, id: EventId) -> Result<Option<RecordedEvent>, FindEventError>;
 
     /// Returns a reader that starts at the place that the store keeps for a
     /// name

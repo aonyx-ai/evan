@@ -65,6 +65,45 @@ migration that the database has already, `migrate` returns
 for experiments. For a database with events that you must keep, make a
 backup, and plan how to move the events before you upgrade.
 
+## Add the Time of Recording to the Tables of 0.3.0
+
+This version keeps the time of recording of each event in the column
+`recorded_at` of `evan_events`. Each read selects the column. So the tables
+must have the column before the application uses this version. Without the
+column, each read fails with the SQLSTATE code `42703`.
+
+If Evan records the migrations, call [`migrate`], which adds the column. If
+your framework records the migrations, run these statements in a migration
+of your framework:
+
+```sql
+ALTER TABLE evan_events ADD COLUMN IF NOT EXISTS recorded_at TIMESTAMPTZ;
+
+ALTER TABLE evan_events ALTER COLUMN recorded_at SET DEFAULT clock_timestamp();
+```
+
+The first statement adds the column only if the table does not have it. A
+new database, such as the database of a test, gets the column from
+`create_tables` of this version. The migration then changes nothing there.
+
+The two statements stay apart. If one statement adds the column with its
+default, PostgreSQL writes the default into each row. Each old event then
+has the time of the migration. With two statements, an event from before the
+column has no time, and `RecordedEvent::recorded_at` returns `None` for it. An
+application that knows the time of an old event can write it into the column
+in the same migration.
+
+The database sets the time by the default of the column. So an application
+of the earlier version that still runs can append after the change, and its
+events get a time. If your framework records the migrations, you can thus
+run the migration before you deploy the new version. With `migrate`, the new
+version adds the column when it starts. The earlier version cannot start
+after that. Its `migrate` returns `SchemaMismatched`, because the database
+has a migration that it does not know.
+
+The column can be empty in this version only. A later version requires a
+time in each row, and the type of `RecordedEvent::recorded_at` changes then.
+
 ## Commit an Event With Application Data
 
 `Log::append` commits a transaction of its own. To save an event together
@@ -163,13 +202,17 @@ async fn book(
     loop {
         let mut tx = pool.begin().await?;
         let selection = select_in_transaction(&mut tx, &query).await?;
-        if selection.events().iter().any(|event| event.id() == booked.id()) {
+        let recorded_before = selection
+            .events()
+            .iter()
+            .any(|recorded| recorded.event().id() == booked.id());
+        if recorded_before {
             tx.rollback().await?;
             return Ok(true);
         }
         let mut open = 0;
-        for event in selection.events() {
-            open += if event.kind().get() == "seat.booked" { 1 } else { -1 };
+        for recorded in selection.events() {
+            open += if recorded.event().kind().get() == "seat.booked" { 1 } else { -1 };
         }
         if open > 0 {
             tx.rollback().await?;
@@ -235,14 +278,14 @@ such event. Use [`find_on_connection`] for the same read on a connection
 that your application has already:
 
 ```rust
-use evan::{Event, EventId};
+use evan::{Event, EventId, RecordedEvent};
 use evan_postgres::find_on_connection;
 use sqlx::PgPool;
 
 async fn load(pool: &PgPool, id: EventId) -> Result<Option<Event>, Box<dyn std::error::Error>> {
     let mut connection = pool.acquire().await?;
-    let event = find_on_connection(&mut connection, id).await?;
-    Ok(event)
+    let recorded = find_on_connection(&mut connection, id).await?;
+    Ok(recorded.map(RecordedEvent::into_event))
 }
 ```
 
@@ -278,12 +321,12 @@ async fn project_openings(pool: &PgPool) -> Result<(), Box<dyn std::error::Error
 
     loop {
         let mut tx = pool.begin().await?;
-        let Some(event) = openings.advance(&mut tx).await? else {
+        let Some(recorded) = openings.advance(&mut tx).await? else {
             tx.commit().await?;
             return Ok(());
         };
         sqlx::query("INSERT INTO account_openings (event_id) VALUES ($1)")
-            .bind(sqlx::types::Uuid::from_bytes(event.id().to_bytes()))
+            .bind(sqlx::types::Uuid::from_bytes(recorded.event().id().to_bytes()))
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
@@ -338,6 +381,7 @@ fn sqlstate(error: &AppendEventError) -> Option<String> {
 | `25P01`  | The connection has no open transaction. Give a connection with an open transaction to a transactional append, to `select_in_transaction`, or to `advance`. |
 | `40001`  | PostgreSQL could not serialize the transaction. Repeat the full transaction, and not only the failed statement.                                            |
 | `40P01`  | Two transactions waited for each other. Examine the order in which your transactions take row locks and the lock of the log.                               |
+| `42703`  | A column does not exist. An earlier version of the crate created the tables. Change the tables as this README tells for the new version.                   |
 | `42P01`  | A table does not exist. Examine how the application creates the tables, and the `search_path` of the connection.                                           |
 | `42P07`  | A table exists already. Make sure that only one tool creates the tables.                                                                                   |
 

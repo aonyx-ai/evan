@@ -119,6 +119,30 @@ pub(crate) fn select_error(error: sqlx::Error) -> SelectEventsError {
     }
 }
 
+/// Returns the time of the clock of the database
+///
+/// A test compares the time of an event with this clock, and not with the
+/// clock of the test. The database can run on a different machine, with a
+/// different clock. The function takes a pool, or the connection of an open
+/// transaction. The clock of a database is after 1970, so the function takes
+/// the number of the database as a time after the Unix epoch.
+///
+/// # Errors
+///
+/// Returns the error of the driver if the statement fails.
+#[cfg(test)]
+pub(crate) async fn clock(
+    executor: impl sqlx::PgExecutor<'_>,
+) -> Result<std::time::SystemTime, sqlx::Error> {
+    let microseconds: i64 =
+        sqlx::query_scalar("SELECT (EXTRACT(EPOCH FROM clock_timestamp()) * 1000000)::BIGINT")
+            .fetch_one(executor)
+            .await?;
+    let since_epoch = std::time::Duration::from_micros(microseconds.unsigned_abs());
+
+    Ok(std::time::SystemTime::UNIX_EPOCH + since_epoch)
+}
+
 /// Returns the SQLSTATE code of the source of an error, for the assertions of
 /// tests
 #[cfg(test)]

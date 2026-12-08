@@ -54,11 +54,16 @@ const MIGRATIONS_TABLE: &str = "evan_migrations";
 /// # Changes to the Schema
 ///
 /// The crate does not keep the schema stable yet. A new version of the crate
-/// can change the tables. The function then returns
-/// [`MigrateSchemaError::SchemaMismatched`] for a database that an earlier
-/// version created. If the application does not need the events of that
-/// database, create the database again. If it needs them, plan how to move
-/// them before you change the version of the crate.
+/// can change the tables. If the new version adds a migration, the function
+/// applies it to a database that an earlier version created. The database
+/// keeps its events.
+///
+/// If the new version changes a migration that the database has already, the
+/// function returns [`MigrateSchemaError::SchemaMismatched`]. It returns the
+/// same error if the database has a migration that this version does not
+/// know. If the application does not need the events of that database,
+/// create the database again. If it needs them, plan how to move them before
+/// you change the version of the crate.
 ///
 /// # Errors
 ///
@@ -136,8 +141,7 @@ mod tests {
     use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
     use sqlx::{PgPool, SqlStr};
 
-    use super::migrator;
-    use super::{MigrateSchemaError, migrate};
+    use super::{MIGRATIONS_TABLE, MigrateSchemaError, migrate, migrator};
     use crate::create_tables::CREATE_TABLES;
     use crate::join::{TestFuture, join_all};
     use crate::{Store, create_tables};
@@ -152,6 +156,36 @@ mod tests {
             MigrateSchemaError::StatementRejected { .. } => "statement rejected",
             MigrateSchemaError::StoreFailed { .. } => "store failed",
         }
+    }
+
+    /// Returns the migrator of Evan 0.3.0, which has only the migration
+    /// that creates the tables
+    fn migrator_of_0_3_0() -> Migrator {
+        let migrations: Vec<Migration> = migrator().iter().take(1).cloned().collect();
+        let mut migrator = Migrator::with_migrations(migrations);
+        migrator.dangerous_set_table_name(MIGRATIONS_TABLE);
+
+        migrator
+    }
+
+    /// Returns a log on a database that Evan 0.3.0 migrated, and an event
+    /// that the log recorded before the migration of this version
+    async fn migrated_log_of_0_3_0(pool: &PgPool) -> (Log, Event) {
+        migrator_of_0_3_0()
+            .run(pool)
+            .await
+            .expect("the migration of 0.3.0 should succeed");
+        let log = Log::new(Store::new(pool.clone()));
+        let old = Event::builder()
+            .kind("account.opened")
+            .payload(b"{}")
+            .build();
+        log.append(old.clone())
+            .await
+            .expect("append should succeed");
+        migrate(pool).await.expect("migrate should succeed");
+
+        (log, old)
     }
 
     fn migrator_of_the_application() -> Migrator {
@@ -332,6 +366,46 @@ mod tests {
     }
 
     #[sqlx::test(migrations = false)]
+    #[expect(
+        deprecated,
+        reason = "The test reads the time, and the type of the time is not stable yet."
+    )]
+    async fn migrate_on_a_database_of_0_3_0_gives_a_new_event_a_time(pool: PgPool) {
+        let (log, _) = migrated_log_of_0_3_0(&pool).await;
+        let new = Event::builder()
+            .kind("account.closed")
+            .payload(b"{}")
+            .build();
+        let id = new.id();
+
+        log.append(new).await.expect("append should succeed");
+        let recorded_at = log
+            .find(id)
+            .await
+            .expect("find should succeed")
+            .and_then(|event| event.recorded_at());
+
+        assert!(recorded_at.is_some());
+    }
+
+    #[sqlx::test(migrations = false)]
+    #[expect(
+        deprecated,
+        reason = "The test reads the time, and the type of the time is not stable yet."
+    )]
+    async fn migrate_on_a_database_of_0_3_0_keeps_an_old_event_without_a_time(pool: PgPool) {
+        let (log, old) = migrated_log_of_0_3_0(&pool).await;
+
+        let found = log
+            .find(old.id())
+            .await
+            .expect("find should succeed")
+            .map(|event| event.recorded_at());
+
+        assert_eq!(found, Some(None));
+    }
+
+    #[sqlx::test(migrations = false)]
     async fn migrate_on_empty_database_creates_the_table_of_events(pool: PgPool) {
         let log = Log::new(Store::new(pool.clone()));
         let event = Event::builder()
@@ -377,20 +451,21 @@ mod tests {
         assert_eq!(variant(&error), "schema mismatched");
     }
 
-    /// Fails when a migration is added, because `create_tables` would not
-    /// apply it
+    /// Fails when a migration is added that `create_tables` does not run
     ///
-    /// A database that `create_tables` created then lacks the change. Decide
-    /// how such a database gets the change before this test passes again.
+    /// A database that `create_tables` creates then lacks the change. Add
+    /// the file of the migration to the statements of `create_tables`. Then
+    /// give the statements of the file in the README, for an application
+    /// that created its tables with an earlier version.
     #[test]
-    fn migrator_returns_only_the_statements_of_create_tables() {
+    fn migrator_returns_the_statements_of_create_tables() {
         let migrator = migrator();
 
-        let statements: Vec<&str> = migrator
+        let statements: String = migrator
             .iter()
             .map(|migration| migration.sql.as_str())
             .collect();
 
-        assert_eq!(statements, [CREATE_TABLES]);
+        assert_eq!(statements, CREATE_TABLES);
     }
 }
