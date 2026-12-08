@@ -9,23 +9,22 @@
 //! transaction, because it guards no decision. It returns an event as the store received it, and an event of
 //! the log does not change.
 
-use evan::{Event, EventId, FindEventError};
-use indoc::indoc;
+use evan::{EventId, FindEventError, RecordedEvent};
 use sqlx::types::Uuid;
 use sqlx::{PgConnection, PgPool};
 
 use crate::database;
-use crate::event_row::EventRow;
+use crate::event_row::{EventRow, event_columns};
 
 /// The statement that reads the event with an id
 ///
 /// The id is unique in the table, so the statement returns one row or no
 /// row.
-const SELECT_EVENT: &str = indoc! {"
-    SELECT position, id, kind, tags, payload
-    FROM evan_events
-    WHERE id = $1
-"};
+const SELECT_EVENT: &str = concat!(
+    "SELECT ",
+    event_columns!(),
+    " FROM evan_events WHERE id = $1"
+);
 
 /// Returns the event with an id, as the connection of the caller sees the
 /// log now
@@ -74,18 +73,18 @@ const SELECT_EVENT: &str = indoc! {"
 /// let id: EventId = "67e55044-10b1-426f-9247-bb680e5fe0c8".parse()?;
 ///
 /// let mut connection = pool.acquire().await?;
-/// let Some(event) = find_on_connection(&mut connection, id).await? else {
+/// let Some(recorded) = find_on_connection(&mut connection, id).await? else {
 ///     return Ok(());
 /// };
 ///
-/// assert_eq!(event.id(), id);
+/// assert_eq!(recorded.event().id(), id);
 /// # Ok(())
 /// # }
 /// ```
 pub async fn find_on_connection(
     connection: &mut PgConnection,
     id: EventId,
-) -> Result<Option<Event>, FindEventError> {
+) -> Result<Option<RecordedEvent>, FindEventError> {
     read_event(connection, id)
         .await
         .map_err(database::find_error)
@@ -98,7 +97,7 @@ pub async fn find_on_connection(
 ///
 /// Returns the error of the driver if the pool gives no connection, or if
 /// the statement fails.
-pub(crate) async fn find(pool: &PgPool, id: EventId) -> Result<Option<Event>, sqlx::Error> {
+pub(crate) async fn find(pool: &PgPool, id: EventId) -> Result<Option<RecordedEvent>, sqlx::Error> {
     let mut connection = pool.acquire().await?;
 
     read_event(&mut connection, id).await
@@ -113,7 +112,7 @@ pub(crate) async fn find(pool: &PgPool, id: EventId) -> Result<Option<Event>, sq
 async fn read_event(
     connection: &mut PgConnection,
     id: EventId,
-) -> Result<Option<Event>, sqlx::Error> {
+) -> Result<Option<RecordedEvent>, sqlx::Error> {
     let row = sqlx::query_as::<_, EventRow>(SELECT_EVENT)
         .bind(Uuid::from_bytes(id.to_bytes()))
         .fetch_optional(connection)
@@ -126,7 +125,7 @@ async fn read_event(
 mod tests {
     #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
 
-    use evan::{Event, EventId, FindEventError, Log, Tag};
+    use evan::{Event, EventId, FindEventError, Log, RecordedEvent, Tag};
     use sqlx::PgPool;
 
     use super::find_on_connection;
@@ -180,7 +179,11 @@ mod tests {
         append(&log, opened.clone()).await;
         append(&log, closed()).await;
 
-        let found = log.find(opened.id()).await.expect("find should succeed");
+        let found = log
+            .find(opened.id())
+            .await
+            .expect("find should succeed")
+            .map(RecordedEvent::into_event);
 
         assert_eq!(found, Some(opened));
     }
@@ -226,7 +229,8 @@ mod tests {
 
         let found = find_on_connection(&mut transaction, opened.id())
             .await
-            .expect("find_on_connection should succeed");
+            .expect("find_on_connection should succeed")
+            .map(RecordedEvent::into_event);
 
         assert_eq!(found, Some(opened));
     }
@@ -241,7 +245,8 @@ mod tests {
 
         let found = find_on_connection(&mut connection, opened.id())
             .await
-            .expect("find_on_connection should succeed");
+            .expect("find_on_connection should succeed")
+            .map(RecordedEvent::into_event);
 
         assert_eq!(found, Some(opened));
     }

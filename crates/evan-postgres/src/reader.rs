@@ -2,12 +2,12 @@
 
 use async_trait::async_trait;
 use bon::Builder;
-use evan::{AcknowledgeEventsError, Event, ReadEventError, SubscriptionName};
+use evan::{AcknowledgeEventsError, ReadEventError, RecordedEvent, SubscriptionName};
 use indoc::indoc;
 use sqlx::PgPool;
 
 use crate::database;
-use crate::event_row::EventRow;
+use crate::event_row::{EventRow, event_columns};
 
 /// The statement that reads the first event after a position
 ///
@@ -15,13 +15,11 @@ use crate::event_row::EventRow;
 /// of an event that the table holds already. The statement asks for the next
 /// higher position and not for the position plus one, so a gap does not stop
 /// the reader.
-const SELECT_NEXT_EVENT: &str = indoc! {"
-    SELECT position, id, kind, tags, payload
-    FROM evan_events
-    WHERE position > $1
-    ORDER BY position
-    LIMIT 1
-"};
+const SELECT_NEXT_EVENT: &str = concat!(
+    "SELECT ",
+    event_columns!(),
+    " FROM evan_events WHERE position > $1 ORDER BY position LIMIT 1"
+);
 
 /// The statement that reads the position that is saved under a name
 const SELECT_SAVED_POSITION: &str = indoc! {"
@@ -129,7 +127,7 @@ impl evan::Reader for Reader {
     /// The first call also reads the place that is saved under the name. If
     /// no event is left, the function returns `None`. After an error, the
     /// reader keeps its place.
-    async fn next(&mut self) -> Result<Option<Event>, ReadEventError> {
+    async fn next(&mut self) -> Result<Option<RecordedEvent>, ReadEventError> {
         let position = self.position().await.map_err(database::read_error)?;
         let next = sqlx::query_as::<_, EventRow>(SELECT_NEXT_EVENT)
             .bind(position)
@@ -152,7 +150,7 @@ impl evan::Reader for Reader {
 mod tests {
     #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
 
-    use evan::{AcknowledgeEventsError, Event, Log, ReadEventError, Subscription};
+    use evan::{AcknowledgeEventsError, Event, Log, ReadEventError, RecordedEvent, Subscription};
     use indoc::indoc;
     use sqlx::PgPool;
 
@@ -192,8 +190,8 @@ mod tests {
         Event::builder().kind(kind).payload(Vec::new()).build()
     }
 
-    fn kind(event: Option<&Event>) -> Option<&str> {
-        event.map(|event| event.kind().get())
+    fn kind(recorded: Option<&RecordedEvent>) -> Option<&str> {
+        recorded.map(|recorded| recorded.event().kind().get())
     }
 
     fn kinds(events: &[Event]) -> Vec<&str> {
@@ -215,8 +213,8 @@ mod tests {
     async fn remaining(subscription: &mut Subscription) -> Vec<Event> {
         let mut events = Vec::new();
 
-        while let Some(event) = subscription.next().await.expect("next should succeed") {
-            events.push(event);
+        while let Some(recorded) = subscription.next().await.expect("next should succeed") {
+            events.push(recorded.into_event());
         }
 
         events
@@ -554,6 +552,31 @@ mod tests {
             kinds(&events),
             ["account.opened", "account.renamed", "account.closed"]
         );
+    }
+
+    #[sqlx::test(migrations = false)]
+    #[expect(
+        deprecated,
+        reason = "The test reads the time, and the type of the time is not stable yet."
+    )]
+    async fn next_returns_the_event_with_its_time(pool: PgPool) {
+        let log = migrated_log(pool.clone()).await;
+        let before = database::clock(&pool)
+            .await
+            .expect("the database should return its time");
+        append(&log, "account.opened").await;
+        let after = database::clock(&pool)
+            .await
+            .expect("the database should return its time");
+        let mut subscription = log.subscribe("reader");
+
+        let recorded_at = subscription
+            .next()
+            .await
+            .expect("next should succeed")
+            .and_then(|event| event.recorded_at());
+
+        assert!(recorded_at.is_some_and(|time| (before..=after).contains(&time)));
     }
 
     #[sqlx::test(migrations = false)]

@@ -6,7 +6,7 @@ use bon::Builder;
 use getset::Getters;
 
 pub use self::append_outcome::AppendOutcome;
-use crate::{AppendEventError, Event, Guard};
+use crate::{AppendEventError, Event, Guard, RecordedEvent};
 
 /// The events that a query selects, as the log held them at one moment
 ///
@@ -85,8 +85,11 @@ use crate::{AppendEventError, Event, Guard};
 #[derive(Debug, Builder, Getters)]
 pub struct Selection {
     /// The events that the query selects, in the order of recording
+    ///
+    /// Each one is a [`RecordedEvent`]: the event that the application
+    /// appended, and the time at which the store recorded it.
     #[getset(get = "pub")]
-    events: Vec<Event>,
+    events: Vec<RecordedEvent>,
 
     /// The guard of the store, which holds the query and the place of the
     /// selection
@@ -168,7 +171,7 @@ impl Selection {
     ///     loop {
     ///         let selection = log.select(&query).await?;
     ///         if let Some(first) = selection.events().first() {
-    ///             return Ok(first.id() == id);
+    ///             return Ok(first.event().id() == id);
     ///         }
     ///
     ///         match selection.append(registered.clone()).await? {
@@ -191,7 +194,7 @@ mod tests {
     use crate::executor::block_on;
     use crate::memory::Store;
     use crate::store::offline::Offline;
-    use crate::{AppendEventError, Event, Kind, Log, Query, QueryItem};
+    use crate::{AppendEventError, Event, Kind, Log, Query, QueryItem, RecordedEvent};
 
     fn event(kind: &str) -> Event {
         Event::builder().kind(kind).payload(Vec::new()).build()
@@ -236,15 +239,17 @@ mod tests {
 
     #[test]
     fn events_returns_the_events_of_the_builder() {
-        let opened = event("account.opened");
+        let recorded = RecordedEvent::builder()
+            .event(event("account.opened"))
+            .build();
         let selection = Selection::builder()
-            .events(vec![opened.clone()])
+            .events(vec![recorded.clone()])
             .guard(Offline)
             .build();
 
         let events = selection.events();
 
-        assert_eq!(events, &[opened]);
+        assert_eq!(events, &[recorded]);
     }
 
     #[test]

@@ -46,8 +46,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     log.append(event).await?;
 
     let mut audit = log.subscribe("audit");
-    while let Some(event) = audit.next().await? {
-        println!("{}", event.kind());
+    while let Some(recorded) = audit.next().await? {
+        println!("{}", recorded.event().kind());
         audit.acknowledge().await?;
     }
     Ok(())

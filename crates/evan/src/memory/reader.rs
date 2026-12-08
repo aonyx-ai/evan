@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use bon::bon;
 
 use super::Store;
-use crate::{AcknowledgeEventsError, Event, ReadEventError, SubscriptionName};
+use crate::{AcknowledgeEventsError, ReadEventError, RecordedEvent, SubscriptionName};
 
 /// The reader of a [`Store`], which returns its events in the order of
 /// recording
@@ -66,7 +66,7 @@ impl crate::Reader for Reader {
     ///
     /// The function locks the store for a short time and does not wait for
     /// anything else. It always returns `Ok`.
-    async fn next(&mut self) -> Result<Option<Event>, ReadEventError> {
+    async fn next(&mut self) -> Result<Option<RecordedEvent>, ReadEventError> {
         let Some(event) = self.store.event_at(self.next_index) else {
             return Ok(None);
         };
@@ -81,28 +81,33 @@ impl crate::Reader for Reader {
 mod tests {
     #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
 
+    use std::time::SystemTime;
+
     use super::Reader;
     use crate::executor::block_on;
     use crate::memory::Store;
-    use crate::{Event, Log, Subscription};
+    use crate::{Event, Log, RecordedEvent, Subscription};
 
     fn event(kind: &str) -> Event {
         Event::builder().kind(kind).payload(Vec::new()).build()
     }
 
-    fn kind(event: Option<&Event>) -> Option<&str> {
-        event.map(|event| event.kind().get())
+    fn kind(recorded: Option<&RecordedEvent>) -> Option<&str> {
+        recorded.map(|recorded| recorded.event().kind().get())
     }
 
-    fn kinds(events: &[Event]) -> Vec<&str> {
-        events.iter().map(|event| event.kind().get()).collect()
+    fn kinds(events: &[RecordedEvent]) -> Vec<&str> {
+        events
+            .iter()
+            .map(|recorded| recorded.event().kind().get())
+            .collect()
     }
 
     fn append(log: &Log, kind: &str) {
         block_on(log.append(event(kind))).expect("append should succeed");
     }
 
-    fn remaining(subscription: &mut Subscription) -> Vec<Event> {
+    fn remaining(subscription: &mut Subscription) -> Vec<RecordedEvent> {
         let mut events = Vec::new();
 
         while let Some(event) = block_on(subscription.next()).expect("next should succeed") {
@@ -295,5 +300,24 @@ mod tests {
             kinds(&events),
             ["account.opened", "account.renamed", "account.closed"]
         );
+    }
+
+    #[test]
+    #[expect(
+        deprecated,
+        reason = "The test reads the time, and the type of the time is not stable yet."
+    )]
+    fn next_returns_the_event_with_its_time() {
+        let log = Log::new(Store::new());
+        let before = SystemTime::now();
+        append(&log, "account.opened");
+        let after = SystemTime::now();
+        let mut subscription = log.subscribe("reader");
+
+        let recorded_at = block_on(subscription.next())
+            .expect("next should succeed")
+            .and_then(|event| event.recorded_at());
+
+        assert!(recorded_at.is_some_and(|time| (before..=after).contains(&time)));
     }
 }

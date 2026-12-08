@@ -16,13 +16,13 @@
 mod advance_subscription_error;
 
 use bon::Builder;
-use evan::{Event, Query, SubscriptionName};
+use evan::{Query, RecordedEvent, SubscriptionName};
 use indoc::indoc;
 use sqlx::{PgConnection, Postgres, QueryBuilder};
 
 pub use self::advance_subscription_error::AdvanceSubscriptionError;
 use crate::condition;
-use crate::event_row::EventRow;
+use crate::event_row::{EventRow, event_columns};
 
 /// The statement that PostgreSQL accepts only in a transaction
 ///
@@ -126,11 +126,12 @@ const MOVE_PLACE: &str = indoc! {"
 ///
 /// loop {
 ///     let mut transaction = pool.begin().await?;
-///     let Some(event) = subscription.advance(&mut transaction).await? else {
+///     let Some(recorded) = subscription.advance(&mut transaction).await? else {
 ///         break;
 ///     };
 ///
-///     let change = if event.kind().get() == "account.opened" { 1 } else { -1 };
+///     let kind = recorded.event().kind().get();
+///     let change = if kind == "account.opened" { 1 } else { -1 };
 ///     sqlx::query("UPDATE statistics SET open_accounts = open_accounts + $1")
 ///         .bind(change)
 ///         .execute(&mut *transaction)
@@ -247,7 +248,7 @@ impl TransactionalSubscription {
     pub async fn advance(
         &self,
         connection: &mut PgConnection,
-    ) -> Result<Option<Event>, AdvanceSubscriptionError> {
+    ) -> Result<Option<RecordedEvent>, AdvanceSubscriptionError> {
         self.take_next_event(connection)
             .await
             .map_err(AdvanceSubscriptionError::from_driver)
@@ -264,7 +265,7 @@ impl TransactionalSubscription {
     async fn take_next_event(
         &self,
         connection: &mut PgConnection,
-    ) -> Result<Option<Event>, sqlx::Error> {
+    ) -> Result<Option<RecordedEvent>, sqlx::Error> {
         require_transaction(connection).await?;
         let place = lock_place(connection, &self.name).await?;
 
@@ -297,9 +298,11 @@ impl TransactionalSubscription {
     /// Returns the statement that reads the first event after a position
     /// that the query selects
     fn select_next_event(&self, position: i64) -> QueryBuilder<Postgres> {
-        let mut statement = QueryBuilder::new(
-            "SELECT position, id, kind, tags, payload FROM evan_events WHERE position > ",
-        );
+        let mut statement = QueryBuilder::new(concat!(
+            "SELECT ",
+            event_columns!(),
+            " FROM evan_events WHERE position > "
+        ));
         statement.push_bind(position).push(" AND ");
         condition::push_selected(&mut statement, &self.query);
         statement.push(" ORDER BY position LIMIT 1");
@@ -366,7 +369,7 @@ async fn move_place(
 mod tests {
     #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
 
-    use evan::{Event, Kind, Log, Query, QueryItem, SubscriptionName, Tag};
+    use evan::{Event, Kind, Log, Query, QueryItem, RecordedEvent, SubscriptionName, Tag};
     use indoc::indoc;
     use sqlx::postgres::PgConnection;
     use sqlx::{PgPool, Postgres, Transaction};
@@ -472,12 +475,12 @@ mod tests {
     ) -> Vec<Event> {
         let mut events = Vec::new();
 
-        while let Some(event) = subscription
+        while let Some(recorded) = subscription
             .advance(connection)
             .await
             .expect("advance should succeed")
         {
-            events.push(event);
+            events.push(recorded.into_event());
         }
 
         events
@@ -499,6 +502,7 @@ mod tests {
             .advance(connection)
             .await
             .expect("advance should succeed")
+            .map(RecordedEvent::into_event)
     }
 
     async fn remaining(connection: &mut PgConnection) -> Vec<Event> {
@@ -567,7 +571,8 @@ mod tests {
             .subscribe(name())
             .next()
             .await
-            .expect("next should succeed");
+            .expect("next should succeed")
+            .map(RecordedEvent::into_event);
 
         assert_eq!(kind(next.as_ref()), Some("account.closed"));
     }
@@ -647,7 +652,8 @@ mod tests {
         let next = statistics
             .advance(&mut transaction)
             .await
-            .expect("advance should succeed");
+            .expect("advance should succeed")
+            .map(RecordedEvent::into_event);
 
         assert_eq!(kind(next.as_ref()), Some("account.opened"));
     }
@@ -733,6 +739,30 @@ mod tests {
         let next = next(&mut transaction).await;
 
         assert_eq!(next, Some(recorded));
+    }
+
+    #[sqlx::test(migrations = false)]
+    #[expect(
+        deprecated,
+        reason = "The test reads the time, and the type of the time is not stable yet."
+    )]
+    async fn advance_returns_the_time_of_the_event(pool: PgPool) {
+        let before = database::clock(&pool)
+            .await
+            .expect("the database should return its time");
+        log_with_events(&pool, &["account.opened"]).await;
+        let after = database::clock(&pool)
+            .await
+            .expect("the database should return its time");
+        let mut transaction = begin(&pool).await;
+
+        let recorded_at = subscription()
+            .advance(&mut transaction)
+            .await
+            .expect("advance should succeed")
+            .and_then(|recorded| recorded.recorded_at());
+
+        assert!(recorded_at.is_some_and(|time| (before..=after).contains(&time)));
     }
 
     #[sqlx::test(migrations = false)]

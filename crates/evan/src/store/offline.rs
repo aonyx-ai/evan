@@ -8,7 +8,7 @@ use super::{
     AcknowledgeEventsError, AppendEventError, FindEventError, Guard, ReadEventError, Reader,
     SelectEventsError, Store,
 };
-use crate::{AppendOutcome, Event, EventId, Query, Selection, SubscriptionName};
+use crate::{AppendOutcome, Event, EventId, Query, RecordedEvent, Selection, SubscriptionName};
 
 /// A store whose calls all fail, because it cannot be reached
 ///
@@ -27,7 +27,7 @@ impl Guard for Offline {
 
 #[async_trait]
 impl Reader for Offline {
-    async fn next(&mut self) -> Result<Option<Event>, ReadEventError> {
+    async fn next(&mut self) -> Result<Option<RecordedEvent>, ReadEventError> {
         Err(ReadEventError::StoreUnavailable { source: refused() })
     }
 
@@ -42,7 +42,7 @@ impl Store for Offline {
         Err(AppendEventError::StoreUnavailable { source: refused() })
     }
 
-    async fn find(&self, _id: EventId) -> Result<Option<Event>, FindEventError> {
+    async fn find(&self, _id: EventId) -> Result<Option<RecordedEvent>, FindEventError> {
         Err(FindEventError::StoreUnavailable { source: refused() })
     }
 

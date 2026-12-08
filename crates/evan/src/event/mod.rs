@@ -3,6 +3,7 @@
 mod event_id;
 mod kind;
 mod payload;
+mod recorded_event;
 mod tag;
 
 use std::collections::BTreeSet;
@@ -13,6 +14,7 @@ use getset::{CopyGetters, Getters};
 pub use self::event_id::{EventId, ParseEventIdError};
 pub use self::kind::Kind;
 pub use self::payload::Payload;
+pub use self::recorded_event::RecordedEvent;
 pub use self::tag::Tag;
 
 /// A fact that an application records, as a kind and an encoded payload
@@ -42,6 +44,13 @@ pub use self::tag::Tag;
 /// again, such as after a restart. It creates the id one time with
 /// [`EventId::random`] and keeps it with its request. Then it gives the id
 /// to the builder in each attempt.
+///
+/// # The Recorded Event
+///
+/// An application builds an `Event` and appends it to a log. A read of the
+/// log returns a [`RecordedEvent`]. It holds the event, and the time at
+/// which the store recorded it. An `Event` has no such time, because only a
+/// store knows it.
 ///
 /// [`Query`]: crate::Query
 ///

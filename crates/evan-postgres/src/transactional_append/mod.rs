@@ -455,8 +455,8 @@ mod tests {
         let mut subscription = log.subscribe("reader");
         let mut events = Vec::new();
 
-        while let Some(event) = subscription.next().await.expect("next should succeed") {
-            events.push(event);
+        while let Some(recorded) = subscription.next().await.expect("next should succeed") {
+            events.push(recorded.into_event());
         }
 
         events
@@ -514,6 +514,31 @@ mod tests {
         let events = recorded(&log).await;
 
         assert!(events.is_empty());
+    }
+
+    #[sqlx::test(migrations = false)]
+    #[expect(
+        deprecated,
+        reason = "The test reads the time, and the type of the time is not stable yet."
+    )]
+    async fn append_in_transaction_gives_the_event_the_time_of_the_insert(pool: PgPool) {
+        let log = migrated_log(&pool).await;
+        let event = claimed();
+        let id = event.id();
+        let mut transaction = begin(&pool).await;
+        let after_the_start = database::clock(&mut *transaction)
+            .await
+            .expect("the database should return its time");
+
+        append(&mut transaction, event).await;
+        commit(transaction).await;
+        let recorded_at = log
+            .find(id)
+            .await
+            .expect("find should succeed")
+            .and_then(|event| event.recorded_at());
+
+        assert!(recorded_at.is_some_and(|time| time >= after_the_start));
     }
 
     #[sqlx::test(migrations = false)]

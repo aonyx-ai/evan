@@ -25,10 +25,10 @@
 //!     .await?;
 //!
 //! let mut subscription = log.subscribe("accounts");
-//! let event = subscription.next().await?;
+//! let recorded = subscription.next().await?;
 //!
 //! assert_eq!(
-//!     event.map(|event| event.kind().get().to_owned()),
+//!     recorded.map(|recorded| recorded.event().kind().get().to_owned()),
 //!     Some("account.opened".to_owned())
 //! );
 //! # Ok(())

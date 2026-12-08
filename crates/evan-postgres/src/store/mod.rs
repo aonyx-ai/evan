@@ -2,8 +2,8 @@
 
 use async_trait::async_trait;
 use evan::{
-    AppendEventError, Event, EventId, FindEventError, Query, SelectEventsError, Selection,
-    SubscriptionName, Tag,
+    AppendEventError, Event, EventId, FindEventError, Query, RecordedEvent, SelectEventsError,
+    Selection, SubscriptionName, Tag,
 };
 use indoc::indoc;
 use sqlx::types::Uuid;
@@ -68,6 +68,11 @@ const INSERT_EVENT: &str = indoc! {"
 /// The table has a unique constraint on the id of an event. If the table
 /// already holds an event with the same id, the append records nothing and
 /// returns `Ok`.
+///
+/// The database gives each event its time of recording, with the default of
+/// the column `recorded_at`. The time is that of the clock of the database
+/// at the insert. Thus it is before the commit, and it can differ from the
+/// clock of the application.
 ///
 /// The transaction of an append sets the isolation level `READ COMMITTED`
 /// itself. Thus the default level of the database has no effect. An append
@@ -223,7 +228,7 @@ impl evan::Store for Store {
     /// Returns the event with an id, if the table of events holds it
     ///
     /// The function reads with one statement on a connection of the pool.
-    async fn find(&self, id: EventId) -> Result<Option<Event>, FindEventError> {
+    async fn find(&self, id: EventId) -> Result<Option<RecordedEvent>, FindEventError> {
         find::find(&self.pool, id)
             .await
             .map_err(database::find_error)
@@ -254,7 +259,7 @@ mod tests {
 
     use std::cell::Cell;
 
-    use evan::{AppendEventError, Event, Log, Subscription, Tag};
+    use evan::{AppendEventError, Event, Log, RecordedEvent, Subscription, Tag};
     use indoc::indoc;
     use sqlx::PgPool;
     use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
@@ -275,8 +280,8 @@ mod tests {
         Event::builder().kind(kind).payload(Vec::new()).build()
     }
 
-    fn kind(event: Option<&Event>) -> Option<&str> {
-        event.map(|event| event.kind().get())
+    fn kind(recorded: Option<&RecordedEvent>) -> Option<&str> {
+        recorded.map(|recorded| recorded.event().kind().get())
     }
 
     fn variant(error: &AppendEventError) -> &'static str {
@@ -349,8 +354,8 @@ mod tests {
     async fn remaining_kinds(subscription: &mut Subscription) -> Vec<String> {
         let mut kinds = Vec::new();
 
-        while let Some(event) = subscription.next().await.expect("next should succeed") {
-            kinds.push(event.kind().get().to_owned());
+        while let Some(recorded) = subscription.next().await.expect("next should succeed") {
+            kinds.push(recorded.event().kind().get().to_owned());
         }
 
         kinds
@@ -436,6 +441,48 @@ mod tests {
     }
 
     #[sqlx::test(migrations = false)]
+    #[expect(
+        deprecated,
+        reason = "The test reads the time, and the type of the time is not stable yet."
+    )]
+    async fn append_gives_the_event_the_time_of_the_append(pool: PgPool) {
+        let log = migrated_log(pool.clone()).await;
+        let event = event("account.opened");
+        let id = event.id();
+        let before = database::clock(&pool)
+            .await
+            .expect("the database should return its time");
+
+        log.append(event).await.expect("append should succeed");
+        let after = database::clock(&pool)
+            .await
+            .expect("the database should return its time");
+        let recorded_at = log
+            .find(id)
+            .await
+            .expect("find should succeed")
+            .and_then(|event| event.recorded_at());
+
+        assert!(recorded_at.is_some_and(|time| (before..=after).contains(&time)));
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn append_of_recorded_event_keeps_the_time_of_the_first_append(pool: PgPool) {
+        let log = migrated_log(pool).await;
+        let event = event("account.opened");
+        let id = event.id();
+        log.append(event.clone())
+            .await
+            .expect("append should succeed");
+        let first = log.find(id).await.expect("find should succeed");
+
+        log.append(event).await.expect("append should succeed");
+        let second = log.find(id).await.expect("find should succeed");
+
+        assert_eq!(second, first);
+    }
+
+    #[sqlx::test(migrations = false)]
     async fn append_of_recorded_event_records_nothing(pool: PgPool) {
         let log = migrated_log(pool).await;
         let event = event("account.opened");
@@ -479,7 +526,8 @@ mod tests {
             .subscribe("reader")
             .next()
             .await
-            .expect("next should succeed");
+            .expect("next should succeed")
+            .map(RecordedEvent::into_event);
 
         assert_eq!(next, Some(event));
     }
@@ -560,7 +608,7 @@ mod tests {
             .expect("next should succeed");
 
         assert_eq!(
-            next.map(|event| event.payload().clone()),
+            next.map(|recorded| recorded.event().payload().clone()),
             Some(event.payload().clone())
         );
     }
@@ -701,7 +749,8 @@ mod tests {
             .subscribe("reader")
             .next()
             .await
-            .expect("next should succeed");
+            .expect("next should succeed")
+            .map(RecordedEvent::into_event);
 
         assert_eq!(next, Some(event));
     }
@@ -736,7 +785,8 @@ mod tests {
             .subscribe("reader")
             .next()
             .await
-            .expect("next should succeed");
+            .expect("next should succeed")
+            .map(RecordedEvent::into_event);
 
         assert_eq!(next, Some(event));
     }
