@@ -268,8 +268,23 @@ mod tests {
     /// The number of events that each thread appends
     const EVENTS_PER_THREAD: usize = 100;
 
+    /// Metadata that is not valid UTF-8
+    const METADATA: [u8; 3] = [0xff, 0x00, 0x80];
+
     fn event(kind: &str) -> Event {
         Event::builder().kind(kind).payload(Vec::new()).build()
+    }
+
+    fn event_with_metadata() -> Event {
+        Event::builder()
+            .kind("account.opened")
+            .payload(Vec::new())
+            .metadata(&METADATA)
+            .build()
+    }
+
+    fn metadata(recorded: Option<&RecordedEvent>) -> Option<&[u8]> {
+        recorded.map(|recorded| recorded.event().metadata().get())
     }
 
     fn kind(recorded: Option<&RecordedEvent>) -> Option<&str> {
@@ -424,6 +439,25 @@ mod tests {
     }
 
     #[test]
+    fn append_of_recorded_event_with_other_metadata_keeps_the_first_metadata() {
+        let log = Log::new(Store::new());
+        let first = event_with_metadata();
+        let id = first.id();
+        let second = Event::builder()
+            .id(id)
+            .kind("account.opened")
+            .payload(Vec::new())
+            .metadata(b"other")
+            .build();
+        block_on(log.append(first)).expect("append should succeed");
+
+        block_on(log.append(second)).expect("append should succeed");
+        let found = block_on(log.find(id)).expect("find should succeed");
+
+        assert_eq!(metadata(found.as_ref()), Some(METADATA.as_slice()));
+    }
+
+    #[test]
     fn append_of_second_event_with_equal_kind_and_payload_records_both() {
         let log = Log::new(Store::new());
         block_on(log.append(event("account.opened"))).expect("append should succeed");
@@ -471,6 +505,16 @@ mod tests {
     }
 
     #[test]
+    fn append_with_metadata_gives_a_subscription_the_same_bytes() {
+        let log = Log::new(Store::new());
+
+        block_on(log.append(event_with_metadata())).expect("append should succeed");
+        let next = block_on(log.subscribe("reader").next()).expect("next should succeed");
+
+        assert_eq!(metadata(next.as_ref()), Some(METADATA.as_slice()));
+    }
+
+    #[test]
     fn clone_refers_to_the_same_events() {
         let store = Store::new();
         let log = Log::new(store.clone());
@@ -480,6 +524,18 @@ mod tests {
         let first = block_on(log.subscribe("reader").next()).expect("next should succeed");
 
         assert_eq!(kind(first.as_ref()), Some("account.opened"));
+    }
+
+    #[test]
+    fn find_of_event_with_metadata_returns_the_same_bytes() {
+        let log = Log::new(Store::new());
+        let event = event_with_metadata();
+        let id = event.id();
+        block_on(log.append(event)).expect("append should succeed");
+
+        let found = block_on(log.find(id)).expect("find should succeed");
+
+        assert_eq!(metadata(found.as_ref()), Some(METADATA.as_slice()));
     }
 
     #[test]
@@ -540,6 +596,22 @@ mod tests {
         let next = block_on(second.subscribe("reader").next()).expect("next should succeed");
 
         assert_eq!(next, None);
+    }
+
+    #[test]
+    fn select_of_event_with_metadata_returns_the_same_bytes() {
+        let log = Log::new(Store::new());
+        block_on(log.append(event_with_metadata())).expect("append should succeed");
+        let query = Query::any_of([QueryItem::builder()
+            .kinds([Kind::new("account.opened")])
+            .build()]);
+
+        let selection = block_on(log.select(&query)).expect("select should succeed");
+
+        assert_eq!(
+            metadata(selection.events().first()),
+            Some(METADATA.as_slice())
+        );
     }
 
     #[test]

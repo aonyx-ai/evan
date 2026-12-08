@@ -21,8 +21,8 @@ use crate::reader::Reader;
 /// records nothing. Such an attempt still takes a position, which stays
 /// unused.
 const INSERT_EVENT: &str = indoc! {"
-    INSERT INTO evan_events (id, kind, tags, payload)
-    VALUES ($1, $2, $3, $4)
+    INSERT INTO evan_events (id, kind, tags, payload, metadata)
+    VALUES ($1, $2, $3, $4, $5)
     ON CONFLICT (id) DO NOTHING
 "};
 
@@ -213,6 +213,7 @@ pub(crate) async fn record_under_lock(
         .bind(event.kind().get())
         .bind(tags)
         .bind(event.payload().get())
+        .bind(event.metadata().get())
         .execute(connection)
         .await?;
 
@@ -259,7 +260,7 @@ mod tests {
 
     use std::cell::Cell;
 
-    use evan::{AppendEventError, Event, Log, RecordedEvent, Subscription, Tag};
+    use evan::{AppendEventError, Event, Log, Metadata, RecordedEvent, Subscription, Tag};
     use indoc::indoc;
     use sqlx::PgPool;
     use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
@@ -497,6 +498,32 @@ mod tests {
     }
 
     #[sqlx::test(migrations = false)]
+    async fn append_of_recorded_event_with_other_metadata_keeps_the_first_metadata(pool: PgPool) {
+        let log = migrated_log(pool).await;
+        let first = Event::builder()
+            .kind("account.opened")
+            .payload(Vec::new())
+            .metadata(vec![0xff, 0x00, 0x80, 0xc3])
+            .build();
+        let id = first.id();
+        let second = Event::builder()
+            .id(id)
+            .kind("account.opened")
+            .payload(Vec::new())
+            .metadata(b"other")
+            .build();
+        log.append(first).await.expect("append should succeed");
+
+        log.append(second).await.expect("append should succeed");
+        let found = log.find(id).await.expect("find should succeed");
+
+        assert_eq!(
+            found.map(|recorded| recorded.event().metadata().clone()),
+            Some(Metadata::new([0xff, 0x00, 0x80, 0xc3]))
+        );
+    }
+
+    #[sqlx::test(migrations = false)]
     async fn append_of_second_event_with_equal_kind_and_payload_records_both(pool: PgPool) {
         let log = migrated_log(pool).await;
         log.append(event("account.opened"))
@@ -572,6 +599,7 @@ mod tests {
             .bind(opened.kind().get())
             .bind(Vec::<String>::new())
             .bind(opened.payload().get())
+            .bind(opened.metadata().get())
             .execute(&mut *earlier)
             .await
             .expect("the insert should succeed");
@@ -652,6 +680,28 @@ mod tests {
     }
 
     #[sqlx::test(migrations = false)]
+    async fn append_with_metadata_gives_a_subscription_the_same_bytes(pool: PgPool) {
+        let log = migrated_log(pool).await;
+        let event = Event::builder()
+            .kind("account.opened")
+            .payload(Vec::new())
+            .metadata(vec![0xff, 0x00, 0x80, 0xc3])
+            .build();
+
+        log.append(event).await.expect("append should succeed");
+        let next = log
+            .subscribe("reader")
+            .next()
+            .await
+            .expect("next should succeed");
+
+        assert_eq!(
+            next.map(|recorded| recorded.event().metadata().clone()),
+            Some(Metadata::new([0xff, 0x00, 0x80, 0xc3]))
+        );
+    }
+
+    #[sqlx::test(migrations = false)]
     async fn append_with_nul_in_kind_returns_the_sqlstate_of_the_rejection(pool: PgPool) {
         let log = migrated_log(pool).await;
 
@@ -685,7 +735,8 @@ mod tests {
                 id UUID NOT NULL UNIQUE,
                 kind TEXT NOT NULL CHECK (kind <> 'account.opened'),
                 tags TEXT[] NOT NULL,
-                payload BYTEA NOT NULL
+                payload BYTEA NOT NULL,
+                metadata BYTEA NOT NULL
             )
         "})
         .execute(&pool)
@@ -720,6 +771,7 @@ mod tests {
             .bind(opened.kind().get())
             .bind(Vec::<String>::new())
             .bind(opened.payload().get())
+            .bind(opened.metadata().get())
             .execute(&mut *earlier)
             .await
             .expect("the insert should succeed");
