@@ -18,7 +18,7 @@ use sqlx::types::Uuid;
 /// constant statements from it.
 macro_rules! event_columns {
     () => {
-        "position, id, kind, tags, payload, \
+        "position, id, kind, tags, payload, metadata, \
          (EXTRACT(EPOCH FROM recorded_at) * 1000000)::BIGINT AS recorded_at"
     };
 }
@@ -47,6 +47,12 @@ pub(crate) struct EventRow {
     /// The payload of the event
     payload: Vec<u8>,
 
+    /// The metadata of the event
+    ///
+    /// The column has the empty value as its default. Thus a row that the
+    /// table held before it had the column has empty metadata.
+    metadata: Vec<u8>,
+
     /// The time at which the database recorded the event, as the number of
     /// microseconds since the Unix epoch
     ///
@@ -66,6 +72,7 @@ impl EventRow {
             kind,
             tags,
             payload,
+            metadata,
             recorded_at,
         } = self;
 
@@ -74,6 +81,7 @@ impl EventRow {
             .kind(kind)
             .tags(tags.into_iter().map(Tag::new))
             .payload(payload)
+            .metadata(metadata)
             .build();
         let recorded = RecordedEvent::builder()
             .event(event)
@@ -121,6 +129,7 @@ mod tests {
             kind: "account.opened".to_owned(),
             tags: vec!["user:ada".to_owned(), "account:123".to_owned()],
             payload: vec![0xff, 0x00],
+            metadata: vec![0x80, 0x01],
             recorded_at,
         }
     }
@@ -175,6 +184,7 @@ mod tests {
             .kind("account.opened")
             .tags([Tag::new("account:123"), Tag::new("user:ada")])
             .payload(vec![0xff, 0x00])
+            .metadata(vec![0x80, 0x01])
             .build();
 
         let (_, recorded) = row().into_position_and_event();

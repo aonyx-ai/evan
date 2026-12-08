@@ -25,6 +25,7 @@ pub use self::create_tables_error::CreateTablesError;
 pub(crate) const CREATE_TABLES: &str = concat!(
     include_str!("../../migrations/0001_create_log.sql"),
     include_str!("../../migrations/0002_add_recorded_at.sql"),
+    include_str!("../../migrations/0003_add_metadata.sql"),
 );
 
 /// Creates the tables of the log on a connection of the caller
@@ -108,10 +109,9 @@ pub async fn create_tables(connection: &mut PgConnection) -> Result<(), CreateTa
 mod tests {
     #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
 
-    use evan::{Event, EventId, Log};
+    use evan::{Event, Log, Metadata};
     use indoc::indoc;
     use sqlx::pool::PoolConnection;
-    use sqlx::types::Uuid;
     use sqlx::{PgPool, Postgres};
 
     use super::{CreateTablesError, create_tables};
@@ -121,43 +121,42 @@ mod tests {
     /// The statements that created the tables of Evan 0.3.0
     const CREATE_TABLES_OF_0_3_0: &str = include_str!("../../migrations/0001_create_log.sql");
 
-    /// The statements that add the time of recording to the tables of Evan
-    /// 0.3.0, as the README gives them to an application
-    const ADD_RECORDED_AT: &str = include_str!("../../migrations/0002_add_recorded_at.sql");
-
-    /// The statement with which Evan 0.3.0 records an event, which gives no
-    /// time
-    const INSERT_OF_0_3_0: &str = indoc! {"
-        INSERT INTO evan_events (id, kind, tags, payload)
-        VALUES ($1, $2, $3, $4)
-        ON CONFLICT (id) DO NOTHING
-    "};
+    /// The statements that add the columns of this version to the tables of
+    /// Evan 0.3.0, as the README gives them to an application
+    ///
+    /// The statements are the files of the migrations after the first one. The
+    /// README puts an empty line between the statements of two files.
+    const ADD_COLUMNS: &str = concat!(
+        include_str!("../../migrations/0002_add_recorded_at.sql"),
+        "\n",
+        include_str!("../../migrations/0003_add_metadata.sql"),
+    );
 
     /// The README of the crate
     const README: &str = include_str!("../../README.md");
 
+    fn event(kind: &str) -> Event {
+        Event::builder().kind(kind).payload(b"{}").build()
+    }
+
     /// Returns a log on tables that Evan 0.3.0 created, after the
-    /// statements of the README, and an event that the log recorded before
-    /// them
+    /// statements of the README, and an event that Evan 0.3.0 recorded
+    /// before them
     async fn changed_log_of_0_3_0(pool: &PgPool) -> (Log, Event) {
         sqlx::raw_sql(CREATE_TABLES_OF_0_3_0)
             .execute(pool)
             .await
             .expect("the tables of 0.3.0 should be created");
-        let log = Log::new(Store::new(pool.clone()));
-        let old = Event::builder()
-            .kind("account.opened")
-            .payload(b"{}")
-            .build();
-        log.append(old.clone())
+        let old = event("account.opened");
+        database::insert_of_0_3_0(pool, &old)
             .await
-            .expect("append should succeed");
-        sqlx::raw_sql(ADD_RECORDED_AT)
+            .expect("the insert of 0.3.0 should succeed");
+        sqlx::raw_sql(ADD_COLUMNS)
             .execute(pool)
             .await
             .expect("the statements of the README should succeed");
 
-        (log, old)
+        (Log::new(Store::new(pool.clone())), old)
     }
 
     fn variant(error: &CreateTablesError) -> &'static str {
@@ -257,20 +256,15 @@ mod tests {
         deprecated,
         reason = "The test reads the time, and the type of the time is not stable yet."
     )]
-    async fn add_recorded_at_on_tables_of_0_3_0_gives_an_insert_of_0_3_0_a_time(pool: PgPool) {
+    async fn add_columns_on_tables_of_0_3_0_gives_an_insert_of_0_3_0_a_time(pool: PgPool) {
         let (log, _) = changed_log_of_0_3_0(&pool).await;
-        let id = [0x68; 16];
+        let closed = event("account.closed");
 
-        sqlx::query(INSERT_OF_0_3_0)
-            .bind(Uuid::from_bytes(id))
-            .bind("account.closed")
-            .bind(Vec::<String>::new())
-            .bind(b"{}".as_slice())
-            .execute(&pool)
+        database::insert_of_0_3_0(&pool, &closed)
             .await
             .expect("the insert of 0.3.0 should succeed");
         let recorded_at = log
-            .find(EventId::from_bytes(id))
+            .find(closed.id())
             .await
             .expect("find should succeed")
             .and_then(|event| event.recorded_at());
@@ -279,11 +273,39 @@ mod tests {
     }
 
     #[sqlx::test(migrations = false)]
+    async fn add_columns_on_tables_of_0_3_0_gives_an_insert_of_0_3_0_empty_metadata(pool: PgPool) {
+        let (log, _) = changed_log_of_0_3_0(&pool).await;
+        let closed = event("account.closed");
+
+        database::insert_of_0_3_0(&pool, &closed)
+            .await
+            .expect("the insert of 0.3.0 should succeed");
+        let found = log.find(closed.id()).await.expect("find should succeed");
+
+        assert_eq!(
+            found.map(|recorded| recorded.event().metadata().clone()),
+            Some(Metadata::default())
+        );
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn add_columns_on_tables_of_0_3_0_keeps_an_old_event_with_empty_metadata(pool: PgPool) {
+        let (log, old) = changed_log_of_0_3_0(&pool).await;
+
+        let found = log.find(old.id()).await.expect("find should succeed");
+
+        assert_eq!(
+            found.map(|recorded| recorded.event().metadata().clone()),
+            Some(Metadata::default())
+        );
+    }
+
+    #[sqlx::test(migrations = false)]
     #[expect(
         deprecated,
         reason = "The test reads the time, and the type of the time is not stable yet."
     )]
-    async fn add_recorded_at_on_tables_of_0_3_0_keeps_an_old_event_without_a_time(pool: PgPool) {
+    async fn add_columns_on_tables_of_0_3_0_keeps_an_old_event_without_a_time(pool: PgPool) {
         let (log, old) = changed_log_of_0_3_0(&pool).await;
 
         let found = log
@@ -296,10 +318,10 @@ mod tests {
     }
 
     #[sqlx::test(migrations = false)]
-    async fn add_recorded_at_on_tables_of_this_version_succeeds(pool: PgPool) {
+    async fn add_columns_on_tables_of_this_version_succeeds(pool: PgPool) {
         create_tables_and_commit(&pool).await;
 
-        let added = sqlx::raw_sql(ADD_RECORDED_AT).execute(&pool).await;
+        let added = sqlx::raw_sql(ADD_COLUMNS).execute(&pool).await;
 
         assert!(added.is_ok());
     }
@@ -401,8 +423,8 @@ mod tests {
     }
 
     #[test]
-    fn readme_gives_the_statements_that_add_recorded_at() {
-        let statements = ADD_RECORDED_AT.trim();
+    fn readme_gives_the_statements_that_add_the_columns() {
+        let statements = ADD_COLUMNS.trim();
 
         assert!(README.contains(statements));
     }

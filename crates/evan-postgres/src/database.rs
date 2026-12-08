@@ -143,6 +143,37 @@ pub(crate) async fn clock(
     Ok(std::time::SystemTime::UNIX_EPOCH + since_epoch)
 }
 
+/// Records an event with the statement of Evan 0.3.0
+///
+/// The statement gives the columns of that version only. So it gives no
+/// time of recording and no metadata, and the database sets both from the
+/// defaults of the columns. A test uses the function as an application of
+/// 0.3.0 that still appends while a newer version changes the tables.
+///
+/// # Errors
+///
+/// Returns the error of the driver if the statement fails.
+#[cfg(test)]
+pub(crate) async fn insert_of_0_3_0(
+    executor: impl sqlx::PgExecutor<'_>,
+    event: &evan::Event,
+) -> Result<(), sqlx::Error> {
+    let tags: Vec<&str> = event.tags().iter().map(evan::Tag::get).collect();
+
+    sqlx::query(
+        "INSERT INTO evan_events (id, kind, tags, payload) VALUES ($1, $2, $3, $4) \
+         ON CONFLICT (id) DO NOTHING",
+    )
+    .bind(sqlx::types::Uuid::from_bytes(event.id().to_bytes()))
+    .bind(event.kind().get())
+    .bind(tags)
+    .bind(event.payload().get())
+    .execute(executor)
+    .await?;
+
+    Ok(())
+}
+
 /// Returns the SQLSTATE code of the source of an error, for the assertions of
 /// tests
 #[cfg(test)]

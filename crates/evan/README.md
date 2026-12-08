@@ -65,6 +65,9 @@ PostgreSQL store has the `TransactionalSubscription`.
   then rename your Rust types, and the events in the log keep their kind.
 - **Payload:** bytes in an encoding that you choose. Evan does not decode
   or check them.
+- **Metadata:** optional bytes for data about the event itself, such as
+  who asked for the change. You choose the encoding, and Evan does not
+  decode or check them. An event without metadata has empty metadata.
 - **Tags:** optional identifiers, such as `account:123` or `region:west`.
   You can select events by their tags, and Evan does not read a payload for
   that.

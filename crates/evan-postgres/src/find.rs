@@ -125,7 +125,7 @@ async fn read_event(
 mod tests {
     #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
 
-    use evan::{Event, EventId, FindEventError, Log, RecordedEvent, Tag};
+    use evan::{Event, EventId, FindEventError, Log, Metadata, RecordedEvent, Tag};
     use sqlx::PgPool;
 
     use super::find_on_connection;
@@ -169,6 +169,25 @@ mod tests {
 
     async fn append(log: &Log, event: Event) {
         log.append(event).await.expect("append should succeed");
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn find_of_event_with_metadata_returns_the_same_bytes(pool: PgPool) {
+        let log = migrated_log(&pool).await;
+        let event = Event::builder()
+            .kind("account.opened")
+            .payload(Vec::new())
+            .metadata(vec![0xff, 0x00, 0x80, 0xc3])
+            .build();
+        let id = event.id();
+        append(&log, event).await;
+
+        let found = log.find(id).await.expect("find should succeed");
+
+        assert_eq!(
+            found.map(|recorded| recorded.event().metadata().clone()),
+            Some(Metadata::new([0xff, 0x00, 0x80, 0xc3]))
+        );
     }
 
     #[sqlx::test(migrations = false)]

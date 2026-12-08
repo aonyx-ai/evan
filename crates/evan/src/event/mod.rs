@@ -2,6 +2,7 @@
 
 mod event_id;
 mod kind;
+mod metadata;
 mod payload;
 mod recorded_event;
 mod tag;
@@ -13,6 +14,7 @@ use getset::{CopyGetters, Getters};
 
 pub use self::event_id::{EventId, ParseEventIdError};
 pub use self::kind::Kind;
+pub use self::metadata::Metadata;
 pub use self::payload::Payload;
 pub use self::recorded_event::RecordedEvent;
 pub use self::tag::Tag;
@@ -29,6 +31,11 @@ pub use self::tag::Tag;
 /// account, in a form that a reader can use without the payload. An
 /// application can then select the events of one thing with a [`Query`].
 /// Evan does not interpret a tag.
+///
+/// An event can have metadata, which is data about the event itself. Two
+/// examples are the event that led to this event, and who asked for the
+/// change. Evan does not interpret the metadata. An event that the
+/// application builds without metadata has empty metadata.
 ///
 /// Each event has an id. The builder gives a new event a random id, so two
 /// events that the application builds are different, also with the same kind
@@ -80,6 +87,20 @@ pub use self::tag::Tag;
 ///
 /// assert!(event.tags().contains(&Tag::new("account:123")));
 /// ```
+///
+/// An event can have metadata, which holds data about the event itself:
+///
+/// ```
+/// use evan::Event;
+///
+/// let event = Event::builder()
+///     .kind("account.opened")
+///     .payload(br#"{"owner":"Ada"}"#)
+///     .metadata(br#"{"asked_by":"Ada"}"#)
+///     .build();
+///
+/// assert_eq!(event.metadata().get(), br#"{"asked_by":"Ada"}"#);
+/// ```
 #[derive(Clone, Eq, PartialEq, Debug, Builder, CopyGetters, Getters)]
 #[builder(derive(Debug))]
 pub struct Event {
@@ -108,6 +129,14 @@ pub struct Event {
     #[builder(into)]
     #[getset(get = "pub")]
     payload: Payload,
+
+    /// The data about the event itself, in the encoding that the application
+    /// chose
+    ///
+    /// The metadata is empty unless the application sets it.
+    #[builder(default, into)]
+    #[getset(get = "pub")]
+    metadata: Metadata,
 }
 
 #[cfg(test)]
@@ -175,6 +204,18 @@ mod tests {
     }
 
     #[test]
+    fn build_without_metadata_gives_empty_metadata() {
+        let event = Event::builder()
+            .kind("account.opened")
+            .payload(Vec::new())
+            .build();
+
+        let metadata = event.metadata();
+
+        assert!(metadata.get().is_empty());
+    }
+
+    #[test]
     fn build_without_tags_gives_an_event_without_tags() {
         let event = Event::builder()
             .kind("account.opened")
@@ -217,6 +258,19 @@ mod tests {
         let kind = event.kind();
 
         assert_eq!(kind.get(), "Account.Future");
+    }
+
+    #[test]
+    fn metadata_with_binary_bytes_returns_the_same_bytes() {
+        let event = Event::builder()
+            .kind("account.opened")
+            .payload(Vec::new())
+            .metadata(vec![0xff, 0x00, 0x80])
+            .build();
+
+        let metadata = event.metadata();
+
+        assert_eq!(metadata.get(), [0xff, 0x00, 0x80]);
     }
 
     #[test]

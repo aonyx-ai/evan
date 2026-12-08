@@ -135,7 +135,7 @@ mod tests {
 
     use std::borrow::Cow;
 
-    use evan::{Event, Log};
+    use evan::{Event, Log, Metadata};
     use indoc::indoc;
     use sqlx::migrate::{Migration, MigrationType, Migrator};
     use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
@@ -143,6 +143,7 @@ mod tests {
 
     use super::{MIGRATIONS_TABLE, MigrateSchemaError, migrate, migrator};
     use crate::create_tables::CREATE_TABLES;
+    use crate::database;
     use crate::join::{TestFuture, join_all};
     use crate::{Store, create_tables};
 
@@ -169,23 +170,22 @@ mod tests {
     }
 
     /// Returns a log on a database that Evan 0.3.0 migrated, and an event
-    /// that the log recorded before the migration of this version
+    /// that Evan 0.3.0 recorded before the migration of this version
     async fn migrated_log_of_0_3_0(pool: &PgPool) -> (Log, Event) {
         migrator_of_0_3_0()
             .run(pool)
             .await
             .expect("the migration of 0.3.0 should succeed");
-        let log = Log::new(Store::new(pool.clone()));
         let old = Event::builder()
             .kind("account.opened")
             .payload(b"{}")
             .build();
-        log.append(old.clone())
+        database::insert_of_0_3_0(pool, &old)
             .await
-            .expect("append should succeed");
+            .expect("the insert of 0.3.0 should succeed");
         migrate(pool).await.expect("migrate should succeed");
 
-        (log, old)
+        (Log::new(Store::new(pool.clone())), old)
     }
 
     fn migrator_of_the_application() -> Migrator {
@@ -386,6 +386,18 @@ mod tests {
             .and_then(|event| event.recorded_at());
 
         assert!(recorded_at.is_some());
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn migrate_on_a_database_of_0_3_0_keeps_an_old_event_with_empty_metadata(pool: PgPool) {
+        let (log, old) = migrated_log_of_0_3_0(&pool).await;
+
+        let found = log.find(old.id()).await.expect("find should succeed");
+
+        assert_eq!(
+            found.map(|recorded| recorded.event().metadata().clone()),
+            Some(Metadata::default())
+        );
     }
 
     #[sqlx::test(migrations = false)]

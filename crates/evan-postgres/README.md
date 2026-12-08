@@ -65,14 +65,16 @@ migration that the database has already, `migrate` returns
 for experiments. For a database with events that you must keep, make a
 backup, and plan how to move the events before you upgrade.
 
-## Add the Time of Recording to the Tables of 0.3.0
+## Add the Columns of This Version to the Tables of 0.3.0
 
-This version keeps the time of recording of each event in the column
-`recorded_at` of `evan_events`. Each read selects the column. So the tables
-must have the column before the application uses this version. Without the
-column, each read fails with the SQLSTATE code `42703`.
+This version adds two columns to `evan_events`. The column `recorded_at`
+keeps the time of recording of each event, and the column `metadata` keeps
+its metadata. Each read selects the two columns, and each append writes the
+metadata. So the tables must have the columns before the application uses
+this version. Without them, each read and each append fails with the
+SQLSTATE code `42703`.
 
-If Evan records the migrations, call [`migrate`], which adds the column. If
+If Evan records the migrations, call [`migrate`], which adds the columns. If
 your framework records the migrations, run these statements in a migration
 of your framework:
 
@@ -80,29 +82,37 @@ of your framework:
 ALTER TABLE evan_events ADD COLUMN IF NOT EXISTS recorded_at TIMESTAMPTZ;
 
 ALTER TABLE evan_events ALTER COLUMN recorded_at SET DEFAULT clock_timestamp();
+
+ALTER TABLE evan_events ADD COLUMN IF NOT EXISTS metadata BYTEA NOT NULL DEFAULT '';
 ```
 
-The first statement adds the column only if the table does not have it. A
-new database, such as the database of a test, gets the column from
+A statement that adds a column adds it only if the table does not have it. A
+new database, such as the database of a test, gets the columns from
 `create_tables` of this version. The migration then changes nothing there.
 
-The two statements stay apart. If one statement adds the column with its
-default, PostgreSQL writes the default into each row. Each old event then
-has the time of the migration. With two statements, an event from before the
-column has no time, and `RecordedEvent::recorded_at` returns `None` for it. An
-application that knows the time of an old event can write it into the column
-in the same migration.
+The two statements for `recorded_at` stay apart. If one statement adds the
+column with its default, PostgreSQL writes the default into each row. Each
+old event then has the time of the migration. With two statements, an event
+from before the column has no time, and `RecordedEvent::recorded_at` returns
+`None` for it. An application that knows the time of an old event can write
+it into the column in the same migration.
 
-The database sets the time by the default of the column. So an application
-of the earlier version that still runs can append after the change, and its
-events get a time. If your framework records the migrations, you can thus
-run the migration before you deploy the new version. With `migrate`, the new
-version adds the column when it starts. The earlier version cannot start
-after that. Its `migrate` returns `SchemaMismatched`, because the database
-has a migration that it does not know.
+One statement adds `metadata` with its default, which is the empty value.
+So each event from before the column has empty metadata, as an event that
+the application builds without metadata has.
 
-The column can be empty in this version only. A later version requires a
-time in each row, and the type of `RecordedEvent::recorded_at` changes then.
+The database sets the time and the empty metadata by the defaults of the
+columns. So an application of the earlier version that still runs can append
+after the change, and its events get a time and empty metadata. If your
+framework records the migrations, you can thus run the migration before you
+deploy the new version. With `migrate`, the new version adds the columns
+when it starts. The earlier version cannot start after that. Its `migrate`
+returns `SchemaMismatched`, because the database has a migration that it
+does not know.
+
+The column `recorded_at` can be empty in this version only. A later version
+requires a time in each row, and the type of `RecordedEvent::recorded_at`
+changes then.
 
 ## Commit an Event With Application Data
 

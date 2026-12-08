@@ -61,8 +61,8 @@ use crate::{Event, EventId, Query, RecordedEvent, Selection, SubscriptionName};
 /// - Each [`Reader`] of the store returns the events in this one order.
 /// - After `append` returns `Ok`, each reader of the store can return the
 ///   event. This includes a reader that existed before the call.
-/// - A reader returns each event with the id, the kind, the tags, and the
-///   payload that the store received.
+/// - A reader returns each event with the id, the kind, the tags, the
+///   payload, and the metadata that the store received.
 /// - The store takes the time of recording of each event from its own clock.
 ///   Each later read returns a [`RecordedEvent`] with the event that the
 ///   store received and this time. This includes `find` and `select`.
@@ -70,10 +70,10 @@ use crate::{Event, EventId, Query, RecordedEvent, Selection, SubscriptionName};
 ///   holds an event with the id of a new event, `append` records nothing and
 ///   returns `Ok`.
 /// - `find` returns the event that the store recorded with an id, with the
-///   kind, the tags, and the payload that the store received. If several
-///   appends gave the same id, this is the event of the first one. `find`
-///   returns the event after `append` returned `Ok` for it, and it returns
-///   `None` only if the store holds no event with the id.
+///   kind, the tags, the payload, and the metadata that the store received.
+///   If several appends gave the same id, this is the event of the first
+///   one. `find` returns the event after `append` returned `Ok` for it, and
+///   it returns `None` only if the store holds no event with the id.
 /// - The store keeps the place that a reader saves under its name for as long
 ///   as it keeps its events. A reader with a name starts at the place that
 ///   the store keeps for this name.

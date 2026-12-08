@@ -243,7 +243,8 @@ fn insert_event_unless_selected(
 ) -> QueryBuilder<Postgres> {
     let tags: Vec<&str> = event.tags().iter().map(Tag::get).collect();
 
-    let mut statement = QueryBuilder::new("INSERT INTO evan_events (id, kind, tags, payload) ");
+    let mut statement =
+        QueryBuilder::new("INSERT INTO evan_events (id, kind, tags, payload, metadata) ");
     statement
         .push("SELECT ")
         .push_bind(Uuid::from_bytes(event.id().to_bytes()))
@@ -253,6 +254,8 @@ fn insert_event_unless_selected(
         .push_bind(tags)
         .push(", ")
         .push_bind(event.payload().get())
+        .push(", ")
+        .push_bind(event.metadata().get())
         .push(" WHERE NOT EXISTS (SELECT 1 FROM evan_events WHERE position > ")
         .push_bind(position)
         .push(" AND ");
@@ -276,8 +279,8 @@ mod tests {
     use std::time::SystemTime;
 
     use evan::{
-        AppendEventError, AppendOutcome, Event, Kind, Log, Query, QueryItem, RecordedEvent,
-        SelectEventsError, Selection, Tag,
+        AppendEventError, AppendOutcome, Event, Kind, Log, Metadata, Query, QueryItem,
+        RecordedEvent, SelectEventsError, Selection, Tag,
     };
     use indoc::indoc;
     use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
@@ -797,6 +800,26 @@ mod tests {
     }
 
     #[sqlx::test(migrations = false)]
+    async fn append_with_metadata_records_the_same_bytes(pool: PgPool) {
+        let log = migrated_log(&pool).await;
+        let selection = select(&log).await;
+        let event = Event::builder()
+            .kind("user.registered")
+            .payload(Vec::new())
+            .metadata(vec![0xff, 0x00, 0x80, 0xc3])
+            .build();
+        let id = event.id();
+
+        let _ = append_through(&selection, event).await;
+        let found = log.find(id).await.expect("find should succeed");
+
+        assert_eq!(
+            found.map(|recorded| recorded.event().metadata().clone()),
+            Some(Metadata::new([0xff, 0x00, 0x80, 0xc3]))
+        );
+    }
+
+    #[sqlx::test(migrations = false)]
     async fn append_with_selected_events_before_the_selection_returns_recorded(pool: PgPool) {
         let log = migrated_log(&pool).await;
         append(&log, registered()).await;
@@ -892,6 +915,28 @@ mod tests {
         fn assert_unpin<T: Unpin>() {}
 
         assert_unpin::<Guard>();
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn select_of_event_with_metadata_returns_the_same_bytes(pool: PgPool) {
+        let log = migrated_log(&pool).await;
+        let event = Event::builder()
+            .kind("user.registered")
+            .tags([Tag::new("username:ada")])
+            .payload(Vec::new())
+            .metadata(vec![0xff, 0x00, 0x80, 0xc3])
+            .build();
+        append(&log, event).await;
+
+        let selection = select(&log).await;
+
+        assert_eq!(
+            selection
+                .events()
+                .first()
+                .map(|recorded| recorded.event().metadata().clone()),
+            Some(Metadata::new([0xff, 0x00, 0x80, 0xc3]))
+        );
     }
 
     #[sqlx::test(migrations = false)]
