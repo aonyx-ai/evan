@@ -14,7 +14,7 @@ cargo-binstall = "1.29.0"
 
 # Prettier runs on node, and mise puts no node on the path for a tool of its
 # npm backend, so the pin below is what lets the format actions start prettier.
-node = "26.14.0"
+node = "26.15.0"
 
 # The first toolchain is the default for builds, Clippy, and the tests. The
 # second is a nightly toolchain, which rustfmt needs for the unstable options
