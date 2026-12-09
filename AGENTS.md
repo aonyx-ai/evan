@@ -217,8 +217,8 @@ commands, or `rakko` where mise supplies its environment.
   `--fix` lets the formatters repair what they find. The Git hook runs it. It
   does not run the tests, so run `mise run rakko -- test-rust` before you open
   a pull request.
-- The tests of `evan-postgres` need a running PostgreSQL server. Set
-  `DATABASE_URL` to a user that can create databases, such as
+- The tests of `evan-postgres` and `evan-laravel` need a running PostgreSQL
+  server. Set `DATABASE_URL` to a user that can create databases, such as
   `postgres://postgres@localhost/postgres`. Each test creates a database of
   its own. `check-latest-deps` and `check-minimal-deps` run the tests as well.
 
@@ -247,10 +247,11 @@ commands, or `rakko` where mise supplies its environment.
 
 ### Releases
 
-[Otto] releases the crates. `evan` and `evan-postgres` are one release unit,
-so they release together with one version. An owner runs `otto release` in a
-checkout of `main`. The run derives the next version from the changesets,
-opens and merges a release pull request, and creates the GitHub release. The
+[Otto] releases the crates. `evan`, `evan-postgres`, and `evan-laravel` are
+one release unit, so they release together with one version. An owner runs
+`otto release` in a checkout of `main`. The run derives the next version from
+the changesets, opens and merges a release pull request, and creates the
+GitHub release. The
 `publish` workflow then takes the crates to crates.io with trusted publishing.
 
 ### Commit Messages

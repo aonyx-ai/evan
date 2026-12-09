@@ -21,6 +21,9 @@ bon = "3.0.0"
 evan = { path = "crates/evan", version = "0.4.0" }
 getset = "0.1.0"
 indoc = "2.0.0"
+# The crate has no default features. `database-postgres` adds the driver for
+# PostgreSQL, which is the only database that keeps the log.
+laravel-rust-database = { version = "0.3.0", features = ["database-postgres"] }
 # The library embeds its migrations, which needs `macros` and `migrate`. It
 # enables no runtime and no TLS, because the application chooses both.
 # The `uuid` feature lets the library read and write the id of an event.
@@ -31,6 +34,8 @@ sqlx = { version = "0.9.0", default-features = false, features = [
   "uuid",
 ] }
 thiserror = "2.0.18"
+# The tests of evan-laravel need a runtime with the macro `tokio::test`.
+tokio = { version = "1.49.0", features = ["macros", "rt-multi-thread"] }
 typed-fields = "0.7.0"
 # The `v4` feature creates the random id of a new event.
 uuid = { version = "1.12.1", features = ["v4"] }

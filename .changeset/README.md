@@ -4,10 +4,10 @@ Each file in this directory is a changeset: one change that the next release
 of Evan ships. A pull request that makes a change that users of the crates
 notice adds a changeset for it.
 
-The crates `evan` and `evan-postgres` release together with one version, so
-this directory holds the changesets of both. A release turns the changesets
-into the next version and into a section of `CHANGELOG.md`, and then it
-removes them.
+The crates `evan`, `evan-postgres`, and `evan-laravel` release together with
+one version, so this directory holds the changesets of all three. A release
+turns the changesets into the next version and into a section of
+`CHANGELOG.md`, and then it removes them.
 
 A changeset is a Markdown file with TOML front matter between two lines of
 `+++`, and nothing below it:

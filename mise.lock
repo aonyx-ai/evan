@@ -75,6 +75,11 @@ version = "1.94.0"
 backend = "core:rust"
 specifiers = ["1.94.0"]
 
+[[tools.rust]]
+version = "1.99.0"
+backend = "core:rust"
+specifiers = ["1.99.0"]
+
 [[tools.uv]]
 version = "0.13.13"
 backend = "aqua:astral-sh/uv"

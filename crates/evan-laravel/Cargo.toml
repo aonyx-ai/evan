@@ -1,0 +1,29 @@
+[package]
+name = "evan-laravel"
+description = "A store for the Evan event log on the database of Laravel for Rust"
+
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+# Laravel for Rust 0.3 requires Rust 1.99 or higher
+rust-version = "1.99.0"
+
+categories = ["database"]
+keywords = ["event-log", "event-sourcing", "events", "laravel", "postgres"]
+
+[dependencies]
+async-trait = { workspace = true }
+bon = { workspace = true }
+evan = { workspace = true }
+getset = { workspace = true }
+indoc = { workspace = true }
+laravel-rust-database = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }
+
+[lints]
+workspace = true

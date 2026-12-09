@@ -83,9 +83,10 @@ continues after a restart, use the [PostgreSQL store].
 | ------------------ | -------------------------------------------------------------------------- |
 | [Core crate]       | Events, subscriptions with a name, guarded decisions, and the memory store |
 | [PostgreSQL store] | The schema, the store, and the functions for your own transactions         |
+| [Laravel store]    | The same log on the connections and transactions of Laravel for Rust       |
 
-The API reference of each crate is on docs.rs: [`evan`][docs] and
-[`evan-postgres`][docs-postgres].
+The API reference of each crate is on docs.rs: [`evan`][docs],
+[`evan-postgres`][docs-postgres], and [`evan-laravel`][docs-laravel].
 
 ## Contributing
 
@@ -123,9 +124,11 @@ dual licensed as above, without any additional terms or conditions.
 [dcb]: https://dcb.events
 [docs]: https://docs.rs/evan
 [docs-badge]: https://docs.rs/evan/badge.svg
+[docs-laravel]: https://docs.rs/evan-laravel
 [docs-postgres]: https://docs.rs/evan-postgres
 [issues]: https://github.com/aonyx-ai/evan/issues
 [license]: #license
+[laravel store]: crates/evan-laravel/README.md
 [license-badge]: https://img.shields.io/crates/l/evan.svg
 [mise]: https://mise.jdx.dev
 [mit]: LICENSE-MIT

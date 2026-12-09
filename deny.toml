@@ -3,7 +3,16 @@
 # so this file answers only for the crates of the repository. Add a license
 # here when a dependency of a crate needs it, and only when it is OSI- or
 # FSF-approved.
-allow = ["Apache-2.0", "MIT", "Unicode-3.0", "Zlib"]
+allow = ["Apache-2.0", "BSD-3-Clause", "ISC", "MIT", "Unicode-3.0", "Zlib"]
+
+# Laravel verifies TLS connections, such as the one to PostgreSQL, with the
+# root certificates of the Common CA Database. `webpki-roots` carries those
+# certificates, and their data comes under CDLA-Permissive-2.0. This license
+# for data has no approval of the OSI or the FSF, so the exception holds for
+# this crate alone.
+[[licenses.exceptions]]
+allow = ["CDLA-Permissive-2.0"]
+crate = "webpki-roots"
 
 [bans]
 # Two versions of one crate build and link both, which grows the binary and
