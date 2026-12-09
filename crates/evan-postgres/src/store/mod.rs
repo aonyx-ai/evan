@@ -2,8 +2,8 @@
 
 use async_trait::async_trait;
 use evan::{
-    AppendEventError, Event, EventId, FindEventError, Query, RecordedEvent, SelectEventsError,
-    Selection, SubscriptionName, Tag,
+    AppendEventError, Event, EventId, FindEventError, Query, SelectEventsError, Selection,
+    SubscriptionName, Tag,
 };
 use indoc::indoc;
 use sqlx::types::Uuid;
@@ -14,6 +14,7 @@ use crate::find;
 use crate::guard;
 use crate::lock;
 use crate::reader::Reader;
+use crate::timestamp::Timestamp;
 
 /// The statement that records an event at the end of the table of events
 ///
@@ -21,8 +22,8 @@ use crate::reader::Reader;
 /// records nothing. Such an attempt still takes a position, which stays
 /// unused.
 const INSERT_EVENT: &str = indoc! {"
-    INSERT INTO evan_events (id, kind, tags, payload, metadata)
-    VALUES ($1, $2, $3, $4, $5)
+    INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_at)
+    VALUES ($1, $2, $3, $4, $5, $6)
     ON CONFLICT (id) DO NOTHING
 "};
 
@@ -69,10 +70,9 @@ const INSERT_EVENT: &str = indoc! {"
 /// already holds an event with the same id, the append records nothing and
 /// returns `Ok`.
 ///
-/// The database gives each event its time of recording, with the default of
-/// the column `recorded_at`. The time is that of the clock of the database
-/// at the insert. Thus it is before the commit, and it can differ from the
-/// clock of the application.
+/// The append writes the time of recording that the event carries. The
+/// column `recorded_at` also has the clock of the database as its default.
+/// This default is only for an insert of an earlier version of the crate.
 ///
 /// The transaction of an append sets the isolation level `READ COMMITTED`
 /// itself. Thus the default level of the database has no effect. An append
@@ -200,12 +200,18 @@ impl Store {
 ///
 /// # Errors
 ///
-/// Returns the error of the driver if a statement fails.
+/// Returns the error of the driver if a statement fails. Returns
+/// [`sqlx::Error::Encode`] before any statement if the time of the event
+/// does not fit into the format of PostgreSQL. A time that fits the format
+/// can still be outside the range of dates of PostgreSQL. PostgreSQL then
+/// rejects the insert with the SQLSTATE code `22008`, and it rejects each
+/// later statement of the transaction until a rollback.
 pub(crate) async fn record_under_lock(
     connection: &mut PgConnection,
     event: &Event,
 ) -> Result<(), sqlx::Error> {
     let tags: Vec<&str> = event.tags().iter().map(Tag::get).collect();
+    let recorded_at = Timestamp::new(event.recorded_at())?;
 
     lock::acquire(connection).await?;
     sqlx::query(INSERT_EVENT)
@@ -214,6 +220,7 @@ pub(crate) async fn record_under_lock(
         .bind(tags)
         .bind(event.payload().get())
         .bind(event.metadata().get())
+        .bind(recorded_at)
         .execute(connection)
         .await?;
 
@@ -229,7 +236,7 @@ impl evan::Store for Store {
     /// Returns the event with an id, if the table of events holds it
     ///
     /// The function reads with one statement on a connection of the pool.
-    async fn find(&self, id: EventId) -> Result<Option<RecordedEvent>, FindEventError> {
+    async fn find(&self, id: EventId) -> Result<Option<Event>, FindEventError> {
         find::find(&self.pool, id)
             .await
             .map_err(database::find_error)
@@ -259,8 +266,9 @@ mod tests {
     #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
 
     use std::cell::Cell;
+    use std::time::{Duration, SystemTime};
 
-    use evan::{AppendEventError, Event, Log, Metadata, RecordedEvent, Subscription, Tag};
+    use evan::{AppendEventError, Event, Log, Metadata, Subscription, Tag};
     use indoc::indoc;
     use sqlx::PgPool;
     use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
@@ -269,6 +277,7 @@ mod tests {
     use super::{INSERT_EVENT, Store};
     use crate::database;
     use crate::join::{TestFuture, join, join_all};
+    use crate::timestamp::Timestamp;
     use crate::{lock, migrate};
 
     /// The number of connections that append at the same time
@@ -281,8 +290,13 @@ mod tests {
         Event::builder().kind(kind).payload(Vec::new()).build()
     }
 
-    fn kind(recorded: Option<&RecordedEvent>) -> Option<&str> {
-        recorded.map(|recorded| recorded.event().kind().get())
+    /// Returns 2000-01-01 in UTC, the epoch of PostgreSQL
+    fn postgres_epoch() -> SystemTime {
+        SystemTime::UNIX_EPOCH + Duration::from_secs(946_684_800)
+    }
+
+    fn kind(event: Option<&Event>) -> Option<&str> {
+        event.map(|event| event.kind().get())
     }
 
     fn variant(error: &AppendEventError) -> &'static str {
@@ -355,8 +369,8 @@ mod tests {
     async fn remaining_kinds(subscription: &mut Subscription) -> Vec<String> {
         let mut kinds = Vec::new();
 
-        while let Some(recorded) = subscription.next().await.expect("next should succeed") {
-            kinds.push(recorded.event().kind().get().to_owned());
+        while let Some(event) = subscription.next().await.expect("next should succeed") {
+            kinds.push(event.kind().get().to_owned());
         }
 
         kinds
@@ -442,45 +456,108 @@ mod tests {
     }
 
     #[sqlx::test(migrations = false)]
-    #[expect(
-        deprecated,
-        reason = "The test reads the time, and the type of the time is not stable yet."
-    )]
-    async fn append_gives_the_event_the_time_of_the_append(pool: PgPool) {
-        let log = migrated_log(pool.clone()).await;
-        let event = event("account.opened");
-        let id = event.id();
-        let before = database::clock(&pool)
-            .await
-            .expect("the database should return its time");
-
-        log.append(event).await.expect("append should succeed");
-        let after = database::clock(&pool)
-            .await
-            .expect("the database should return its time");
-        let recorded_at = log
-            .find(id)
-            .await
-            .expect("find should succeed")
-            .and_then(|event| event.recorded_at());
-
-        assert!(recorded_at.is_some_and(|time| (before..=after).contains(&time)));
-    }
-
-    #[sqlx::test(migrations = false)]
-    async fn append_of_recorded_event_keeps_the_time_of_the_first_append(pool: PgPool) {
+    async fn append_of_event_built_with_a_time_finer_than_a_microsecond_records_an_equal_event(
+        pool: PgPool,
+    ) {
         let log = migrated_log(pool).await;
-        let event = event("account.opened");
+        let event = Event::builder()
+            .kind("account.opened")
+            .payload(Vec::new())
+            .recorded_at(SystemTime::UNIX_EPOCH + Duration::from_nanos(1_796_585_115_000_001_999))
+            .build();
         let id = event.id();
+
         log.append(event.clone())
             .await
             .expect("append should succeed");
-        let first = log.find(id).await.expect("find should succeed");
+        let found = log.find(id).await.expect("find should succeed");
+
+        assert_eq!(found, Some(event));
+    }
+
+    #[sqlx::test(migrations = false)]
+    #[cfg_attr(windows, ignore = "the system time of Windows cannot hold this time")]
+    async fn append_of_event_in_the_year_294250_records_that_time(pool: PgPool) {
+        let log = migrated_log(pool.clone()).await;
+        let event = Event::builder()
+            .kind("account.opened")
+            .payload(Vec::new())
+            .recorded_at(postgres_epoch() + Duration::from_micros(9_222_519_254_400_000_000))
+            .build();
 
         log.append(event).await.expect("append should succeed");
-        let second = log.find(id).await.expect("find should succeed");
+        let recorded = sqlx::query_scalar::<_, bool>(
+            "SELECT recorded_at = '294250-01-01 00:00:00+00'::TIMESTAMPTZ FROM evan_events",
+        )
+        .fetch_one(&pool)
+        .await
+        .expect("the query should succeed");
 
-        assert_eq!(second, first);
+        assert!(recorded);
+    }
+
+    #[sqlx::test(migrations = false)]
+    #[cfg_attr(windows, ignore = "the system time of Windows cannot hold this time")]
+    async fn append_of_event_with_a_time_before_the_range_of_postgres_returns_the_sqlstate_of_the_range(
+        pool: PgPool,
+    ) {
+        let log = migrated_log(pool).await;
+        let event = Event::builder()
+            .kind("account.opened")
+            .payload(Vec::new())
+            .recorded_at(SystemTime::UNIX_EPOCH - Duration::from_secs(252_460_800_000))
+            .build();
+
+        let error = log.append(event).await.expect_err("append should fail");
+
+        assert_eq!(sqlstate(&error).as_deref(), Some("22008"));
+    }
+
+    #[sqlx::test(migrations = false)]
+    #[cfg_attr(windows, ignore = "the system time of Windows cannot hold this time")]
+    async fn append_of_event_with_a_time_beyond_the_range_of_postgres_returns_store_failed(
+        pool: PgPool,
+    ) {
+        let log = migrated_log(pool).await;
+        let event = Event::builder()
+            .kind("account.opened")
+            .payload(Vec::new())
+            .recorded_at(SystemTime::UNIX_EPOCH + Duration::from_secs(u64::from(u32::MAX) << 24))
+            .build();
+
+        let error = log.append(event).await.expect_err("append should fail");
+
+        assert_eq!(variant(&error), "store failed");
+    }
+
+    #[sqlx::test(migrations = false)]
+    #[cfg_attr(windows, ignore = "the system time of Windows cannot hold this time")]
+    async fn append_of_event_with_the_time_of_infinity_returns_store_failed(pool: PgPool) {
+        let log = migrated_log(pool).await;
+        let event = Event::builder()
+            .kind("account.opened")
+            .payload(Vec::new())
+            .recorded_at(postgres_epoch() + Duration::from_micros(i64::MAX.unsigned_abs()))
+            .build();
+
+        let error = log.append(event).await.expect_err("append should fail");
+
+        assert_eq!(variant(&error), "store failed");
+    }
+
+    #[sqlx::test(migrations = false)]
+    #[cfg_attr(windows, ignore = "the system time of Windows cannot hold this time")]
+    async fn append_of_event_with_the_time_of_minus_infinity_returns_store_failed(pool: PgPool) {
+        let log = migrated_log(pool).await;
+        let event = Event::builder()
+            .kind("account.opened")
+            .payload(Vec::new())
+            .recorded_at(postgres_epoch() - Duration::from_micros(i64::MIN.unsigned_abs()))
+            .build();
+
+        let error = log.append(event).await.expect_err("append should fail");
+
+        assert_eq!(variant(&error), "store failed");
     }
 
     #[sqlx::test(migrations = false)]
@@ -518,9 +595,33 @@ mod tests {
         let found = log.find(id).await.expect("find should succeed");
 
         assert_eq!(
-            found.map(|recorded| recorded.event().metadata().clone()),
+            found.map(|event| event.metadata().clone()),
             Some(Metadata::new([0xff, 0x00, 0x80, 0xc3]))
         );
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn append_of_recorded_event_with_other_time_keeps_the_first_time(pool: PgPool) {
+        let log = migrated_log(pool).await;
+        let first_time = SystemTime::UNIX_EPOCH + Duration::from_secs(1_796_585_115);
+        let first = Event::builder()
+            .kind("account.opened")
+            .payload(Vec::new())
+            .recorded_at(first_time)
+            .build();
+        let id = first.id();
+        let second = Event::builder()
+            .id(id)
+            .kind("account.opened")
+            .payload(Vec::new())
+            .recorded_at(first_time + Duration::from_secs(86_400))
+            .build();
+        log.append(first).await.expect("append should succeed");
+
+        log.append(second).await.expect("append should succeed");
+        let found = log.find(id).await.expect("find should succeed");
+
+        assert_eq!(found.map(|event| event.recorded_at()), Some(first_time));
     }
 
     #[sqlx::test(migrations = false)]
@@ -553,8 +654,7 @@ mod tests {
             .subscribe("reader")
             .next()
             .await
-            .expect("next should succeed")
-            .map(RecordedEvent::into_event);
+            .expect("next should succeed");
 
         assert_eq!(next, Some(event));
     }
@@ -600,6 +700,7 @@ mod tests {
             .bind(Vec::<String>::new())
             .bind(opened.payload().get())
             .bind(opened.metadata().get())
+            .bind(Timestamp::new(opened.recorded_at()).expect("the time should fit"))
             .execute(&mut *earlier)
             .await
             .expect("the insert should succeed");
@@ -636,7 +737,7 @@ mod tests {
             .expect("next should succeed");
 
         assert_eq!(
-            next.map(|recorded| recorded.event().payload().clone()),
+            next.map(|event| event.payload().clone()),
             Some(event.payload().clone())
         );
     }
@@ -696,7 +797,7 @@ mod tests {
             .expect("next should succeed");
 
         assert_eq!(
-            next.map(|recorded| recorded.event().metadata().clone()),
+            next.map(|event| event.metadata().clone()),
             Some(Metadata::new([0xff, 0x00, 0x80, 0xc3]))
         );
     }
@@ -736,7 +837,8 @@ mod tests {
                 kind TEXT NOT NULL CHECK (kind <> 'account.opened'),
                 tags TEXT[] NOT NULL,
                 payload BYTEA NOT NULL,
-                metadata BYTEA NOT NULL
+                metadata BYTEA NOT NULL,
+                recorded_at TIMESTAMPTZ NOT NULL
             )
         "})
         .execute(&pool)
@@ -772,6 +874,7 @@ mod tests {
             .bind(Vec::<String>::new())
             .bind(opened.payload().get())
             .bind(opened.metadata().get())
+            .bind(Timestamp::new(opened.recorded_at()).expect("the time should fit"))
             .execute(&mut *earlier)
             .await
             .expect("the insert should succeed");
@@ -801,8 +904,7 @@ mod tests {
             .subscribe("reader")
             .next()
             .await
-            .expect("next should succeed")
-            .map(RecordedEvent::into_event);
+            .expect("next should succeed");
 
         assert_eq!(next, Some(event));
     }
@@ -837,8 +939,7 @@ mod tests {
             .subscribe("reader")
             .next()
             .await
-            .expect("next should succeed")
-            .map(RecordedEvent::into_event);
+            .expect("next should succeed");
 
         assert_eq!(next, Some(event));
     }

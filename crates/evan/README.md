@@ -17,7 +17,7 @@ asynchronous runtime, so it works with the executor of your application. The
 
 ```rust
 use evan::memory::Store;
-use evan::{Event, Log, RecordedEvent, Tag};
+use evan::{Event, Log, Tag};
 
 async fn audit() -> Result<(), Box<dyn std::error::Error>> {
     let log = Log::new(Store::new());
@@ -29,8 +29,7 @@ async fn audit() -> Result<(), Box<dyn std::error::Error>> {
     log.append(opened.clone()).await?;
 
     let mut reader = log.subscribe("audit");
-    let recorded = reader.next().await?;
-    assert_eq!(recorded.map(RecordedEvent::into_event), Some(opened));
+    assert_eq!(reader.next().await?, Some(opened));
     reader.acknowledge().await?;
     drop(reader);
 
@@ -39,10 +38,6 @@ async fn audit() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 ```
-
-`next` returns a `RecordedEvent`. It holds the event that you appended, and
-the time at which the store recorded it. `event` gives a reference to your
-event, and `into_event` gives the event itself.
 
 `next` moves this reader forward. `acknowledge` saves the place of the
 reader under its name, after **all** events that `next` returned. Call it
@@ -71,6 +66,10 @@ PostgreSQL store has the `TransactionalSubscription`.
 - **Tags:** optional identifiers, such as `account:123` or `region:west`.
   You can select events by their tags, and Evan does not read a payload for
   that.
+- **Time of recording:** the time at which the builder creates the event,
+  in whole microseconds. If an event records a fact from an external
+  system, you can give the time of that fact instead. The log keeps the
+  time of the event, and the position in the log gives the order.
 - **Id:** a UUID that the builder creates. A log records an event with a
   given id only one time. Thus keep the event or its id for a second
   attempt. An append of a clone is safe. A new event with the same payload
@@ -108,7 +107,7 @@ async fn register(
     loop {
         let selection = log.select(&query).await?;
         if let Some(owner) = selection.events().first() {
-            return Ok(owner.event().id() == request_id);
+            return Ok(owner.id() == request_id);
         }
         match selection.append(claim.clone()).await? {
             AppendOutcome::Recorded => return Ok(true),

@@ -9,7 +9,7 @@
 //! transaction, because it guards no decision. It returns an event as the store received it, and an event of
 //! the log does not change.
 
-use evan::{EventId, FindEventError, RecordedEvent};
+use evan::{Event, EventId, FindEventError};
 use sqlx::types::Uuid;
 use sqlx::{PgConnection, PgPool};
 
@@ -73,18 +73,18 @@ const SELECT_EVENT: &str = concat!(
 /// let id: EventId = "67e55044-10b1-426f-9247-bb680e5fe0c8".parse()?;
 ///
 /// let mut connection = pool.acquire().await?;
-/// let Some(recorded) = find_on_connection(&mut connection, id).await? else {
+/// let Some(event) = find_on_connection(&mut connection, id).await? else {
 ///     return Ok(());
 /// };
 ///
-/// assert_eq!(recorded.event().id(), id);
+/// assert_eq!(event.id(), id);
 /// # Ok(())
 /// # }
 /// ```
 pub async fn find_on_connection(
     connection: &mut PgConnection,
     id: EventId,
-) -> Result<Option<RecordedEvent>, FindEventError> {
+) -> Result<Option<Event>, FindEventError> {
     read_event(connection, id)
         .await
         .map_err(database::find_error)
@@ -97,7 +97,7 @@ pub async fn find_on_connection(
 ///
 /// Returns the error of the driver if the pool gives no connection, or if
 /// the statement fails.
-pub(crate) async fn find(pool: &PgPool, id: EventId) -> Result<Option<RecordedEvent>, sqlx::Error> {
+pub(crate) async fn find(pool: &PgPool, id: EventId) -> Result<Option<Event>, sqlx::Error> {
     let mut connection = pool.acquire().await?;
 
     read_event(&mut connection, id).await
@@ -112,7 +112,7 @@ pub(crate) async fn find(pool: &PgPool, id: EventId) -> Result<Option<RecordedEv
 async fn read_event(
     connection: &mut PgConnection,
     id: EventId,
-) -> Result<Option<RecordedEvent>, sqlx::Error> {
+) -> Result<Option<Event>, sqlx::Error> {
     let row = sqlx::query_as::<_, EventRow>(SELECT_EVENT)
         .bind(Uuid::from_bytes(id.to_bytes()))
         .fetch_optional(connection)
@@ -125,7 +125,7 @@ async fn read_event(
 mod tests {
     #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
 
-    use evan::{Event, EventId, FindEventError, Log, Metadata, RecordedEvent, Tag};
+    use evan::{Event, EventId, FindEventError, Log, Metadata, Tag};
     use sqlx::PgPool;
 
     use super::find_on_connection;
@@ -172,6 +172,44 @@ mod tests {
     }
 
     #[sqlx::test(migrations = false)]
+    async fn find_of_event_with_a_time_of_minus_infinity_returns_store_failed(pool: PgPool) {
+        let log = migrated_log(&pool).await;
+        let event = Event::builder()
+            .kind("account.opened")
+            .payload(Vec::new())
+            .build();
+        let id = event.id();
+        append(&log, event).await;
+        sqlx::query("UPDATE evan_events SET recorded_at = '-infinity'")
+            .execute(&pool)
+            .await
+            .expect("the update should succeed");
+
+        let error = log.find(id).await.expect_err("find should fail");
+
+        assert_eq!(variant(&error), "store failed");
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn find_of_event_with_an_infinite_time_returns_store_failed(pool: PgPool) {
+        let log = migrated_log(&pool).await;
+        let event = Event::builder()
+            .kind("account.opened")
+            .payload(Vec::new())
+            .build();
+        let id = event.id();
+        append(&log, event).await;
+        sqlx::query("UPDATE evan_events SET recorded_at = 'infinity'")
+            .execute(&pool)
+            .await
+            .expect("the update should succeed");
+
+        let error = log.find(id).await.expect_err("find should fail");
+
+        assert_eq!(variant(&error), "store failed");
+    }
+
+    #[sqlx::test(migrations = false)]
     async fn find_of_event_with_metadata_returns_the_same_bytes(pool: PgPool) {
         let log = migrated_log(&pool).await;
         let event = Event::builder()
@@ -185,7 +223,7 @@ mod tests {
         let found = log.find(id).await.expect("find should succeed");
 
         assert_eq!(
-            found.map(|recorded| recorded.event().metadata().clone()),
+            found.map(|event| event.metadata().clone()),
             Some(Metadata::new([0xff, 0x00, 0x80, 0xc3]))
         );
     }
@@ -198,11 +236,7 @@ mod tests {
         append(&log, opened.clone()).await;
         append(&log, closed()).await;
 
-        let found = log
-            .find(opened.id())
-            .await
-            .expect("find should succeed")
-            .map(RecordedEvent::into_event);
+        let found = log.find(opened.id()).await.expect("find should succeed");
 
         assert_eq!(found, Some(opened));
     }
@@ -248,8 +282,7 @@ mod tests {
 
         let found = find_on_connection(&mut transaction, opened.id())
             .await
-            .expect("find_on_connection should succeed")
-            .map(RecordedEvent::into_event);
+            .expect("find_on_connection should succeed");
 
         assert_eq!(found, Some(opened));
     }
@@ -264,8 +297,7 @@ mod tests {
 
         let found = find_on_connection(&mut connection, opened.id())
             .await
-            .expect("find_on_connection should succeed")
-            .map(RecordedEvent::into_event);
+            .expect("find_on_connection should succeed");
 
         assert_eq!(found, Some(opened));
     }

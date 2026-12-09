@@ -26,6 +26,7 @@ pub(crate) const CREATE_TABLES: &str = concat!(
     include_str!("../../migrations/0001_create_log.sql"),
     include_str!("../../migrations/0002_add_recorded_at.sql"),
     include_str!("../../migrations/0003_add_metadata.sql"),
+    include_str!("../../migrations/0004_require_recorded_at.sql"),
 );
 
 /// Creates the tables of the log on a connection of the caller
@@ -121,15 +122,30 @@ mod tests {
     /// The statements that created the tables of Evan 0.3.0
     const CREATE_TABLES_OF_0_3_0: &str = include_str!("../../migrations/0001_create_log.sql");
 
-    /// The statements that add the columns of this version to the tables of
+    /// The statements that add the columns of Evan 0.4.0 to the tables of
     /// Evan 0.3.0, as the README gives them to an application
     ///
-    /// The statements are the files of the migrations after the first one. The
-    /// README puts an empty line between the statements of two files.
-    const ADD_COLUMNS: &str = concat!(
+    /// The README puts an empty line between the statements of two files.
+    const ADD_COLUMNS_OF_0_4_0: &str = concat!(
         include_str!("../../migrations/0002_add_recorded_at.sql"),
         "\n",
         include_str!("../../migrations/0003_add_metadata.sql"),
+    );
+
+    /// The statement that requires a time in each row, as the README gives it
+    /// to an application
+    const REQUIRE_TIME: &str = include_str!("../../migrations/0004_require_recorded_at.sql");
+
+    /// The statements of the README in one migration of a framework, for
+    /// tables whose rows all have a time
+    ///
+    /// The statements are the files of the migrations after the first one.
+    const CHANGE_TABLES: &str = concat!(
+        include_str!("../../migrations/0002_add_recorded_at.sql"),
+        "\n",
+        include_str!("../../migrations/0003_add_metadata.sql"),
+        "\n",
+        include_str!("../../migrations/0004_require_recorded_at.sql"),
     );
 
     /// The README of the crate
@@ -139,24 +155,58 @@ mod tests {
         Event::builder().kind(kind).payload(b"{}").build()
     }
 
-    /// Returns a log on tables that Evan 0.3.0 created, after the
-    /// statements of the README, and an event that Evan 0.3.0 recorded
-    /// before them
-    async fn changed_log_of_0_3_0(pool: &PgPool) -> (Log, Event) {
+    async fn create_tables_of_0_3_0(pool: &PgPool) {
         sqlx::raw_sql(CREATE_TABLES_OF_0_3_0)
             .execute(pool)
             .await
             .expect("the tables of 0.3.0 should be created");
+    }
+
+    /// Returns a log on empty tables that Evan 0.3.0 created, after the
+    /// statements of the README
+    async fn changed_log_of_0_3_0(pool: &PgPool) -> Log {
+        create_tables_of_0_3_0(pool).await;
+        sqlx::raw_sql(CHANGE_TABLES)
+            .execute(pool)
+            .await
+            .expect("the statements of the README should succeed");
+
+        Log::new(Store::new(pool.clone()))
+    }
+
+    /// Returns a log on tables that Evan 0.4.0 changed, after the statements
+    /// of the README, and an event that Evan 0.3.0 recorded
+    ///
+    /// The application gave the event a time before the statements of the
+    /// README, as the README tells it to.
+    async fn changed_log_of_0_4_0(pool: &PgPool) -> (Log, Event) {
+        create_tables_of_0_3_0(pool).await;
         let old = event("account.opened");
         database::insert_of_0_3_0(pool, &old)
             .await
             .expect("the insert of 0.3.0 should succeed");
-        sqlx::raw_sql(ADD_COLUMNS)
+        sqlx::raw_sql(ADD_COLUMNS_OF_0_4_0)
+            .execute(pool)
+            .await
+            .expect("the statements of 0.4.0 should succeed");
+        database::give_each_event_a_time(pool)
+            .await
+            .expect("the update should succeed");
+        sqlx::raw_sql(CHANGE_TABLES)
             .execute(pool)
             .await
             .expect("the statements of the README should succeed");
 
         (Log::new(Store::new(pool.clone())), old)
+    }
+
+    /// Creates the tables of Evan 0.3.0 with an event that Evan 0.3.0
+    /// recorded
+    async fn tables_of_0_3_0_with_an_event(pool: &PgPool) {
+        create_tables_of_0_3_0(pool).await;
+        database::insert_of_0_3_0(pool, &event("account.opened"))
+            .await
+            .expect("the insert of 0.3.0 should succeed");
     }
 
     fn variant(error: &CreateTablesError) -> &'static str {
@@ -252,29 +302,35 @@ mod tests {
     }
 
     #[sqlx::test(migrations = false)]
-    #[expect(
-        deprecated,
-        reason = "The test reads the time, and the type of the time is not stable yet."
-    )]
-    async fn add_columns_on_tables_of_0_3_0_gives_an_insert_of_0_3_0_a_time(pool: PgPool) {
-        let (log, _) = changed_log_of_0_3_0(&pool).await;
+    async fn change_tables_on_tables_of_0_3_0_gives_an_insert_of_0_3_0_a_time_of_the_database(
+        pool: PgPool,
+    ) {
+        let log = changed_log_of_0_3_0(&pool).await;
         let closed = event("account.closed");
+        let before = database::clock(&pool)
+            .await
+            .expect("the clock should be read");
 
         database::insert_of_0_3_0(&pool, &closed)
             .await
             .expect("the insert of 0.3.0 should succeed");
+        let after = database::clock(&pool)
+            .await
+            .expect("the clock should be read");
         let recorded_at = log
             .find(closed.id())
             .await
             .expect("find should succeed")
-            .and_then(|event| event.recorded_at());
+            .map(|event| event.recorded_at());
 
-        assert!(recorded_at.is_some());
+        assert!(recorded_at.is_some_and(|time| (before..=after).contains(&time)));
     }
 
     #[sqlx::test(migrations = false)]
-    async fn add_columns_on_tables_of_0_3_0_gives_an_insert_of_0_3_0_empty_metadata(pool: PgPool) {
-        let (log, _) = changed_log_of_0_3_0(&pool).await;
+    async fn change_tables_on_tables_of_0_3_0_gives_an_insert_of_0_3_0_empty_metadata(
+        pool: PgPool,
+    ) {
+        let log = changed_log_of_0_3_0(&pool).await;
         let closed = event("account.closed");
 
         database::insert_of_0_3_0(&pool, &closed)
@@ -283,47 +339,73 @@ mod tests {
         let found = log.find(closed.id()).await.expect("find should succeed");
 
         assert_eq!(
-            found.map(|recorded| recorded.event().metadata().clone()),
+            found.map(|event| event.metadata().clone()),
             Some(Metadata::default())
         );
     }
 
     #[sqlx::test(migrations = false)]
-    async fn add_columns_on_tables_of_0_3_0_keeps_an_old_event_with_empty_metadata(pool: PgPool) {
-        let (log, old) = changed_log_of_0_3_0(&pool).await;
+    async fn change_tables_on_tables_of_0_3_0_rejects_an_insert_of_an_empty_time(pool: PgPool) {
+        changed_log_of_0_3_0(&pool).await;
+
+        let error = database::insert_without_a_time(&pool)
+            .await
+            .expect_err("the insert should fail");
+
+        assert_eq!(database::sqlstate(&error).as_deref(), Some("23502"));
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn change_tables_on_tables_of_0_3_0_with_an_event_keeps_the_rows(pool: PgPool) {
+        tables_of_0_3_0_with_an_event(&pool).await;
+        let rows = database::rows_of_events(&pool)
+            .await
+            .expect("the rows should be read");
+
+        let _error = sqlx::raw_sql(CHANGE_TABLES)
+            .execute(&pool)
+            .await
+            .expect_err("the statements of the README should fail");
+        let kept = database::rows_of_events(&pool)
+            .await
+            .expect("the rows should be read");
+
+        assert_eq!(kept, rows);
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn change_tables_on_tables_of_0_3_0_with_an_event_returns_the_sqlstate_of_the_empty_time(
+        pool: PgPool,
+    ) {
+        tables_of_0_3_0_with_an_event(&pool).await;
+
+        let error = sqlx::raw_sql(CHANGE_TABLES)
+            .execute(&pool)
+            .await
+            .expect_err("the statements of the README should fail");
+
+        assert_eq!(database::sqlstate(&error).as_deref(), Some("23502"));
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn change_tables_on_tables_of_0_4_0_keeps_an_old_event_with_empty_metadata(pool: PgPool) {
+        let (log, old) = changed_log_of_0_4_0(&pool).await;
 
         let found = log.find(old.id()).await.expect("find should succeed");
 
         assert_eq!(
-            found.map(|recorded| recorded.event().metadata().clone()),
+            found.map(|event| event.metadata().clone()),
             Some(Metadata::default())
         );
     }
 
     #[sqlx::test(migrations = false)]
-    #[expect(
-        deprecated,
-        reason = "The test reads the time, and the type of the time is not stable yet."
-    )]
-    async fn add_columns_on_tables_of_0_3_0_keeps_an_old_event_without_a_time(pool: PgPool) {
-        let (log, old) = changed_log_of_0_3_0(&pool).await;
-
-        let found = log
-            .find(old.id())
-            .await
-            .expect("find should succeed")
-            .map(|event| event.recorded_at());
-
-        assert_eq!(found, Some(None));
-    }
-
-    #[sqlx::test(migrations = false)]
-    async fn add_columns_on_tables_of_this_version_succeeds(pool: PgPool) {
+    async fn change_tables_on_tables_of_this_version_succeeds(pool: PgPool) {
         create_tables_and_commit(&pool).await;
 
-        let added = sqlx::raw_sql(ADD_COLUMNS).execute(&pool).await;
+        let changed = sqlx::raw_sql(CHANGE_TABLES).execute(&pool).await;
 
-        assert!(added.is_ok());
+        assert!(changed.is_ok());
     }
 
     #[sqlx::test(migrations = false)]
@@ -423,8 +505,15 @@ mod tests {
     }
 
     #[test]
+    fn readme_gives_the_statement_that_requires_a_time() {
+        let statement = REQUIRE_TIME.trim();
+
+        assert!(README.contains(statement));
+    }
+
+    #[test]
     fn readme_gives_the_statements_that_add_the_columns() {
-        let statements = ADD_COLUMNS.trim();
+        let statements = ADD_COLUMNS_OF_0_4_0.trim();
 
         assert!(README.contains(statements));
     }

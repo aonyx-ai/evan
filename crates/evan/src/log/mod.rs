@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use crate::{
-    AppendEventError, Event, EventId, FindEventError, Query, RecordedEvent, SelectEventsError,
-    Selection, Store, Subscription, SubscriptionName,
+    AppendEventError, Event, EventId, FindEventError, Query, SelectEventsError, Selection, Store,
+    Subscription, SubscriptionName,
 };
 
 /// An event log that records events and returns them in the order of
@@ -128,9 +128,8 @@ impl Log {
     ///
     /// Use the function when the application kept only the id of an event
     /// and needs the event again. An example is a message to a different
-    /// process that holds only the id. The function returns a
-    /// [`RecordedEvent`]. Its event is equal to the event that the
-    /// application appended.
+    /// process that holds only the id. The event that the function returns
+    /// is equal to the event that the log recorded.
     ///
     /// `Ok(None)` tells that the log holds no event with the id.
     ///
@@ -147,7 +146,7 @@ impl Log {
     ///
     /// ```
     /// use evan::memory::Store;
-    /// use evan::{Event, Log, RecordedEvent};
+    /// use evan::{Event, Log};
     ///
     /// # async fn example() -> Result<(), Box<dyn std::error::Error>> {
     /// let log = Log::new(Store::new());
@@ -155,13 +154,13 @@ impl Log {
     /// let id = opened.id();
     /// log.append(opened.clone()).await?;
     ///
-    /// let found = log.find(id).await?.map(RecordedEvent::into_event);
+    /// let found = log.find(id).await?;
     ///
     /// assert_eq!(found, Some(opened));
     /// # Ok(())
     /// # }
     /// ```
-    pub async fn find(&self, id: EventId) -> Result<Option<RecordedEvent>, FindEventError> {
+    pub async fn find(&self, id: EventId) -> Result<Option<Event>, FindEventError> {
         self.store.find(id).await
     }
 
@@ -196,7 +195,7 @@ impl Log {
     ///     let selection = log.select(&Query::any_of([account])).await?;
     ///     let last = selection.events().last();
     ///
-    ///     Ok(last.is_some_and(|recorded| recorded.event().kind().get() == "account.opened"))
+    ///     Ok(last.is_some_and(|event| event.kind().get() == "account.opened"))
     /// }
     /// ```
     pub async fn select(&self, query: &Query) -> Result<Selection, SelectEventsError> {
@@ -225,8 +224,8 @@ impl Log {
     ///     let mut subscription = log.subscribe("accounts");
     ///     let mut kinds = Vec::new();
     ///
-    ///     while let Some(recorded) = subscription.next().await? {
-    ///         kinds.push(recorded.event().kind().get().to_owned());
+    ///     while let Some(event) = subscription.next().await? {
+    ///         kinds.push(event.kind().get().to_owned());
     ///     }
     ///
     ///     Ok(kinds)
@@ -246,8 +245,7 @@ mod tests {
     use crate::memory::Store;
     use crate::store::offline::Offline;
     use crate::{
-        AppendEventError, Event, EventId, FindEventError, Kind, Query, QueryItem, RecordedEvent,
-        SelectEventsError,
+        AppendEventError, Event, EventId, FindEventError, Kind, Query, QueryItem, SelectEventsError,
     };
 
     fn event(kind: &str) -> Event {
@@ -274,8 +272,8 @@ mod tests {
         }
     }
 
-    fn kind(recorded: Option<&RecordedEvent>) -> Option<&str> {
-        recorded.map(|recorded| recorded.event().kind().get())
+    fn kind(event: Option<&Event>) -> Option<&str> {
+        event.map(|event| event.kind().get())
     }
 
     fn variant(error: &AppendEventError) -> &'static str {
@@ -324,9 +322,7 @@ mod tests {
         let opened = event("account.opened");
         block_on(Log::new(store).append(opened.clone())).expect("append should succeed");
 
-        let found = block_on(log.find(opened.id()))
-            .expect("find should succeed")
-            .map(RecordedEvent::into_event);
+        let found = block_on(log.find(opened.id())).expect("find should succeed");
 
         assert_eq!(found, Some(opened));
     }
@@ -369,13 +365,8 @@ mod tests {
         block_on(Log::new(store).append(opened.clone())).expect("append should succeed");
 
         let selection = block_on(log.select(&query())).expect("select should succeed");
-        let events: Vec<&Event> = selection
-            .events()
-            .iter()
-            .map(RecordedEvent::event)
-            .collect();
 
-        assert_eq!(events, [&opened]);
+        assert_eq!(selection.events(), &[opened]);
     }
 
     #[test]

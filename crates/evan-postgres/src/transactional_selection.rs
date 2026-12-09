@@ -11,7 +11,7 @@
 //! [`Log`]: evan::Log
 //! [`Selection`]: evan::Selection
 
-use evan::{AppendEventError, AppendOutcome, Event, Query, RecordedEvent, SelectEventsError};
+use evan::{AppendEventError, AppendOutcome, Event, Query, SelectEventsError};
 use getset::Getters;
 use sqlx::PgConnection;
 
@@ -78,13 +78,10 @@ use crate::transactional_append::{require_read_committed, require_transaction};
 /// let selection = select_in_transaction(&mut transaction, &query).await?;
 ///
 /// let mut open = 0;
-/// for recorded in selection.events() {
-///     open += if recorded.event().kind().get() == "seat.booked" { 1 } else { -1 };
+/// for event in selection.events() {
+///     open += if event.kind().get() == "seat.booked" { 1 } else { -1 };
 /// }
-/// let recorded_before = selection
-///     .events()
-///     .iter()
-///     .any(|recorded| recorded.event().id() == booked.id());
+/// let recorded_before = selection.events().iter().any(|event| event.id() == booked.id());
 /// if recorded_before || open > 0 {
 ///     transaction.rollback().await?;
 ///     return Ok(());
@@ -105,7 +102,7 @@ use crate::transactional_append::{require_read_committed, require_transaction};
 pub struct TransactionalSelection {
     /// The events that the query selects, in the order of recording
     #[getset(get = "pub")]
-    events: Vec<RecordedEvent>,
+    events: Vec<Event>,
 
     /// The query that selected the events
     query: Query,
@@ -234,7 +231,7 @@ impl TransactionalSelection {
     /// let free = selection
     ///     .events()
     ///     .last()
-    ///     .is_none_or(|recorded| recorded.event().kind().get() == "username.released");
+    ///     .is_none_or(|event| event.kind().get() == "username.released");
     ///
     /// if free && selection.append(&mut transaction, claimed).await? == AppendOutcome::Recorded {
     ///     transaction.commit().await?;
@@ -316,7 +313,7 @@ impl TransactionalSelection {
 /// let open = selection
 ///     .events()
 ///     .last()
-///     .is_some_and(|recorded| recorded.event().kind().get() == "account.opened");
+///     .is_some_and(|event| event.kind().get() == "account.opened");
 /// # Ok(())
 /// # }
 /// ```
@@ -345,7 +342,7 @@ pub async fn select_in_transaction(
 async fn read(
     connection: &mut PgConnection,
     query: &Query,
-) -> Result<(Vec<RecordedEvent>, i64), sqlx::Error> {
+) -> Result<(Vec<Event>, i64), sqlx::Error> {
     require_transaction(connection).await?;
 
     guard::read_selection(connection, query).await
@@ -356,8 +353,7 @@ mod tests {
     #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
 
     use evan::{
-        AppendEventError, AppendOutcome, Event, Kind, Log, Query, QueryItem, RecordedEvent,
-        SelectEventsError, Tag,
+        AppendEventError, AppendOutcome, Event, Kind, Log, Query, QueryItem, SelectEventsError, Tag,
     };
     use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
     use sqlx::{PgPool, Postgres, Transaction};
@@ -458,8 +454,8 @@ mod tests {
         let mut subscription = log.subscribe("reader");
         let mut events = Vec::new();
 
-        while let Some(recorded) = subscription.next().await.expect("next should succeed") {
-            events.push(recorded.into_event());
+        while let Some(event) = subscription.next().await.expect("next should succeed") {
+            events.push(event);
         }
 
         events
@@ -506,18 +502,9 @@ mod tests {
     }
 
     /// Returns the number of bookings that no later release ended
-    /// Returns the events that the application appended, without what the
-    /// store added
-    fn events_of(recorded: &[RecordedEvent]) -> Vec<Event> {
-        recorded
-            .iter()
-            .map(|recorded| recorded.event().clone())
-            .collect()
-    }
-
-    fn open_bookings(events: &[RecordedEvent]) -> usize {
-        events.iter().fold(0, |open: usize, recorded| {
-            if recorded.event().kind().get() == "seat.booked" {
+    fn open_bookings(events: &[Event]) -> usize {
+        events.iter().fold(0, |open: usize, event| {
+            if event.kind().get() == "seat.booked" {
                 open + 1
             } else {
                 open.saturating_sub(1)
@@ -954,7 +941,7 @@ mod tests {
 
         let selection = select_for_booking(&mut transaction, &["seat:12A", "passenger:ada"]).await;
 
-        assert_eq!(events_of(selection.events()), [event]);
+        assert_eq!(selection.events(), &[event]);
     }
 
     #[sqlx::test(migrations = false)]
@@ -971,10 +958,7 @@ mod tests {
 
         let selection = select_for_booking(&mut transaction, &["seat:12A", "passenger:ada"]).await;
 
-        assert_eq!(
-            events_of(selection.events()),
-            [of_the_seat, of_the_passenger]
-        );
+        assert_eq!(selection.events(), &[of_the_seat, of_the_passenger]);
     }
 
     #[sqlx::test(migrations = false)]

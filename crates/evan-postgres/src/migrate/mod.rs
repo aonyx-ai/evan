@@ -159,20 +159,22 @@ mod tests {
         }
     }
 
-    /// Returns the migrator of Evan 0.3.0, which has only the migration
-    /// that creates the tables
-    fn migrator_of_0_3_0() -> Migrator {
-        let migrations: Vec<Migration> = migrator().iter().take(1).cloned().collect();
+    /// Returns the migrator of an earlier version, which has the first
+    /// migrations of this version
+    ///
+    /// Evan 0.3.0 has one migration, and Evan 0.4.0 has three.
+    fn migrator_of_an_earlier_version(migrations: usize) -> Migrator {
+        let migrations: Vec<Migration> = migrator().iter().take(migrations).cloned().collect();
         let mut migrator = Migrator::with_migrations(migrations);
         migrator.dangerous_set_table_name(MIGRATIONS_TABLE);
 
         migrator
     }
 
-    /// Returns a log on a database that Evan 0.3.0 migrated, and an event
-    /// that Evan 0.3.0 recorded before the migration of this version
-    async fn migrated_log_of_0_3_0(pool: &PgPool) -> (Log, Event) {
-        migrator_of_0_3_0()
+    /// Creates a database with the migration of Evan 0.3.0, and returns an
+    /// event that Evan 0.3.0 recorded
+    async fn database_of_0_3_0_with_an_event(pool: &PgPool) -> Event {
+        migrator_of_an_earlier_version(1)
             .run(pool)
             .await
             .expect("the migration of 0.3.0 should succeed");
@@ -183,6 +185,31 @@ mod tests {
         database::insert_of_0_3_0(pool, &old)
             .await
             .expect("the insert of 0.3.0 should succeed");
+
+        old
+    }
+
+    /// Creates a database that Evan 0.4.0 migrated, with an event that Evan
+    /// 0.3.0 recorded and that has no time
+    async fn database_of_0_4_0_with_an_event_without_a_time(pool: &PgPool) {
+        database_of_0_3_0_with_an_event(pool).await;
+        migrator_of_an_earlier_version(3)
+            .run(pool)
+            .await
+            .expect("the migrations of 0.4.0 should succeed");
+    }
+
+    /// Returns a log on a database that Evan 0.3.0 migrated, and an event
+    /// that Evan 0.3.0 recorded before the migrations of this version
+    ///
+    /// The first call of `migrate` fails, because the event has no time. The
+    /// application then gives the event a time and calls `migrate` again.
+    async fn migrated_log_of_0_3_0(pool: &PgPool) -> (Log, Event) {
+        let old = database_of_0_3_0_with_an_event(pool).await;
+        let _error = migrate(pool).await.expect_err("migrate should fail");
+        database::give_each_event_a_time(pool)
+            .await
+            .expect("the update should succeed");
         migrate(pool).await.expect("migrate should succeed");
 
         (Log::new(Store::new(pool.clone())), old)
@@ -366,55 +393,43 @@ mod tests {
     }
 
     #[sqlx::test(migrations = false)]
-    #[expect(
-        deprecated,
-        reason = "The test reads the time, and the type of the time is not stable yet."
-    )]
-    async fn migrate_on_a_database_of_0_3_0_gives_a_new_event_a_time(pool: PgPool) {
-        let (log, _) = migrated_log_of_0_3_0(&pool).await;
-        let new = Event::builder()
-            .kind("account.closed")
-            .payload(b"{}")
-            .build();
-        let id = new.id();
-
-        log.append(new).await.expect("append should succeed");
-        let recorded_at = log
-            .find(id)
-            .await
-            .expect("find should succeed")
-            .and_then(|event| event.recorded_at());
-
-        assert!(recorded_at.is_some());
-    }
-
-    #[sqlx::test(migrations = false)]
     async fn migrate_on_a_database_of_0_3_0_keeps_an_old_event_with_empty_metadata(pool: PgPool) {
         let (log, old) = migrated_log_of_0_3_0(&pool).await;
 
         let found = log.find(old.id()).await.expect("find should succeed");
 
         assert_eq!(
-            found.map(|recorded| recorded.event().metadata().clone()),
+            found.map(|event| event.metadata().clone()),
             Some(Metadata::default())
         );
     }
 
     #[sqlx::test(migrations = false)]
-    #[expect(
-        deprecated,
-        reason = "The test reads the time, and the type of the time is not stable yet."
-    )]
-    async fn migrate_on_a_database_of_0_3_0_keeps_an_old_event_without_a_time(pool: PgPool) {
-        let (log, old) = migrated_log_of_0_3_0(&pool).await;
-
-        let found = log
-            .find(old.id())
+    async fn migrate_on_a_database_of_0_4_0_with_an_event_without_a_time_keeps_the_rows(
+        pool: PgPool,
+    ) {
+        database_of_0_4_0_with_an_event_without_a_time(&pool).await;
+        let rows = database::rows_of_events(&pool)
             .await
-            .expect("find should succeed")
-            .map(|event| event.recorded_at());
+            .expect("the rows should be read");
 
-        assert_eq!(found, Some(None));
+        let _error = migrate(&pool).await.expect_err("migrate should fail");
+        let kept = database::rows_of_events(&pool)
+            .await
+            .expect("the rows should be read");
+
+        assert_eq!(kept, rows);
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn migrate_on_a_database_of_0_4_0_with_an_event_without_a_time_returns_statement_rejected(
+        pool: PgPool,
+    ) {
+        database_of_0_4_0_with_an_event_without_a_time(&pool).await;
+
+        let error = migrate(&pool).await.expect_err("migrate should fail");
+
+        assert_eq!(variant(&error), "statement rejected");
     }
 
     #[sqlx::test(migrations = false)]
