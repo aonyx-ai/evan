@@ -3,7 +3,7 @@
 mod subscription_name;
 
 pub use self::subscription_name::SubscriptionName;
-use crate::{AcknowledgeEventsError, ReadEventError, Reader, RecordedEvent};
+use crate::{AcknowledgeEventsError, Event, ReadEventError, Reader};
 
 /// A reader that returns the events of a [`Log`] in the order of recording
 ///
@@ -67,11 +67,11 @@ use crate::{AcknowledgeEventsError, ReadEventError, Reader, RecordedEvent};
 /// let second = subscription.next().await?;
 ///
 /// assert_eq!(
-///     first.map(|recorded| recorded.event().kind().get().to_owned()),
+///     first.map(|event| event.kind().get().to_owned()),
 ///     Some("account.opened".to_owned())
 /// );
 /// assert_eq!(
-///     second.map(|recorded| recorded.event().kind().get().to_owned()),
+///     second.map(|event| event.kind().get().to_owned()),
 ///     Some("account.closed".to_owned())
 /// );
 /// # Ok(())
@@ -118,8 +118,8 @@ impl Subscription {
     /// # async fn example(log: Log) -> Result<(), Box<dyn std::error::Error>> {
     /// let mut subscription = log.subscribe("accounts");
     ///
-    /// while let Some(recorded) = subscription.next().await? {
-    ///     apply(recorded.event());
+    /// while let Some(event) = subscription.next().await? {
+    ///     apply(&event);
     ///     subscription.acknowledge().await?;
     /// }
     /// # Ok(())
@@ -159,7 +159,7 @@ impl Subscription {
     ///
     /// ```
     /// use evan::memory::Store;
-    /// use evan::{Event, Log, RecordedEvent};
+    /// use evan::{Event, Log};
     ///
     /// # async fn example() -> Result<(), Box<dyn std::error::Error>> {
     /// let log = Log::new(Store::new());
@@ -170,13 +170,11 @@ impl Subscription {
     /// let event = Event::builder().kind("account.opened").payload(b"{}").build();
     /// log.append(event.clone()).await?;
     ///
-    /// let next = subscription.next().await?.map(RecordedEvent::into_event);
-    ///
-    /// assert_eq!(next, Some(event));
+    /// assert_eq!(subscription.next().await?, Some(event));
     /// # Ok(())
     /// # }
     /// ```
-    pub async fn next(&mut self) -> Result<Option<RecordedEvent>, ReadEventError> {
+    pub async fn next(&mut self) -> Result<Option<Event>, ReadEventError> {
         self.reader.next().await
     }
 }
@@ -189,14 +187,14 @@ mod tests {
     use crate::executor::block_on;
     use crate::memory::Store;
     use crate::store::offline::Offline;
-    use crate::{AcknowledgeEventsError, Event, Log, ReadEventError, RecordedEvent};
+    use crate::{AcknowledgeEventsError, Event, Log, ReadEventError};
 
     fn event(kind: &str) -> Event {
         Event::builder().kind(kind).payload(Vec::new()).build()
     }
 
-    fn kind(recorded: Option<&RecordedEvent>) -> Option<&str> {
-        recorded.map(|recorded| recorded.event().kind().get())
+    fn kind(event: Option<&Event>) -> Option<&str> {
+        event.map(|event| event.kind().get())
     }
 
     fn acknowledge_variant(error: &AcknowledgeEventsError) -> &'static str {

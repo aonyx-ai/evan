@@ -12,6 +12,7 @@ mod lock;
 mod migrate;
 mod reader;
 mod store;
+mod timestamp;
 mod transactional_append;
 mod transactional_selection;
 mod transactional_subscription;

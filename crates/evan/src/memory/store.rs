@@ -2,15 +2,14 @@
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::SystemTime;
 
 use async_trait::async_trait;
 
 use super::guard::Guard;
 use super::reader::Reader;
 use crate::{
-    AppendEventError, AppendOutcome, Event, EventId, FindEventError, Query, RecordedEvent,
-    SelectEventsError, Selection, SubscriptionName,
+    AppendEventError, AppendOutcome, Event, EventId, FindEventError, Query, SelectEventsError,
+    Selection, SubscriptionName,
 };
 
 /// A store that keeps the events of a log in the memory of the process
@@ -33,9 +32,6 @@ use crate::{
 /// The store also keeps the place that each subscription saves under its
 /// name. Thus a later subscription with the same name continues at the saved
 /// place. The places are lost with the events when the process stops.
-///
-/// The store gives each event the time of its append, from the clock of the
-/// system.
 ///
 /// An append through a [`Selection`] holds the mutex of the appends while it
 /// compares the newer events with the query. Thus no other append can record
@@ -65,7 +61,7 @@ use crate::{
 #[derive(Clone, Debug, Default)]
 pub struct Store {
     /// The recorded events, in the order of recording
-    events: Arc<Mutex<Vec<RecordedEvent>>>,
+    events: Arc<Mutex<Vec<Event>>>,
 
     /// The ids of the recorded events
     ///
@@ -124,18 +120,18 @@ impl Store {
         let outdated = events
             .iter()
             .skip(from_index)
-            .any(|recorded| query.selects(recorded.event()));
+            .any(|recorded| query.selects(recorded));
         if outdated {
             return AppendOutcome::SelectionOutdated;
         }
         ids.insert(event.id());
-        events.push(recorded_now(event));
+        events.push(event);
 
         AppendOutcome::Recorded
     }
 
     /// Returns a copy of the event at an index of the store, if it exists
-    pub(super) fn event_at(&self, index: usize) -> Option<RecordedEvent> {
+    pub(super) fn event_at(&self, index: usize) -> Option<Event> {
         lock(&self.events).get(index).cloned()
     }
 
@@ -157,11 +153,11 @@ impl Store {
     ///
     /// The function reads both under one lock. Thus an event that the store
     /// records later has the returned index or a higher one.
-    fn selected(&self, query: &Query) -> (Vec<RecordedEvent>, usize) {
+    fn selected(&self, query: &Query) -> (Vec<Event>, usize) {
         let events = lock(&self.events);
         let selected = events
             .iter()
-            .filter(|recorded| query.selects(recorded.event()))
+            .filter(|event| query.selects(event))
             .cloned()
             .collect();
 
@@ -180,7 +176,7 @@ impl crate::Store for Store {
         let mut ids = lock(&self.ids);
 
         if ids.insert(event.id()) {
-            lock(&self.events).push(recorded_now(event));
+            lock(&self.events).push(event);
         }
 
         Ok(())
@@ -191,12 +187,9 @@ impl crate::Store for Store {
     /// The function compares the id with each event of the store while it
     /// holds the mutex, so it takes longer in a large log. It does not wait
     /// for anything else, and it always returns `Ok`.
-    async fn find(&self, id: EventId) -> Result<Option<RecordedEvent>, FindEventError> {
+    async fn find(&self, id: EventId) -> Result<Option<Event>, FindEventError> {
         let events = lock(&self.events);
-        let found = events
-            .iter()
-            .find(|recorded| recorded.event().id() == id)
-            .cloned();
+        let found = events.iter().find(|event| event.id() == id).cloned();
 
         Ok(found)
     }
@@ -238,17 +231,6 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Returns an event as the store records it, with the time of the clock of
-/// the system as its time of recording
-///
-/// Each append of the store records an event with this function.
-fn recorded_now(event: Event) -> RecordedEvent {
-    RecordedEvent::builder()
-        .event(event)
-        .recorded_at(SystemTime::now())
-        .build()
-}
-
 #[cfg(test)]
 mod tests {
     #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
@@ -256,11 +238,11 @@ mod tests {
     use std::sync::Barrier;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::thread;
-    use std::time::SystemTime;
+    use std::time::{Duration, SystemTime};
 
     use super::Store;
     use crate::executor::block_on;
-    use crate::{Event, EventId, Kind, Log, Query, QueryItem, RecordedEvent, Subscription, Tag};
+    use crate::{Event, EventId, Kind, Log, Query, QueryItem, Subscription, Tag};
 
     /// The number of threads that append at the same time
     const THREADS: usize = 8;
@@ -283,12 +265,12 @@ mod tests {
             .build()
     }
 
-    fn metadata(recorded: Option<&RecordedEvent>) -> Option<&[u8]> {
-        recorded.map(|recorded| recorded.event().metadata().get())
+    fn metadata(event: Option<&Event>) -> Option<&[u8]> {
+        event.map(|event| event.metadata().get())
     }
 
-    fn kind(recorded: Option<&RecordedEvent>) -> Option<&str> {
-        recorded.map(|recorded| recorded.event().kind().get())
+    fn kind(event: Option<&Event>) -> Option<&str> {
+        event.map(|event| event.kind().get())
     }
 
     fn kinds_by_thread() -> Vec<Vec<String>> {
@@ -321,8 +303,8 @@ mod tests {
     fn remaining_kinds(subscription: &mut Subscription) -> Vec<String> {
         let mut kinds = Vec::new();
 
-        while let Some(recorded) = block_on(subscription.next()).expect("next should succeed") {
-            kinds.push(recorded.event().kind().get().to_owned());
+        while let Some(event) = block_on(subscription.next()).expect("next should succeed") {
+            kinds.push(event.kind().get().to_owned());
         }
 
         kinds
@@ -393,40 +375,6 @@ mod tests {
     }
 
     #[test]
-    #[expect(
-        deprecated,
-        reason = "The test reads the time, and the type of the time is not stable yet."
-    )]
-    fn append_gives_the_event_the_time_of_the_append() {
-        let log = Log::new(Store::new());
-        let event = event("account.opened");
-        let id = event.id();
-        let before = SystemTime::now();
-
-        block_on(log.append(event)).expect("append should succeed");
-        let after = SystemTime::now();
-        let recorded_at = block_on(log.find(id))
-            .expect("find should succeed")
-            .and_then(|event| event.recorded_at());
-
-        assert!(recorded_at.is_some_and(|time| (before..=after).contains(&time)));
-    }
-
-    #[test]
-    fn append_of_recorded_event_keeps_the_time_of_the_first_append() {
-        let log = Log::new(Store::new());
-        let event = event("account.opened");
-        let id = event.id();
-        block_on(log.append(event.clone())).expect("append should succeed");
-        let first = block_on(log.find(id)).expect("find should succeed");
-
-        block_on(log.append(event)).expect("append should succeed");
-        let second = block_on(log.find(id)).expect("find should succeed");
-
-        assert_eq!(second, first);
-    }
-
-    #[test]
     fn append_of_recorded_event_records_nothing() {
         let log = Log::new(Store::new());
         let event = event("account.opened");
@@ -458,6 +406,26 @@ mod tests {
     }
 
     #[test]
+    fn append_of_recorded_event_with_other_time_keeps_the_first_time() {
+        let log = Log::new(Store::new());
+        let first = event("account.opened");
+        let id = first.id();
+        let time = first.recorded_at();
+        let second = Event::builder()
+            .id(id)
+            .kind("account.opened")
+            .payload(Vec::new())
+            .recorded_at(SystemTime::UNIX_EPOCH)
+            .build();
+        block_on(log.append(first)).expect("append should succeed");
+
+        block_on(log.append(second)).expect("append should succeed");
+        let found = block_on(log.find(id)).expect("find should succeed");
+
+        assert_eq!(found.map(|event| event.recorded_at()), Some(time));
+    }
+
+    #[test]
     fn append_of_second_event_with_equal_kind_and_payload_records_both() {
         let log = Log::new(Store::new());
         block_on(log.append(event("account.opened"))).expect("append should succeed");
@@ -478,9 +446,7 @@ mod tests {
             .build();
 
         block_on(log.append(event.clone())).expect("append should succeed");
-        let next = block_on(log.subscribe("reader").next())
-            .expect("next should succeed")
-            .map(RecordedEvent::into_event);
+        let next = block_on(log.subscribe("reader").next()).expect("next should succeed");
 
         assert_eq!(next, Some(event));
     }
@@ -527,6 +493,21 @@ mod tests {
     }
 
     #[test]
+    fn find_of_event_built_with_a_time_finer_than_a_microsecond_returns_the_same_event() {
+        let log = Log::new(Store::new());
+        let event = Event::builder()
+            .kind("account.opened")
+            .payload(Vec::new())
+            .recorded_at(SystemTime::UNIX_EPOCH + Duration::new(1_796_585_115, 1_234_567))
+            .build();
+        block_on(log.append(event.clone())).expect("append should succeed");
+
+        let found = block_on(log.find(event.id())).expect("find should succeed");
+
+        assert_eq!(found, Some(event));
+    }
+
+    #[test]
     fn find_of_event_with_metadata_returns_the_same_bytes() {
         let log = Log::new(Store::new());
         let event = event_with_metadata();
@@ -549,9 +530,7 @@ mod tests {
         block_on(log.append(event("account.closed"))).expect("append should succeed");
         block_on(log.append(opened.clone())).expect("append should succeed");
 
-        let found = block_on(log.find(opened.id()))
-            .expect("find should succeed")
-            .map(RecordedEvent::into_event);
+        let found = block_on(log.find(opened.id())).expect("find should succeed");
 
         assert_eq!(found, Some(opened));
     }
@@ -612,29 +591,5 @@ mod tests {
             metadata(selection.events().first()),
             Some(METADATA.as_slice())
         );
-    }
-
-    #[test]
-    #[expect(
-        deprecated,
-        reason = "The test reads the time, and the type of the time is not stable yet."
-    )]
-    fn select_of_recorded_event_returns_its_time() {
-        let log = Log::new(Store::new());
-        let before = SystemTime::now();
-        block_on(log.append(event("account.opened"))).expect("append should succeed");
-        let after = SystemTime::now();
-        let query = Query::any_of([QueryItem::builder()
-            .kinds([Kind::new("account.opened")])
-            .build()]);
-
-        let selection = block_on(log.select(&query)).expect("select should succeed");
-        let times: Vec<Option<SystemTime>> = selection
-            .events()
-            .iter()
-            .map(RecordedEvent::recorded_at)
-            .collect();
-
-        assert!(matches!(times[..], [Some(time)] if (before..=after).contains(&time)));
     }
 }

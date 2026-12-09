@@ -143,6 +143,26 @@ pub(crate) async fn clock(
     Ok(std::time::SystemTime::UNIX_EPOCH + since_epoch)
 }
 
+/// Gives each event without a time of recording the time of the clock of the
+/// database
+///
+/// A test uses the function as an application that gives its old events a
+/// time before it requires a time in each row.
+///
+/// # Errors
+///
+/// Returns the error of the driver if the statement fails.
+#[cfg(test)]
+pub(crate) async fn give_each_event_a_time(
+    executor: impl sqlx::PgExecutor<'_>,
+) -> Result<(), sqlx::Error> {
+    sqlx::query("UPDATE evan_events SET recorded_at = clock_timestamp() WHERE recorded_at IS NULL")
+        .execute(executor)
+        .await?;
+
+    Ok(())
+}
+
 /// Records an event with the statement of Evan 0.3.0
 ///
 /// The statement gives the columns of that version only. So it gives no
@@ -172,6 +192,46 @@ pub(crate) async fn insert_of_0_3_0(
     .await?;
 
     Ok(())
+}
+
+/// Records an event with an empty time of recording
+///
+/// # Errors
+///
+/// Returns the error of the driver if the statement fails. A table that
+/// requires a time in each row rejects the statement.
+#[cfg(test)]
+pub(crate) async fn insert_without_a_time(
+    executor: impl sqlx::PgExecutor<'_>,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO evan_events (id, kind, tags, payload, recorded_at) \
+         VALUES (gen_random_uuid(), 'account.opened', '{}', '', NULL)",
+    )
+    .execute(executor)
+    .await?;
+
+    Ok(())
+}
+
+/// Returns each row of the table of events as one line of text, in the order
+/// of the log
+///
+/// The text holds each column of the row. So a test can compare the rows
+/// before and after a change of the table.
+///
+/// # Errors
+///
+/// Returns the error of the driver if the statement fails.
+#[cfg(test)]
+pub(crate) async fn rows_of_events(
+    executor: impl sqlx::PgExecutor<'_>,
+) -> Result<Vec<String>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT row_to_json(event)::TEXT FROM evan_events AS event ORDER BY position",
+    )
+    .fetch_all(executor)
+    .await
 }
 
 /// Returns the SQLSTATE code of the source of an error, for the assertions of

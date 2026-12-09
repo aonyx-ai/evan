@@ -5,7 +5,7 @@ use std::fmt::Debug;
 use async_trait::async_trait;
 
 use super::{AcknowledgeEventsError, ReadEventError};
-use crate::RecordedEvent;
+use crate::Event;
 
 /// The part of a [`Store`] that returns its events one at a time
 ///
@@ -54,16 +54,16 @@ use crate::RecordedEvent;
 /// use std::collections::VecDeque;
 ///
 /// use async_trait::async_trait;
-/// use evan::{AcknowledgeEventsError, ReadEventError, Reader, RecordedEvent};
+/// use evan::{AcknowledgeEventsError, Event, ReadEventError, Reader};
 ///
 /// #[derive(Debug)]
 /// struct Queue {
-///     events: VecDeque<RecordedEvent>,
+///     events: VecDeque<Event>,
 /// }
 ///
 /// #[async_trait]
 /// impl Reader for Queue {
-///     async fn next(&mut self) -> Result<Option<RecordedEvent>, ReadEventError> {
+///     async fn next(&mut self) -> Result<Option<Event>, ReadEventError> {
 ///         Ok(self.events.pop_front())
 ///     }
 ///
@@ -81,7 +81,7 @@ pub trait Reader: Debug + Send + Sync {
     /// Returns [`ReadEventError::StoreUnavailable`] if the store cannot be
     /// reached now. Returns [`ReadEventError::StoreFailed`] for each other
     /// fault. Put the cause in the `source` of the error.
-    async fn next(&mut self) -> Result<Option<RecordedEvent>, ReadEventError>;
+    async fn next(&mut self) -> Result<Option<Event>, ReadEventError>;
 
     /// Saves the place after the last event that `next` returned
     ///

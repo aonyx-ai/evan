@@ -16,7 +16,7 @@
 
 use async_trait::async_trait;
 use bon::Builder;
-use evan::{AppendEventError, AppendOutcome, Event, Query, RecordedEvent, Selection, Tag};
+use evan::{AppendEventError, AppendOutcome, Event, Query, Selection, Tag};
 use indoc::indoc;
 use sqlx::types::Uuid;
 use sqlx::{PgConnection, PgPool, Postgres, QueryBuilder};
@@ -25,6 +25,7 @@ use crate::condition;
 use crate::database;
 use crate::event_row::{EventRow, event_columns};
 use crate::lock;
+use crate::timestamp::Timestamp;
 
 /// The position before the first event of the table
 ///
@@ -141,7 +142,7 @@ pub(crate) async fn select(pool: &PgPool, query: &Query) -> Result<Selection, sq
 pub(crate) async fn read_selection(
     connection: &mut PgConnection,
     query: &Query,
-) -> Result<(Vec<RecordedEvent>, i64), sqlx::Error> {
+) -> Result<(Vec<Event>, i64), sqlx::Error> {
     let last_position = sqlx::query_scalar::<_, i64>(SELECT_LAST_POSITION)
         .fetch_one(&mut *connection)
         .await?;
@@ -180,7 +181,12 @@ pub(crate) async fn read_selection(
 ///
 /// # Errors
 ///
-/// Returns the error of the driver if a statement fails.
+/// Returns the error of the driver if a statement fails. Returns
+/// [`sqlx::Error::Encode`] before any statement if the time of the event
+/// does not fit into the format of PostgreSQL. A time that fits the format
+/// can still be outside the range of dates of PostgreSQL. PostgreSQL then
+/// rejects the insert with the SQLSTATE code `22008`, and it rejects each
+/// later statement of the transaction until a rollback.
 pub(crate) async fn record_unless_selected(
     connection: &mut PgConnection,
     event: &Event,
@@ -188,9 +194,10 @@ pub(crate) async fn record_unless_selected(
     position: i64,
 ) -> Result<AppendOutcome, sqlx::Error> {
     let id = Uuid::from_bytes(event.id().to_bytes());
+    let recorded_at = Timestamp::new(event.recorded_at())?;
 
     lock::acquire(connection).await?;
-    let inserted = insert_event_unless_selected(event, query, position)
+    let inserted = insert_event_unless_selected(event, recorded_at, query, position)
         .build()
         .execute(&mut *connection)
         .await?
@@ -238,13 +245,15 @@ fn select_events(query: &Query) -> QueryBuilder<Postgres> {
 /// still takes a position, which stays unused.
 fn insert_event_unless_selected(
     event: &Event,
+    recorded_at: Timestamp,
     query: &Query,
     position: i64,
 ) -> QueryBuilder<Postgres> {
     let tags: Vec<&str> = event.tags().iter().map(Tag::get).collect();
 
-    let mut statement =
-        QueryBuilder::new("INSERT INTO evan_events (id, kind, tags, payload, metadata) ");
+    let mut statement = QueryBuilder::new(
+        "INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_at) ",
+    );
     statement
         .push("SELECT ")
         .push_bind(Uuid::from_bytes(event.id().to_bytes()))
@@ -256,6 +265,8 @@ fn insert_event_unless_selected(
         .push_bind(event.payload().get())
         .push(", ")
         .push_bind(event.metadata().get())
+        .push(", ")
+        .push_bind(recorded_at)
         .push(" WHERE NOT EXISTS (SELECT 1 FROM evan_events WHERE position > ")
         .push_bind(position)
         .push(" AND ");
@@ -276,11 +287,11 @@ fn insert_event_unless_selected(
 mod tests {
     #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
 
-    use std::time::SystemTime;
+    use std::time::{Duration, SystemTime};
 
     use evan::{
         AppendEventError, AppendOutcome, Event, Kind, Log, Metadata, Query, QueryItem,
-        RecordedEvent, SelectEventsError, Selection, Tag,
+        SelectEventsError, Selection, Tag,
     };
     use indoc::indoc;
     use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
@@ -336,15 +347,6 @@ mod tests {
                 .tags([Tag::new(*tag)])
                 .build()
         }))
-    }
-
-    /// Returns the events that the application appended, without what the
-    /// store added
-    fn events_of(recorded: &[RecordedEvent]) -> Vec<Event> {
-        recorded
-            .iter()
-            .map(|recorded| recorded.event().clone())
-            .collect()
     }
 
     fn kinds(events: &[Event]) -> Vec<&str> {
@@ -453,9 +455,9 @@ mod tests {
     }
 
     /// Returns the number of bookings that no later release ended
-    fn open_bookings(events: &[RecordedEvent]) -> usize {
-        events.iter().fold(0, |open: usize, recorded| {
-            if recorded.event().kind().get() == "seat.booked" {
+    fn open_bookings(events: &[Event]) -> usize {
+        events.iter().fold(0, |open: usize, event| {
+            if event.kind().get() == "seat.booked" {
                 open + 1
             } else {
                 open.saturating_sub(1)
@@ -480,8 +482,8 @@ mod tests {
         let mut subscription = log.subscribe("reader");
         let mut events = Vec::new();
 
-        while let Some(recorded) = subscription.next().await.expect("next should succeed") {
-            events.push(recorded.into_event());
+        while let Some(event) = subscription.next().await.expect("next should succeed") {
+            events.push(event);
         }
 
         events
@@ -786,6 +788,25 @@ mod tests {
     }
 
     #[sqlx::test(migrations = false)]
+    #[cfg_attr(windows, ignore = "the system time of Windows cannot hold this time")]
+    async fn append_with_a_time_beyond_the_range_of_postgres_returns_store_failed(pool: PgPool) {
+        let log = migrated_log(&pool).await;
+        let selection = select(&log).await;
+        let event = Event::builder()
+            .kind("user.registered")
+            .payload(Vec::new())
+            .recorded_at(SystemTime::UNIX_EPOCH + Duration::from_secs(u64::from(u32::MAX) << 24))
+            .build();
+
+        let error = selection
+            .append(event)
+            .await
+            .expect_err("append should fail");
+
+        assert_eq!(variant(&error), "store failed");
+    }
+
+    #[sqlx::test(migrations = false)]
     async fn append_with_closed_pool_returns_store_unavailable(pool: PgPool) {
         let log = migrated_log(&pool).await;
         let selection = select(&log).await;
@@ -814,7 +835,7 @@ mod tests {
         let found = log.find(id).await.expect("find should succeed");
 
         assert_eq!(
-            found.map(|recorded| recorded.event().metadata().clone()),
+            found.map(|event| event.metadata().clone()),
             Some(Metadata::new([0xff, 0x00, 0x80, 0xc3]))
         );
     }
@@ -934,7 +955,7 @@ mod tests {
             selection
                 .events()
                 .first()
-                .map(|recorded| recorded.event().metadata().clone()),
+                .map(|event| event.metadata().clone()),
             Some(Metadata::new([0xff, 0x00, 0x80, 0xc3]))
         );
     }
@@ -951,32 +972,7 @@ mod tests {
 
         let selection = select(&log).await;
 
-        assert_eq!(events_of(selection.events()), [event]);
-    }
-
-    #[sqlx::test(migrations = false)]
-    #[expect(
-        deprecated,
-        reason = "The test reads the time, and the type of the time is not stable yet."
-    )]
-    async fn select_returns_each_event_with_its_time(pool: PgPool) {
-        let log = migrated_log(&pool).await;
-        let before = database::clock(&pool)
-            .await
-            .expect("the database should return its time");
-        append(&log, registered()).await;
-        let after = database::clock(&pool)
-            .await
-            .expect("the database should return its time");
-
-        let selection = select(&log).await;
-        let times: Vec<Option<SystemTime>> = selection
-            .events()
-            .iter()
-            .map(RecordedEvent::recorded_at)
-            .collect();
-
-        assert!(matches!(times[..], [Some(time)] if (before..=after).contains(&time)));
+        assert_eq!(selection.events(), &[event]);
     }
 
     #[sqlx::test(migrations = false)]
@@ -990,7 +986,7 @@ mod tests {
         let selection = select(&log).await;
 
         assert_eq!(
-            kinds(&events_of(selection.events())),
+            kinds(selection.events()),
             ["user.registered", "user.renamed"]
         );
     }
@@ -1037,10 +1033,7 @@ mod tests {
 
         let selection = select_for_booking(&log, &["seat:12A", "passenger:ada"]).await;
 
-        assert_eq!(
-            events_of(selection.events()),
-            [of_the_seat, of_the_passenger]
-        );
+        assert_eq!(selection.events(), &[of_the_seat, of_the_passenger]);
     }
 
     #[sqlx::test(migrations = false)]

@@ -4,10 +4,10 @@ mod event_id;
 mod kind;
 mod metadata;
 mod payload;
-mod recorded_event;
 mod tag;
 
 use std::collections::BTreeSet;
+use std::time::{Duration, SystemTime};
 
 use bon::Builder;
 use getset::{CopyGetters, Getters};
@@ -16,7 +16,6 @@ pub use self::event_id::{EventId, ParseEventIdError};
 pub use self::kind::Kind;
 pub use self::metadata::Metadata;
 pub use self::payload::Payload;
-pub use self::recorded_event::RecordedEvent;
 pub use self::tag::Tag;
 
 /// A fact that an application records, as a kind and an encoded payload
@@ -52,12 +51,28 @@ pub use self::tag::Tag;
 /// [`EventId::random`] and keeps it with its request. Then it gives the id
 /// to the builder in each attempt.
 ///
-/// # The Recorded Event
+/// # The Time of Recording
 ///
-/// An application builds an `Event` and appends it to a log. A read of the
-/// log returns a [`RecordedEvent`]. It holds the event, and the time at
-/// which the store recorded it. An `Event` has no such time, because only a
-/// store knows it.
+/// Each event has the time at which the log recorded it. The builder gives
+/// a new event the current time of the clock of the system. An append
+/// follows the build soon, so this time is the time of the recording for
+/// most events. A store keeps the time that the event carries, and each read
+/// returns it.
+///
+/// An application can give the builder another time when it knows a better
+/// one. An example is an event that copies a fact from an external system,
+/// which knows when the fact happened. The time then does not tell when the
+/// log recorded the event. The application knows where it uses the time in
+/// this other way.
+///
+/// The event keeps the time in whole microseconds, because PostgreSQL keeps
+/// no smaller unit. The builder drops a smaller part of a time. So an event
+/// that a store returns is equal to the event that the application
+/// appended.
+///
+/// Nothing orders the events by their time. The order of a log is the order
+/// of its appends. So two events can have times in the opposite order of
+/// the log, such as after a change of the clock.
 ///
 /// [`Query`]: crate::Query
 ///
@@ -101,6 +116,24 @@ pub use self::tag::Tag;
 ///
 /// assert_eq!(event.metadata().get(), br#"{"asked_by":"Ada"}"#);
 /// ```
+///
+/// An event can have a time of recording that the application knows:
+///
+/// ```
+/// use std::time::{Duration, SystemTime};
+///
+/// use evan::Event;
+///
+/// let delivered_at = SystemTime::UNIX_EPOCH + Duration::from_secs(1_796_585_115);
+///
+/// let event = Event::builder()
+///     .kind("installation.created")
+///     .payload(b"{}")
+///     .recorded_at(delivered_at)
+///     .build();
+///
+/// assert_eq!(event.recorded_at(), delivered_at);
+/// ```
 #[derive(Clone, Eq, PartialEq, Debug, Builder, CopyGetters, Getters)]
 #[builder(derive(Debug))]
 pub struct Event {
@@ -137,11 +170,45 @@ pub struct Event {
     #[builder(default, into)]
     #[getset(get = "pub")]
     metadata: Metadata,
+
+    /// The time at which the log recorded the event, in whole microseconds
+    ///
+    /// The builder gives the current time when the application gives none.
+    #[builder(
+        default = whole_microseconds(SystemTime::now()),
+        with = |time: SystemTime| whole_microseconds(time),
+    )]
+    #[getset(get_copy = "pub")]
+    recorded_at: SystemTime,
+}
+
+/// Returns a time without its part that is smaller than a microsecond
+///
+/// The function drops the part toward the Unix epoch. So a time after the
+/// epoch moves to the earlier microsecond, and a time before the epoch moves
+/// to the later microsecond. The function keeps a time that is in whole
+/// microseconds already.
+fn whole_microseconds(time: SystemTime) -> SystemTime {
+    match time.duration_since(SystemTime::UNIX_EPOCH) {
+        Ok(after) => SystemTime::UNIX_EPOCH + without_nanoseconds(after),
+        Err(before) => {
+            let before = without_nanoseconds(before.duration());
+
+            SystemTime::UNIX_EPOCH.checked_sub(before).unwrap_or(time)
+        }
+    }
+}
+
+/// Returns a duration without its part that is smaller than a microsecond
+fn without_nanoseconds(duration: Duration) -> Duration {
+    Duration::new(duration.as_secs(), duration.subsec_micros() * 1_000)
 }
 
 #[cfg(test)]
 mod tests {
     #![allow(clippy::missing_panics_doc, reason = "An assertion panics by design.")]
+
+    use std::time::{Duration, SystemTime};
 
     use super::{Event, EventId, Tag};
 
@@ -156,6 +223,38 @@ mod tests {
             .build();
 
         assert_eq!(event.id(), id);
+    }
+
+    #[test]
+    fn build_with_recorded_at_after_the_epoch_drops_the_part_smaller_than_a_microsecond() {
+        let time = SystemTime::UNIX_EPOCH + Duration::new(1_796_585_115, 1_234_567);
+
+        let event = Event::builder()
+            .kind("account.opened")
+            .payload(Vec::new())
+            .recorded_at(time)
+            .build();
+
+        assert_eq!(
+            event.recorded_at(),
+            SystemTime::UNIX_EPOCH + Duration::new(1_796_585_115, 1_234_000)
+        );
+    }
+
+    #[test]
+    fn build_with_recorded_at_before_the_epoch_drops_the_part_smaller_than_a_microsecond() {
+        let time = SystemTime::UNIX_EPOCH - Duration::new(5, 1_234_567);
+
+        let event = Event::builder()
+            .kind("account.opened")
+            .payload(Vec::new())
+            .recorded_at(time)
+            .build();
+
+        assert_eq!(
+            event.recorded_at(),
+            SystemTime::UNIX_EPOCH - Duration::new(5, 1_234_000)
+        );
     }
 
     #[test]
@@ -213,6 +312,19 @@ mod tests {
         let metadata = event.metadata();
 
         assert!(metadata.get().is_empty());
+    }
+
+    #[test]
+    fn build_without_recorded_at_gives_the_current_time() {
+        let before = SystemTime::now() - Duration::from_micros(1);
+
+        let event = Event::builder()
+            .kind("account.opened")
+            .payload(Vec::new())
+            .build();
+        let after = SystemTime::now();
+
+        assert!((before..=after).contains(&event.recorded_at()));
     }
 
     #[test]
