@@ -7,6 +7,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog], and this project adheres to
 [Semantic Versioning].
 
+## [0.4.0] - 2026-12-09
+
+### Added
+
+- `RecordedEvent` holds an event that the log returns, and its getter `recorded_at` gives the time at which the store recorded the event, deprecated from its first release because a later release makes the time mandatory and changes its type ([#53])
+- `Metadata` holds data about an event itself as bytes that Evan does not read, and `Event::metadata` returns it, empty unless the builder of the event sets it ([#54])
+
+### Changed
+
+- evan-postgres keeps the time of recording in the new column `recorded_at` of `evan_events`, which `migrate` adds, and which an application that created its tables with `create_tables` adds with the statements in the README before it upgrades ([#53])
+- Each read returns a `RecordedEvent` in place of an `Event`, also in the `Store` and `Reader` traits and in evan-postgres, so use `RecordedEvent::event` or `into_event` to get the event that the application appended ([#53])
+- evan-postgres keeps the metadata in the new column `metadata` of `evan_events`, which `migrate` adds, and which an application that created its tables with `create_tables` adds with the statements in the README before it upgrades ([#54])
+
 ## [0.3.0] - 2026-12-07
 
 ### Added
@@ -43,3 +56,6 @@ The format is based on [Keep a Changelog], and this project adheres to
 [#42]: https://github.com/aonyx-ai/evan/pull/42
 [0.3.0]: https://github.com/aonyx-ai/evan/releases/tag/evan@0.3.0
 [#47]: https://github.com/aonyx-ai/evan/pull/47
+[0.4.0]: https://github.com/aonyx-ai/evan/releases/tag/evan@0.4.0
+[#53]: https://github.com/aonyx-ai/evan/pull/53
+[#54]: https://github.com/aonyx-ai/evan/pull/54
