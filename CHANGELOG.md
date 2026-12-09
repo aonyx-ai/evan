@@ -7,6 +7,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog], and this project adheres to
 [Semantic Versioning].
 
+## [0.5.0] - 2026-12-09
+
+### Changed
+
+- evan-postgres writes the time of each event and requires a time in each row of `evan_events`, so give each old event a time before you upgrade, then call `migrate` or run the statements in the README ([#59])
+- `Event::recorded_at` returns the time of the event, in whole microseconds, which the builder sets to the current time and which the application can set with `recorded_at` of the builder, and the getter is no longer deprecated ([#59])
+
+### Removed
+
+- `RecordedEvent` is gone, and each read returns an `Event` again, also in the `Store` and `Reader` traits and in evan-postgres ([#59])
+
 ## [0.4.0] - 2026-12-09
 
 ### Added
@@ -59,3 +70,5 @@ The format is based on [Keep a Changelog], and this project adheres to
 [0.4.0]: https://github.com/aonyx-ai/evan/releases/tag/evan@0.4.0
 [#53]: https://github.com/aonyx-ai/evan/pull/53
 [#54]: https://github.com/aonyx-ai/evan/pull/54
+[0.5.0]: https://github.com/aonyx-ai/evan/releases/tag/evan@0.5.0
+[#59]: https://github.com/aonyx-ai/evan/pull/59
