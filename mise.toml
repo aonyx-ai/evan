@@ -39,7 +39,7 @@ rust = [
     "rust-src",
     "rustfmt",
   ] },
-  { version = "nightly-2026-12-07", components = [
+  { version = "nightly-2026-12-13", components = [
     "rustfmt",
   ] },
   { version = "1.94.0" },
