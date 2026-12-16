@@ -1,0 +1,113 @@
+
+writers 1  mode Plain  log 500000 events  window 30 s
+appends/s     643.5  appends 19305  outdated 0  lock busy  66.9 %
+client, ms
+  append  mean   1.554  p50   1.408  p95   2.030  p99   5.817
+  begin   mean   0.330  p50   0.308  p95   0.437  p99   0.890
+  lock    mean   0.171  p50   0.167  p95   0.214  p99   0.428
+  insert  mean   0.199  p50   0.191  p95   0.253  p99   0.519
+  commit  mean   0.842  p50   0.715  p95   1.146  p99   4.052
+  held    mean   1.040  p50   0.909  p95   1.390  p99   4.567
+wal flushes 19153  mean 0.630 ms  appends per flush 1.01
+wal per append: records 7.01  full page images 0.01  bytes 1005
+server, ms (pg_stat_statements)
+  mean   0.021  max    0.439  calls   19304  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.002  max    0.036  calls   19304  BEGIN ISOLATION LEVEL READ COMMITTED
+  mean   0.001  max    0.081  calls   19304  SELECT pg_advisory_xact_lock($1)
+  mean   0.000  max    0.011  calls   19304  COMMIT
+
+writers 10  mode Plain  log 500000 events  window 30 s
+appends/s     803.8  appends 24115  outdated 0  lock busy  94.4 %
+client, ms
+  append  mean  12.440  p50  10.375  p95  16.933  p99  57.044
+  begin   mean   0.358  p50   0.309  p95   0.533  p99   1.243
+  lock    mean  10.898  p50   9.081  p95  14.866  p99  50.134
+  insert  mean   0.216  p50   0.186  p95   0.330  p99   0.790
+  commit  mean   0.958  p50   0.746  p95   1.572  p99   4.917
+  held    mean   1.174  p50   0.940  p95   1.851  p99   5.733
+wal flushes 23570  mean 0.772 ms  appends per flush 1.02
+wal per append: records 6.99  full page images 0.05  bytes 1308
+server, ms (pg_stat_statements)
+  mean  10.640  max  387.165  calls   24123  SELECT pg_advisory_xact_lock($1)
+  mean   0.030  max    0.681  calls   24123  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.002  max    1.659  calls   24114  BEGIN ISOLATION LEVEL READ COMMITTED
+  mean   0.000  max    0.118  calls   24123  COMMIT
+
+writers 50  mode Plain  log 500000 events  window 30 s
+appends/s     744.1  appends 22322  outdated 0  lock busy  94.7 %
+client, ms
+  append  mean  67.177  p50  53.636  p95 197.845  p99 289.716
+  begin   mean   0.404  p50   0.322  p95   0.838  p99   1.387
+  lock    mean  65.491  p50  52.297  p95 192.644  p99 281.646
+  insert  mean   0.256  p50   0.208  p95   0.582  p99   0.888
+  commit  mean   1.014  p50   0.763  p95   2.860  p99   4.993
+  held    mean   1.270  p50   0.976  p95   3.523  p99   5.814
+wal flushes 21790  mean 0.801 ms  appends per flush 1.03
+wal per append: records 6.99  full page images 0.06  bytes 1409
+server, ms (pg_stat_statements)
+  mean  65.209  max  403.499  calls   22365  SELECT pg_advisory_xact_lock($1)
+  mean   0.038  max    2.332  calls   22365  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.002  max    0.268  calls   22316  BEGIN ISOLATION LEVEL READ COMMITTED
+  mean   0.000  max    0.027  calls   22366  COMMIT
+
+writers 1  mode Conditional  log 500000 events  window 30 s
+appends/s     177.8  appends 5333  outdated 0  lock busy  54.9 %
+client, ms
+  append  mean   3.954  p50   3.928  p95   5.957  p99   9.305
+  select  mean   1.659  p50   1.640  p95   2.589  p99   3.808
+  begin   mean   0.578  p50   0.546  p95   0.861  p99   1.549
+  lock    mean   0.260  p50   0.246  p95   0.385  p99   0.677
+  insert  mean   0.439  p50   0.429  p95   0.644  p99   0.885
+  commit  mean   2.651  p50   2.610  p95   3.944  p99   7.672
+  held    mean   3.090  p50   3.049  p95   4.602  p99   8.208
+wal flushes 5477  mean 2.246 ms  appends per flush 0.97
+wal per append: records 7.89  full page images 0.27  bytes 3104
+server, ms (pg_stat_statements)
+  mean   0.591  max    5.706  calls    5333  SELECT position, id, kind, tags, payload, metadata, recorded_at FROM e
+  mean   0.042  max    1.109  calls    5334  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.012  max    1.557  calls    5333  SELECT COALESCE(MAX(position), 0) FROM evan_events
+  mean   0.002  max    0.019  calls    5334  BEGIN ISOLATION LEVEL READ COMMITTED
+  mean   0.002  max    0.020  calls    5334  SELECT pg_advisory_xact_lock($1)
+  mean   0.000  max    0.012  calls    5334  COMMIT
+
+writers 10  mode Conditional  log 500000 events  window 30 s
+appends/s     499.8  appends 14995  outdated 11  lock busy  98.4 %
+client, ms
+  append  mean  18.251  p50  15.831  p95  26.049  p99  46.965
+  select  mean   1.752  p50   1.716  p95   2.394  p99   3.023
+  begin   mean   0.511  p50   0.461  p95   0.945  p99   1.363
+  lock    mean  15.757  p50  13.670  p95  22.713  p99  41.535
+  insert  mean   0.390  p50   0.371  p95   0.520  p99   0.876
+  exists  mean   0.000  p50   0.000  p95   0.000  p99   0.000
+  commit  mean   1.578  p50   1.448  p95   2.550  p99   5.297
+  held    mean   1.968  p50   1.825  p95   3.002  p99   5.758
+wal flushes 14973  mean 1.207 ms  appends per flush 1.00
+wal per append: records 7.15  full page images 0.00  bytes 931
+server, ms (pg_stat_statements)
+  mean  15.428  max  288.040  calls   15003  SELECT pg_advisory_xact_lock($1)
+  mean   0.887  max    4.423  calls   14995  SELECT position, id, kind, tags, payload, metadata, recorded_at FROM e
+  mean   0.041  max    1.116  calls   15003  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.010  max    0.190  calls   14994  SELECT COALESCE(MAX(position), 0) FROM evan_events
+  mean   0.002  max    0.078  calls   14995  BEGIN ISOLATION LEVEL READ COMMITTED
+  mean   0.000  max    0.087  calls   15003  COMMIT
+
+writers 50  mode Conditional  log 500000 events  window 30 s
+appends/s     645.5  appends 19364  outdated 76  lock busy  96.5 %
+client, ms
+  append  mean  75.493  p50  72.670  p95  88.175  p99 168.418
+  select  mean   1.956  p50   1.845  p95   3.176  p99   3.894
+  begin   mean   0.521  p50   0.428  p95   1.144  p99   1.684
+  lock    mean  73.446  p50  70.646  p95  85.779  p99 162.937
+  insert  mean   0.351  p50   0.324  p95   0.476  p99   0.876
+  exists  mean   0.002  p50   0.000  p95   0.000  p99   0.000
+  commit  mean   1.138  p50   0.945  p95   1.951  p99   3.714
+  held    mean   1.491  p50   1.294  p95   2.353  p99   4.253
+wal flushes 19717  mean 0.798 ms  appends per flush 0.98
+wal per append: records 7.28  full page images 0.01  bytes 971
+server, ms (pg_stat_statements)
+  mean  73.117  max  306.507  calls   19412  SELECT pg_advisory_xact_lock($1)
+  mean   1.104  max    5.158  calls   19364  SELECT position, id, kind, tags, payload, metadata, recorded_at FROM e
+  mean   0.080  max    1.331  calls   19412  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.010  max    0.833  calls   19363  SELECT COALESCE(MAX(position), 0) FROM evan_events
+  mean   0.003  max    0.146  calls   19364  BEGIN ISOLATION LEVEL READ COMMITTED
+  mean   0.000  max    0.262  calls   19412  COMMIT
