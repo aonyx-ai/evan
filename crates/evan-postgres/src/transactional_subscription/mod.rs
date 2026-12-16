@@ -300,10 +300,9 @@ impl TransactionalSubscription {
         let mut statement = QueryBuilder::new(concat!(
             "SELECT ",
             event_columns!(),
-            " FROM evan_events WHERE position > "
+            " FROM evan_events WHERE position IN "
         ));
-        statement.push_bind(position).push(" AND ");
-        condition::push_selected(&mut statement, &self.query);
+        condition::push_selected_positions(&mut statement, &self.query, position);
         statement.push(" ORDER BY position LIMIT 1");
 
         statement

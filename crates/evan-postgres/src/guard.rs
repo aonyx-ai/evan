@@ -236,9 +236,9 @@ fn select_events(query: &Query) -> QueryBuilder<Postgres> {
     let mut statement = QueryBuilder::new(concat!(
         "SELECT ",
         event_columns!(),
-        " FROM evan_events WHERE "
+        " FROM evan_events WHERE position IN "
     ));
-    condition::push_selected(&mut statement, query);
+    condition::push_selected_positions(&mut statement, query, BEFORE_FIRST_EVENT);
     statement.push(" ORDER BY position");
 
     statement
@@ -280,12 +280,10 @@ fn insert_event_unless_selected(
         .push_bind(event.metadata().get())
         .push(", ")
         .push_bind(recorded_at)
-        .push(" WHERE NOT EXISTS (SELECT 1 FROM evan_events WHERE position > ")
-        .push_bind(position)
-        .push(" AND ");
-    condition::push_selected(&mut statement, query);
+        .push(" WHERE NOT EXISTS ");
+    condition::push_selected_positions(&mut statement, query, position);
     statement
-        .push(") AND (")
+        .push(" AND (")
         .push_bind(position)
         .push(" = ")
         .push_bind(BEFORE_FIRST_EVENT)

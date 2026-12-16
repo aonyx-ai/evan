@@ -1,44 +1,63 @@
-//! The condition of a statement that tells if a query selects an event
+//! PROTOTYPE for aonyx-ai/evan#83: the positions of the events that a query
+//! selects, read from the table of tags
 //!
-//! Three statements of the crate select events with a query. They are the
-//! read of a selection, the insert of its guard, and the read of a
-//! transactional subscription. A query holds a set of items, so the text of
-//! the condition depends on the number of its items. This module writes
-//! that text in one place. Thus each statement selects the same events.
+//! Each statement that selects events with a query gets a subquery that
+//! returns the positions of the selected events after a position. An item
+//! with tags reads `evan_event_tags` for its first tag, joins the table once
+//! for each other tag, and joins `evan_events` for the kind. An item without
+//! tags reads `evan_events_kind_position_idx`. The items are joined with
+//! `UNION ALL`, so a position can repeat.
 
 use evan::{Kind, Query, QueryItem, Tag};
 use sqlx::{Postgres, QueryBuilder};
 
-/// Adds the condition that a query selects a row of the table of events
-///
-/// The condition reads the columns `kind` and `tags`, so the statement must
-/// read them from `evan_events`. It starts with `FALSE`. For each item of
-/// the query, it adds `OR` and a comparison with the kinds and the tags of
-/// the item. Thus a query without items selects no row. PostgreSQL removes
-/// the constant before it plans the statement, so each comparison can use
-/// an index of the table.
-///
-/// The function binds the kinds and the tags as parameters of the statement.
-/// It writes no text of the query into the statement.
-pub(crate) fn push_selected(statement: &mut QueryBuilder<Postgres>, query: &Query) {
-    statement.push("(FALSE");
+/// Adds a subquery that returns the positions after `after` that the query
+/// selects
+pub(crate) fn push_selected_positions(
+    statement: &mut QueryBuilder<Postgres>,
+    query: &Query,
+    after: i64,
+) {
+    statement.push("(SELECT NULL::BIGINT AS position WHERE FALSE");
     for item in query.items() {
-        statement
-            .push(" OR (kind = ANY(")
-            .push_bind(kinds_of(item))
-            .push(") AND tags @> ")
-            .push_bind(tags_of(item))
-            .push(")");
+        statement.push(" UNION ALL ");
+        push_item(statement, item, after);
     }
     statement.push(")");
 }
 
-/// Returns the kinds of an item as the texts that a statement binds
+fn push_item(statement: &mut QueryBuilder<Postgres>, item: &QueryItem, after: i64) {
+    let tags = tags_of(item);
+    let Some((first, others)) = tags.split_first() else {
+        statement
+            .push("SELECT position FROM evan_events WHERE kind = ANY(")
+            .push_bind(kinds_of(item))
+            .push(") AND position > ")
+            .push_bind(after);
+        return;
+    };
+
+    statement.push("SELECT t0.position FROM evan_event_tags t0");
+    for (index, tag) in others.iter().enumerate() {
+        let alias = index + 1;
+        statement
+            .push(format!(" JOIN evan_event_tags t{alias} ON t{alias}.position = t0.position AND t{alias}.tag = "))
+            .push_bind(*tag);
+    }
+    statement
+        .push(" JOIN evan_events e ON e.position = t0.position WHERE t0.tag = ")
+        .push_bind(*first)
+        .push(" AND t0.position > ")
+        .push_bind(after)
+        .push(" AND e.kind = ANY(")
+        .push_bind(kinds_of(item))
+        .push(")");
+}
+
 fn kinds_of(item: &QueryItem) -> Vec<&str> {
     item.kinds().iter().map(Kind::get).collect()
 }
 
-/// Returns the tags of an item as the texts that a statement binds
 fn tags_of(item: &QueryItem) -> Vec<&str> {
     item.tags().iter().map(Tag::get).collect()
 }

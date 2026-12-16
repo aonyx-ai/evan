@@ -26,8 +26,8 @@ use evan_postgres::timings::{self, AppendTimings};
 use sqlx::postgres::PgPoolOptions;
 use sqlx::{AssertSqlSafe, Connection, PgConnection, PgPool};
 
-const TEMPLATE: &str = "evan_load_template";
-const DATABASE: &str = "evan_load";
+const TEMPLATE: &str = "evan_load_tags_template";
+const DATABASE: &str = "evan_load_tags";
 const ACCOUNTS: u64 = 10_000;
 const REGIONS: u64 = 20;
 const KINDS: u64 = 8;
