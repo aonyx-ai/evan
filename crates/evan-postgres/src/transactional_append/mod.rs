@@ -250,7 +250,13 @@ pub async fn append_in_transaction_unless_selected(
     require_read_committed(connection).await?;
 
     let outcome =
-        guard::record_unless_selected(connection, &event, query, guard::BEFORE_FIRST_EVENT)
+        guard::record_unless_selected(
+            connection,
+            &event,
+            query,
+            guard::BEFORE_FIRST_EVENT,
+            &mut crate::timings::Laps::start(),
+        )
             .await
             .map_err(database::append_error)?;
 
@@ -271,7 +277,7 @@ pub async fn append_in_transaction_unless_selected(
 async fn record(connection: &mut PgConnection, event: &Event) -> Result<(), sqlx::Error> {
     require_transaction(connection).await?;
 
-    store::record_under_lock(connection, event).await
+    store::record_under_lock(connection, event, &mut crate::timings::Laps::start()).await
 }
 
 /// Makes sure that the connection has an open transaction

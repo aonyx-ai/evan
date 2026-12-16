@@ -13,6 +13,7 @@ mod migrate;
 mod reader;
 mod store;
 mod timestamp;
+pub mod timings;
 mod transactional_append;
 mod transactional_selection;
 mod transactional_subscription;

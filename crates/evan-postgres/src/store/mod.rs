@@ -185,11 +185,16 @@ impl Store {
     /// is then dropped, and the database rolls it back. The position that the
     /// insert took stays unused.
     async fn record(&self, event: &Event) -> Result<(), sqlx::Error> {
+        let mut laps = crate::timings::Laps::start();
         let mut transaction = self.pool.begin_with(lock::BEGIN_READ_COMMITTED).await?;
+        laps.timings.begin = laps.lap();
 
-        record_under_lock(&mut transaction, event).await?;
+        record_under_lock(&mut transaction, event, &mut laps).await?;
 
-        transaction.commit().await
+        transaction.commit().await?;
+        laps.committed();
+
+        Ok(())
     }
 }
 
@@ -209,11 +214,13 @@ impl Store {
 pub(crate) async fn record_under_lock(
     connection: &mut PgConnection,
     event: &Event,
+    laps: &mut crate::timings::Laps,
 ) -> Result<(), sqlx::Error> {
     let tags: Vec<&str> = event.tags().iter().map(Tag::get).collect();
     let recorded_at = Timestamp::new(event.recorded_at())?;
 
-    lock::acquire(connection).await?;
+    lock::acquire(&mut *connection).await?;
+    laps.locked();
     sqlx::query(INSERT_EVENT)
         .bind(Uuid::from_bytes(event.id().to_bytes()))
         .bind(event.kind().get())
@@ -223,6 +230,7 @@ pub(crate) async fn record_under_lock(
         .bind(recorded_at)
         .execute(connection)
         .await?;
+    laps.timings.insert = laps.lap();
 
     Ok(())
 }

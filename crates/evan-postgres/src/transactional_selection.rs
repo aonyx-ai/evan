@@ -251,7 +251,13 @@ impl TransactionalSelection {
             .map_err(database::append_error)?;
         require_read_committed(connection).await?;
 
-        guard::record_unless_selected(connection, &event, &self.query, self.position)
+        guard::record_unless_selected(
+            connection,
+            &event,
+            &self.query,
+            self.position,
+            &mut crate::timings::Laps::start(),
+        )
             .await
             .map_err(database::append_error)
     }

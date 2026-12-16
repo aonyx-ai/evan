@@ -85,11 +85,20 @@ impl Guard {
     /// Returns the error of the driver if a statement fails. The transaction
     /// is then dropped, and the database rolls it back.
     async fn record(&self, event: &Event) -> Result<AppendOutcome, sqlx::Error> {
+        let mut laps = crate::timings::Laps::start();
         let mut transaction = self.pool.begin_with(lock::BEGIN_READ_COMMITTED).await?;
+        laps.timings.begin = laps.lap();
 
-        let outcome =
-            record_unless_selected(&mut transaction, event, &self.query, self.position).await?;
+        let outcome = record_unless_selected(
+            &mut transaction,
+            event,
+            &self.query,
+            self.position,
+            &mut laps,
+        )
+        .await?;
         transaction.commit().await?;
+        laps.committed();
 
         Ok(outcome)
     }
@@ -192,16 +201,19 @@ pub(crate) async fn record_unless_selected(
     event: &Event,
     query: &Query,
     position: i64,
+    laps: &mut crate::timings::Laps,
 ) -> Result<AppendOutcome, sqlx::Error> {
     let id = Uuid::from_bytes(event.id().to_bytes());
     let recorded_at = Timestamp::new(event.recorded_at())?;
 
-    lock::acquire(connection).await?;
+    lock::acquire(&mut *connection).await?;
+    laps.locked();
     let inserted = insert_event_unless_selected(event, recorded_at, query, position)
         .build()
         .execute(&mut *connection)
         .await?
         .rows_affected();
+    laps.timings.insert = laps.lap();
     if inserted > 0 {
         return Ok(AppendOutcome::Recorded);
     }
@@ -210,6 +222,7 @@ pub(crate) async fn record_unless_selected(
         .bind(id)
         .fetch_one(connection)
         .await?;
+    laps.timings.exists = laps.lap();
     if exists {
         return Ok(AppendOutcome::Recorded);
     }
