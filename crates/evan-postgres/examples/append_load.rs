@@ -12,13 +12,30 @@
 //! `--events` events. Each run copies it into `evan_load`, so that each run
 //! starts from the same log. `--mode plain` appends without a condition.
 //! `--mode conditional` selects the events of one tag and appends through
-//! the selection, as a decision does.
+//! the selection, as a decision does. `--mode mixed` makes each append
+//! conditional with the probability `--share`.
+//!
+//! Without `--rate`, each writer appends as fast as it can. With `--rate`,
+//! one task creates appends at random times, with that mean rate in appends
+//! per second, and the writers take them from one queue. The time of an
+//! append then starts at its arrival, so it includes the wait for a writer.
+//!
+//! With `--delay-ms`, the pool connects through a proxy in this process. The
+//! proxy holds each reply of the server for that time, so that each statement
+//! costs one round trip of that length. A thread that spins on the clock
+//! sends the replies, because the timers of the kernel in a container are
+//! too coarse for a delay of a few milliseconds.
 #![allow(clippy::print_stdout, clippy::expect_used, clippy::unwrap_used, missing_docs)]
 #![allow(clippy::missing_docs_in_private_items, clippy::missing_panics_doc)]
 
+use std::collections::VecDeque;
+use std::io::{Read, Write};
+use std::net::{Shutdown, TcpListener, TcpStream};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
+
+use tokio::sync::{Mutex, mpsc};
 
 use evan::{AppendOutcome, Event, Kind, Log, Query, QueryItem, Tag};
 use evan_postgres::Store;
@@ -37,6 +54,7 @@ const PAYLOAD_BYTES: usize = 256;
 enum Mode {
     Plain,
     Conditional,
+    Mixed,
 }
 
 #[derive(Debug)]
@@ -46,6 +64,19 @@ struct Args {
     seconds: u64,
     warmup: u64,
     events: u64,
+    rate: Option<f64>,
+    share: f64,
+    delay: Option<Duration>,
+}
+
+impl Args {
+    fn share(&self) -> f64 {
+        match self.mode {
+            Mode::Plain => 0.0,
+            Mode::Conditional => 1.0,
+            Mode::Mixed => self.share,
+        }
+    }
 }
 
 fn args() -> Args {
@@ -55,6 +86,9 @@ fn args() -> Args {
         seconds: 30,
         warmup: 5,
         events: 500_000,
+        rate: None,
+        share: 25.0 / 85.0,
+        delay: None,
     };
     let mut iter = std::env::args().skip(1);
     while let Some(flag) = iter.next() {
@@ -64,10 +98,18 @@ fn args() -> Args {
             "--seconds" => args.seconds = value.parse().expect("--seconds"),
             "--warmup" => args.warmup = value.parse().expect("--warmup"),
             "--events" => args.events = value.parse().expect("--events"),
+            "--rate" => args.rate = Some(value.parse().expect("--rate")),
+            "--share" => args.share = value.parse().expect("--share"),
+            "--delay-ms" => {
+                args.delay = Some(Duration::from_secs_f64(
+                    value.parse::<f64>().expect("--delay-ms") / 1000.0,
+                ));
+            }
             "--mode" => {
                 args.mode = match value.as_str() {
                     "plain" => Mode::Plain,
                     "conditional" => Mode::Conditional,
+                    "mixed" => Mode::Mixed,
                     other => panic!("unknown mode {other}"),
                 }
             }
@@ -75,6 +117,97 @@ fn args() -> Args {
         }
     }
     args
+}
+
+/// A reply of the server that the proxy sends at `due`
+struct Reply {
+    due: Instant,
+    client: Arc<TcpStream>,
+    bytes: Vec<u8>,
+}
+
+/// Starts a proxy to `upstream` that delays each reply, and returns its port
+fn start_proxy(upstream: String, delay: Duration) -> u16 {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind proxy");
+    let port = listener.local_addr().expect("proxy address").port();
+    let (sender, receiver) = std::sync::mpsc::channel::<Reply>();
+
+    std::thread::spawn(move || {
+        let mut queue = VecDeque::new();
+        loop {
+            if queue.is_empty() {
+                let Ok(reply) = receiver.recv() else {
+                    return;
+                };
+                queue.push_back(reply);
+            }
+            while let Ok(reply) = receiver.try_recv() {
+                queue.push_back(reply);
+            }
+            let Some(front) = queue.front() else {
+                continue;
+            };
+            if Instant::now() < front.due {
+                std::hint::spin_loop();
+                continue;
+            }
+            let reply = queue.pop_front().expect("front");
+            if reply.bytes.is_empty() {
+                let _ = reply.client.shutdown(Shutdown::Write);
+            } else {
+                let _ = (&*reply.client).write_all(&reply.bytes);
+            }
+        }
+    });
+
+    std::thread::spawn(move || {
+        for client in listener.incoming() {
+            let client = client.expect("accept");
+            let server = TcpStream::connect(&upstream).expect("connect upstream");
+            client.set_nodelay(true).expect("nodelay");
+            server.set_nodelay(true).expect("nodelay");
+            let client = Arc::new(client);
+            let server = Arc::new(server);
+
+            let (from, to) = (Arc::clone(&client), Arc::clone(&server));
+            std::thread::spawn(move || {
+                let _ = std::io::copy(&mut &*from, &mut &*to);
+                let _ = to.shutdown(Shutdown::Write);
+            });
+
+            let sender = sender.clone();
+            std::thread::spawn(move || {
+                let mut buffer = vec![0_u8; 64 * 1024];
+                loop {
+                    let read = (&*server).read(&mut buffer).unwrap_or(0);
+                    let reply = Reply {
+                        due: Instant::now() + delay,
+                        client: Arc::clone(&client),
+                        bytes: buffer[..read].to_vec(),
+                    };
+                    if sender.send(reply).is_err() || read == 0 {
+                        return;
+                    }
+                }
+            });
+        }
+    });
+
+    port
+}
+
+/// Returns the URL of `url` with the host and port of the proxy
+fn through_proxy(url: &str, port: u16) -> String {
+    let (credentials, rest) = url.rsplit_once('@').expect("the URL needs a host");
+    let (_, path) = rest.split_once('/').expect("the URL needs a database");
+    format!("{credentials}@127.0.0.1:{port}/{path}")
+}
+
+/// Returns the host and port of `url`
+fn host_of(url: &str) -> String {
+    let (_, rest) = url.rsplit_once('@').expect("the URL needs a host");
+    let (host, _) = rest.split_once('/').expect("the URL needs a database");
+    host.to_owned()
 }
 
 fn url_of(admin: &str, database: &str) -> String {
@@ -156,56 +289,142 @@ fn query(account: u64) -> Query {
 
 #[derive(Debug, Default)]
 struct WriterResult {
+    plain: Vec<Duration>,
+    conditional: Vec<Duration>,
     appends: Vec<Duration>,
     selects: Vec<Duration>,
     outdated: u64,
 }
 
-async fn writer(
+impl WriterResult {
+    fn extend(&mut self, other: Self) {
+        self.plain.extend(other.plain);
+        self.conditional.extend(other.conditional);
+        self.appends.extend(other.appends);
+        self.selects.extend(other.selects);
+        self.outdated += other.outdated;
+    }
+
+    fn count(&self) -> usize {
+        self.plain.len() + self.conditional.len()
+    }
+}
+
+/// One append that a writer performs
+#[derive(Clone, Copy, Debug)]
+struct Job {
+    arrival: Instant,
+    conditional: bool,
+    account: u64,
+    region: u64,
+    n: u64,
+}
+
+/// A generator of random numbers that needs no dependency
+struct XorShift(u64);
+
+impl XorShift {
+    fn next(&mut self) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0
+    }
+
+    fn unit(&mut self) -> f64 {
+        (self.next() >> 11) as f64 / (1_u64 << 53) as f64
+    }
+
+    fn job(&mut self, arrival: Instant, share: f64, seq: &AtomicU64) -> Job {
+        let state = self.next();
+        Job {
+            arrival,
+            conditional: self.unit() < share,
+            account: state % ACCOUNTS,
+            region: (state >> 20) % REGIONS,
+            n: seq.fetch_add(1, Ordering::Relaxed),
+        }
+    }
+}
+
+async fn perform(log: &Log, job: Job, measure_from: Instant, result: &mut WriterResult) {
+    if job.conditional {
+        let selection = log.select(&query(job.account)).await.expect("select");
+        let selected = Instant::now();
+        let outcome = selection
+            .append(event(0, job.account, job.region))
+            .await
+            .expect("append");
+        if job.arrival >= measure_from {
+            result.selects.push(selected - job.arrival);
+            result.appends.push(selected.elapsed());
+            result.conditional.push(job.arrival.elapsed());
+            if outcome == AppendOutcome::SelectionOutdated {
+                result.outdated += 1;
+            }
+        }
+    } else {
+        log.append(event(job.n % KINDS, job.account, job.region))
+            .await
+            .expect("append");
+        if job.arrival >= measure_from {
+            result.plain.push(job.arrival.elapsed());
+        }
+    }
+}
+
+/// Appends as fast as it can until `until`
+async fn closed_writer(
     log: Log,
-    mode: Mode,
+    share: f64,
     index: u64,
     measure_from: Instant,
     until: Instant,
     seq: Arc<AtomicU64>,
 ) -> WriterResult {
     let mut result = WriterResult::default();
-    let mut state = index.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
+    let mut random = XorShift(index.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
     while Instant::now() < until {
-        state ^= state << 13;
-        state ^= state >> 7;
-        state ^= state << 17;
-        let account = state % ACCOUNTS;
-        let region = (state >> 20) % REGIONS;
-        let n = seq.fetch_add(1, Ordering::Relaxed);
-        let started = Instant::now();
-        match mode {
-            Mode::Plain => {
-                log.append(event(n % KINDS, account, region))
-                    .await
-                    .expect("append");
-                if started >= measure_from {
-                    result.appends.push(started.elapsed());
-                }
-            }
-            Mode::Conditional => {
-                let selection = log.select(&query(account)).await.expect("select");
-                let selected = Instant::now();
-                let outcome = selection
-                    .append(event(0, account, region))
-                    .await
-                    .expect("append");
-                if started >= measure_from {
-                    result.selects.push(selected - started);
-                    result.appends.push(selected.elapsed());
-                    if outcome == AppendOutcome::SelectionOutdated {
-                        result.outdated += 1;
-                    }
-                }
-            }
-        }
+        let job = random.job(Instant::now(), share, &seq);
+        perform(&log, job, measure_from, &mut result).await;
     }
     result
+}
+
+/// Takes appends from the queue until the queue closes
+async fn queue_writer(
+    log: Log,
+    queue: Arc<Mutex<mpsc::UnboundedReceiver<Job>>>,
+    measure_from: Instant,
+) -> WriterResult {
+    let mut result = WriterResult::default();
+    loop {
+        let Some(job) = queue.lock().await.recv().await else {
+            break;
+        };
+        perform(&log, job, measure_from, &mut result).await;
+    }
+    result
+}
+
+/// Creates appends at random times with a mean of `rate` per second
+async fn arrivals(
+    rate: f64,
+    share: f64,
+    until: Instant,
+    seq: Arc<AtomicU64>,
+    sender: mpsc::UnboundedSender<Job>,
+) {
+    let mut random = XorShift(0x2545_F491_4F6C_DD1D);
+    let mut next = Instant::now();
+    while next < until {
+        tokio::time::sleep_until(next.into()).await;
+        sender
+            .send(random.job(next, share, &seq))
+            .expect("queue");
+        let gap = -(1.0 - random.unit()).ln() / rate;
+        next += Duration::from_secs_f64(gap);
+    }
 }
 
 fn ms(duration: Duration) -> f64 {
@@ -223,11 +442,12 @@ fn percentiles(mut values: Vec<Duration>) -> String {
     };
     let mean = values.iter().sum::<Duration>() / u32::try_from(values.len()).unwrap();
     format!(
-        "mean {:7.3}  p50 {:7.3}  p95 {:7.3}  p99 {:7.3}",
+        "mean {:7.3}  p50 {:7.3}  p95 {:7.3}  p99 {:7.3}  max {:8.3}",
         ms(mean),
         at(0.5),
         at(0.95),
-        at(0.99)
+        at(0.99),
+        ms(values[values.len() - 1])
     )
 }
 
@@ -242,6 +462,10 @@ async fn main() {
     prepare(&admin, args.events).await;
 
     let url = url_of(&admin, DATABASE);
+    let url = match args.delay {
+        None => url,
+        Some(delay) => through_proxy(&url, start_proxy(host_of(&url), delay)),
+    };
     let pool = PgPoolOptions::new()
         .max_connections(u32::try_from(args.writers).unwrap() + 2)
         .min_connections(u32::try_from(args.writers).unwrap())
@@ -262,18 +486,29 @@ async fn main() {
     let measure_from = start + Duration::from_secs(args.warmup);
     let until = measure_from + Duration::from_secs(args.seconds);
     let seq = Arc::new(AtomicU64::new(0));
-    let handles: Vec<_> = (0..args.writers)
-        .map(|index| {
-            tokio::spawn(writer(
-                log.clone(),
-                args.mode,
-                index as u64 + 1,
-                measure_from,
-                until,
-                Arc::clone(&seq),
-            ))
-        })
-        .collect();
+    let share = args.share();
+    let handles: Vec<_> = match args.rate {
+        None => (0..args.writers)
+            .map(|index| {
+                tokio::spawn(closed_writer(
+                    log.clone(),
+                    share,
+                    index as u64 + 1,
+                    measure_from,
+                    until,
+                    Arc::clone(&seq),
+                ))
+            })
+            .collect(),
+        Some(rate) => {
+            let (sender, receiver) = mpsc::unbounded_channel();
+            let queue = Arc::new(Mutex::new(receiver));
+            tokio::spawn(arrivals(rate, share, until, Arc::clone(&seq), sender));
+            (0..args.writers)
+                .map(|_| tokio::spawn(queue_writer(log.clone(), Arc::clone(&queue), measure_from)))
+                .collect()
+        }
+    };
 
     tokio::time::sleep_until(measure_from.into()).await;
     let _ = timings::take();
@@ -290,14 +525,9 @@ async fn main() {
         .await
         .expect("reset wal");
 
-    let mut appends = Vec::new();
-    let mut selects = Vec::new();
-    let mut outdated = 0;
+    let mut result = WriterResult::default();
     for handle in handles {
-        let result = handle.await.expect("writer");
-        appends.extend(result.appends);
-        selects.extend(result.selects);
-        outdated += result.outdated;
+        result.extend(handle.await.expect("writer"));
     }
     let samples = timings::take();
     let elapsed = Duration::from_secs(args.seconds);
@@ -305,21 +535,27 @@ async fn main() {
     let held: Duration = samples.iter().map(|sample| sample.held).sum();
     println!();
     println!(
-        "writers {}  mode {:?}  log {} events  window {} s",
-        args.writers, args.mode, before, args.seconds
+        "writers {}  mode {:?}  share {:.3}  rate {:?}  delay {:?}  log {} events  window {} s",
+        args.writers, args.mode, share, args.rate, args.delay, before, args.seconds
     );
     println!(
-        "appends/s {:9.1}  appends {}  outdated {}  lock busy {:5.1} %",
-        appends.len() as f64 / args.seconds as f64,
-        appends.len(),
-        outdated,
+        "appends/s {:9.1}  plain {}  conditional {}  outdated {}  lock busy {:5.1} %",
+        result.count() as f64 / args.seconds as f64,
+        result.plain.len(),
+        result.conditional.len(),
+        result.outdated,
         100.0 * held.as_secs_f64() / elapsed.as_secs_f64()
     );
-    println!("client, ms");
-    println!("  append  {}", percentiles(appends));
-    if args.mode == Mode::Conditional {
-        println!("  select  {}", percentiles(selects));
-    }
+    let mut all = result.plain.clone();
+    all.extend(result.conditional.iter().copied());
+    println!("client, ms, from the arrival");
+    println!("  all     {}", percentiles(all));
+    println!("  plain   {}", percentiles(result.plain));
+    println!("  cond    {}", percentiles(result.conditional));
+    println!("client, ms, of the conditional appends");
+    println!("  select  {}", percentiles(result.selects));
+    println!("  append  {}", percentiles(result.appends));
+    println!("client, ms, of each append that owns its transaction");
     println!("  begin   {}", percentiles(column(&samples, |s| s.begin)));
     println!("  lock    {}", percentiles(column(&samples, |s| s.lock)));
     println!("  insert  {}", percentiles(column(&samples, |s| s.insert)));

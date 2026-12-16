@@ -12,6 +12,16 @@
 #
 #   DATABASE_URL=postgres://postgres:postgres@localhost:54377/postgres \
 #     crates/evan-postgres/examples/append_load.sh
+#
+# The runs of the target add a delay of 2 ms to each statement, with the mix
+# of 25 conditional and 60 plain appends in each second. They connect to the
+# address of the container and not to the forwarded port, because the port
+# forwarding of Docker adds its own delay:
+#
+#   ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' evan-load)
+#   export DATABASE_URL=postgres://postgres:postgres@$ip:5432/postgres
+#   ./target/release/examples/append_load --writers 50 --mode mixed --delay-ms 2 --seconds 30 --warmup 10
+#   ./target/release/examples/append_load --writers 50 --mode mixed --rate 85 --delay-ms 2 --seconds 60 --warmup 10
 set -euo pipefail
 
 seconds="${SECONDS_PER_RUN:-30}"

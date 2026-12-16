@@ -23,7 +23,7 @@ thiserror = { workspace = true }
 [dev-dependencies]
 # The tests need a runtime, and the library enables none.
 sqlx = { workspace = true, features = ["runtime-tokio"] }
-tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "time"] }
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "sync", "time"] }
 
 [lints]
 workspace = true
