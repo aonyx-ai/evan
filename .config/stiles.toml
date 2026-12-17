@@ -9,4 +9,4 @@ ignore = ["/tools/rakko/"]
 # together.
 [[lints]]
 git = "https://github.com/aonyx-ai/stiles-aonyx-rules"
-rev = "764333ada2cdbfe1391dc9a9389718ade61181f2"
+rev = "65afe0887feb808db3633bf7a9110c533ccf109b"

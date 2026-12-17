@@ -60,9 +60,9 @@ checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
 
 [[package]]
 name = "aonyx-rakko-baseline"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ce29b6bd899ef628f5f2c759c95464122fc6e232c097a0e9f2c30d01db3a5e6e"
+checksum = "629e3dd0eb6729624a923f1086cd568b12470886a11f74c8e0a229a73a9e7a9a"
 dependencies = [
  "aonyx-rakko-check-mise-lock",
  "aonyx-rakko-check-renovate-config",
@@ -79,9 +79,9 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-build-internal-docs"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ec44274e107d150007941e5e587bc676da5d85b762a90fb6bee1e9bdd4411b6b"
+checksum = "c8ca0f662e7fede19146723cce7380c822a69e8a68599929ccd330e6bb13f34e"
 dependencies = [
  "aonyx-rakko-cargo",
  "rakko",
@@ -91,9 +91,9 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-cargo"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f9fc438582ce874e588b22be7275a3cc8ccb6e9b80854c44d79c390de2a672c5"
+checksum = "7699f038a954d6aaac0d7688c45d07acd1869eec8c9fe39338e8935a309937eb"
 dependencies = [
  "bon",
  "getset",
@@ -109,9 +109,9 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-check-crate-owners"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "05d5a6ac4de3a34c191db8eae80ce3fe3d73b8830a59de50481f92a7149f66bc"
+checksum = "f9acde35d2e52bffc90338368ae4971697d526a048b699c134ac7fd026b10fe7"
 dependencies = [
  "aonyx-rakko-cargo",
  "bon",
@@ -128,9 +128,9 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-check-dependencies"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9463cdf6b50064dbebd8c6612c8bcad0a9f49da379ec6a05dbc589d595de0029"
+checksum = "f7d242eb552f47e0d321c8f6c28a722141ae5a3be6ba6da104bb39a1c901b0e7"
 dependencies = [
  "aonyx-rakko-cargo",
  "bon",
@@ -145,9 +145,9 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-check-latest-deps"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8d5ea339bb425cb79744f1653c7b9023f5fd0fc4c8803686fe507a7a8ec852b9"
+checksum = "f29fb94e30c9f86aaf7883dc944e34b4bda18ee38e6fae2f6a5ee2e0c8a1f7f9"
 dependencies = [
  "aonyx-rakko-cargo",
  "aonyx-rakko-nextest",
@@ -159,9 +159,9 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-check-minimal-deps"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "47476f21d103ff1399d1f710c93daf8143f737eaec214b2417ae235f58ebcf9c"
+checksum = "66bd2dd9ba67f50195905de330a5cd8b87a2830297b7a7d6624807d61bda13fe"
 dependencies = [
  "aonyx-rakko-cargo",
  "aonyx-rakko-nextest",
@@ -173,9 +173,9 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-check-mise-lock"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5647472907e82081c65afa6fa44a7884fda5f6079fa5c95065b871b2645df8c2"
+checksum = "68421f1e8ea009dd06b3fcf4c9de1604cf6fbc3cd502800b8e823e7a76870990"
 dependencies = [
  "aonyx-rakko-worktree",
  "bon",
@@ -192,9 +192,9 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-check-msrv"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bf1a1799cabe66457b5592aee7d094777adfd41ac21d1f49cf4b27ec45e21721"
+checksum = "b09e3f5e449871fcc37dfc12ff8951069ccbbb3717c72d79da520668907c2bb5"
 dependencies = [
  "aonyx-rakko-cargo",
  "rakko",
@@ -204,10 +204,11 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-check-renovate-config"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8992bd0fa26f6067d9ce31903d4be3a6222d59306704962c7c19c86ace58d01f"
+checksum = "5d16615f36b8cdb332c0db950d7832ff5790687a8f963498c72ac26e454dacb3"
 dependencies = [
+ "aonyx-rakko-node",
  "bon",
  "getset",
  "rakko",
@@ -220,9 +221,9 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-check-unused-deps"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "27ae93ff1b9727d3c94d323fbf0062d9ac8cbd5d28b8fb1a7ddb51cb8005f9c5"
+checksum = "336e0f6a8f4eb17190e8c029f33fe3ea1f110f39a71a25ebc9c6a2a1c1ae8989"
 dependencies = [
  "aonyx-rakko-cargo",
  "bon",
@@ -236,10 +237,11 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-format-json"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9df20543cf4b55a2dbf9d3056c20f1016ab381defb726767e158f4bd3a3072e0"
+checksum = "d1091cc178f87da6dafd8e002b2e50739bd0b1d0fab316b27d865b9358f7516e"
 dependencies = [
+ "aonyx-rakko-node",
  "aonyx-rakko-prettier",
  "getset",
  "rakko",
@@ -249,10 +251,11 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-format-markdown"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c293d0a184615207c93f72bb715672e2897b3d67e4e310b3e68100654083670a"
+checksum = "cbddf0c638d1f25a041994f61ba5b0ec98c9911e885499d169dbc3242a85221d"
 dependencies = [
+ "aonyx-rakko-node",
  "aonyx-rakko-prettier",
  "getset",
  "rakko",
@@ -262,9 +265,9 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-format-rust"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7d2f32465c8920008d6ff85a0fc29be1a914314586adc77041cb594a99808988"
+checksum = "465f7c6d39ba4b00fb35abd2dc29d78b136f3671c296e8e9ca036261fdbc0a15"
 dependencies = [
  "aonyx-rakko-cargo",
  "bon",
@@ -276,9 +279,9 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-format-toml"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cc7617218823ec16414bf6099efe95463001044763eff12f485b526b40ed7fec"
+checksum = "ebe4ab61d7027c5cbd2a157f2330b6027b00634306543c9eb8dc9f839be9bb49"
 dependencies = [
  "aonyx-rakko-taplo",
  "getset",
@@ -289,10 +292,11 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-format-yaml"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "83cf48729538c246b312a30a4aaeb6c7cfba05fc62d8a88c41ef3ddf40277c6e"
+checksum = "c847a34041a7d315eaa1f350d229732cb02ed8438a9a5d8c6e762196f3ea979d"
 dependencies = [
+ "aonyx-rakko-node",
  "aonyx-rakko-prettier",
  "getset",
  "rakko",
@@ -302,9 +306,9 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-lint-github-actions"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8985cd7b1c489da5c0be8c945977454f1eeec7fb5acabd255ea194e52e65114d"
+checksum = "28a5a181bf1b1ddbc843acea406aafed8d410873b1fbb7c71bd7259e00548c07"
 dependencies = [
  "bon",
  "getset",
@@ -318,10 +322,11 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-lint-markdown"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9fde766f0cfd39c2aa381c2a5f9a9e89f8433fd1ffee3c5b8df742b67aec8e0c"
+checksum = "e28fdcad247f1511bd7b834f61993509fee34ae4281d05aa37e4d924d5e9d6ba"
 dependencies = [
+ "aonyx-rakko-node",
  "bon",
  "getset",
  "rakko",
@@ -335,9 +340,9 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-lint-rust"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3bdc9bd6eddea42632320af42832288cfa135fb3dbbf67c0fc44b87f01c609e3"
+checksum = "ec495d73a4ccd8e0e5a046427f9ce93e4e5571a7c8c56d945f34cdd187219fa0"
 dependencies = [
  "aonyx-rakko-cargo",
  "rakko",
@@ -347,9 +352,9 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-lint-stiles"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b27b771b88df365e6b52a92b1b64566ca1ed8a8416ae2e20b5b12398bb30f4bc"
+checksum = "61af75a305d8fa545d0c9976878be38ca3e2e3dc593bd544007ffb1d24a0828b"
 dependencies = [
  "bon",
  "getset",
@@ -362,9 +367,9 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-lint-toml"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b5e8c9db0a9bbccb0536e69453aacb41beb32baff6072b7fb0a818efbbe9933d"
+checksum = "14d83fe6b465193d9aa9cc04b326cff3ce50d283dc85b9ecd2a5421efae02b57"
 dependencies = [
  "aonyx-rakko-taplo",
  "rakko",
@@ -374,9 +379,9 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-lint-yaml"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "59fb7aac49ab91eca8adf667dd5de6a06e979d346dd9fded90710aa9330aff6b"
+checksum = "632935773c327f40b30f40d65df47aa26f34a0c3aa59b5d7ca1c55dacfd42ee4"
 dependencies = [
  "bon",
  "getset",
@@ -388,9 +393,9 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-nextest"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "599cb90eaf6cf10a7c4aa0f8d0bd4619851efde571d3161b7da6d39428676274"
+checksum = "7afaf9b13eadd89b72052d8fba7abf1157b4ccbb8819c9bdfd4ecf59ead68341"
 dependencies = [
  "aonyx-rakko-cargo",
  "bon",
@@ -403,20 +408,33 @@ dependencies = [
 ]
 
 [[package]]
-name = "aonyx-rakko-pre-commit"
+name = "aonyx-rakko-node"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a6896e8d878ff7b4942ec977f28ce1c5ed6a8da37433277ed8a3eb64fbfb3190"
+checksum = "704b90080bd843ba128874a9ab16569a1ea5cb39fb2e66a8ecfe7cf50a577360"
+dependencies = [
+ "bon",
+ "rakko",
+ "rakko-tool",
+ "thiserror",
+]
+
+[[package]]
+name = "aonyx-rakko-pre-commit"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7778854ecd3a17038f3a0dac6a826117af6465a7228251a251865304a29de330"
 dependencies = [
  "rakko",
 ]
 
 [[package]]
 name = "aonyx-rakko-prettier"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b2effe80225b25c998c45b766cfef7a1459c27c723cfe5683f8a5d5bb38b5abf"
+checksum = "28cf637bf7c748a887747ffd3e8738994ee5eac3041265202d070d84e2968c5f"
 dependencies = [
+ "aonyx-rakko-node",
  "bon",
  "getset",
  "rakko",
@@ -428,9 +446,9 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-rust"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bf246b2b42b8d3ed001d62a061e492bbfdfd1623f10f17b19ce9e98f48871ed8"
+checksum = "3fd4c6310d61ed989e5686581a3d07468520bdfb7851fb8614727e3bad36c041"
 dependencies = [
  "aonyx-rakko-build-internal-docs",
  "aonyx-rakko-check-crate-owners",
@@ -446,9 +464,9 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-rust-library"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7bc34fe9bcdfbc3a12278db3c49f30dc060af7f4a5708ac5bfcd5c785be5ea1"
+checksum = "705ae56439c804ace9a817d115e57843bb088c4e317503c90454162e3cefc220"
 dependencies = [
  "aonyx-rakko-check-minimal-deps",
  "aonyx-rakko-check-msrv",
@@ -459,9 +477,9 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-taplo"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "231c044438c91753d406ba108b3817f9e513fcf16e71cf4f39db5169896c993c"
+checksum = "61709e37401cf5cb449a14c8759139dfdfa621ffda6cb644e9af1a0e3c78ba26"
 dependencies = [
  "bon",
  "getset",
@@ -473,9 +491,9 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-test-rust"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "08e0d0535d08fa58ea7113098bb94b02c045d6d6e934e19a49676b6a5041593e"
+checksum = "9e69337c1190e5c21d12ddba4f0ddf61aa873e601328760143111f936b4afc32"
 dependencies = [
  "aonyx-rakko-cargo",
  "aonyx-rakko-nextest",
@@ -486,9 +504,9 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-test-rust-docs"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5ba9fce24a8809acce231a03a1ad026749b77552cbd573b9481c1aa59ed20785"
+checksum = "868992bbd55c4b9d088919acaf1dc0b8350cee71a64db9f54b1a50dabf8b2e2e"
 dependencies = [
  "aonyx-rakko-cargo",
  "bon",
@@ -500,9 +518,9 @@ dependencies = [
 
 [[package]]
 name = "aonyx-rakko-worktree"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "95646ec16a5f2b0f3be2fd2812e800b490f6cca2d4155b377af5358fe9b038b9"
+checksum = "600938a9e43fa57721cdf15e4f1620098047024a67f463d5c1c337998f9505c4"
 dependencies = [
  "getset",
  "kawauso-process",
@@ -1589,9 +1607,9 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "rakko"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "057ddf4d9159afa304002c0ffec5a2833df3386bd82491e4e94570817fced4a3"
+checksum = "2f43df822b06acff8022a0f887a38c6a1f3746620bb64f151b63084f4342a3b0"
 dependencies = [
  "bon",
  "dunce",
@@ -1603,9 +1621,9 @@ dependencies = [
 
 [[package]]
 name = "rakko-cli"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5ea6088513f38b47b0dd55859f01d53dfb6d9653ef5d6f459a35cb0fdce8ad2c"
+checksum = "f81ae2894b5ac7410a63ab1bc50b13be7997cd1aad4049619c2673749178b787"
 dependencies = [
  "bon",
  "clap",
@@ -1635,9 +1653,9 @@ dependencies = [
 
 [[package]]
 name = "rakko-tool"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "946ea368bab41ffe950c365316679fd76e06ca4e9e89c01c8a568c2672dd3f2f"
+checksum = "d50682b6eecbb3416f64a6efca08cb04522ce0f3c51e4c43e8cc51c8def75380"
 dependencies = [
  "bon",
  "dunce",
