@@ -1,0 +1,27 @@
+
+variant string
+writers 1  mode Conditional  share 1.000  rate None  delay None  log 500000 events  window 30 s
+appends/s     300.2  plain 0  conditional 9007  outdated 0  lock busy   0.0 %
+client, ms, from the arrival
+  all     mean   3.329  p50   3.285  p95   5.005  p99   7.054  max  137.042
+  plain   -
+  cond    mean   3.329  p50   3.285  p95   5.005  p99   7.054  max  137.042
+client, ms, of the conditional appends
+  select  mean   1.256  p50   1.219  p95   1.816  p99   2.373  max   20.995
+  append  mean   2.073  p50   2.075  p95   3.143  p99   5.250  max  134.620
+client, ms, of each append that owns its transaction
+  begin   mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+  lock    mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+  insert  mean   2.063  p50   2.066  p95   3.133  p99   5.236  max  134.600
+  commit  mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+  held    mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+wal flushes 8777  mean 1.342 ms  appends per flush 1.03
+wal per append: records 7.00  full page images 0.00  bytes 889
+server, ms (pg_stat_statements)
+  mean   0.595  max    2.481  calls    9007  SELECT position, id, kind, tags, payload, metadata, recorded_at FROM e
+  mean   0.035  max    0.267  calls    9007  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.012  max    0.130  calls    9007  SELECT COALESCE(MAX(position), $1) FROM evan_events
+  mean   0.003  max    0.048  calls    9007  SELECT EXISTS (SELECT $1 FROM evan_events WHERE id = $2::uuid)
+  mean   0.002  max    0.042  calls    9007  SET TRANSACTION ISOLATION LEVEL READ COMMITTED
+  mean   0.002  max    0.059  calls    9007  SELECT pg_advisory_xact_lock($1)
+other containers above 5 % of a processor: 

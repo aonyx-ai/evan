@@ -1,0 +1,28 @@
+
+variant string
+writers 50  mode Mixed  share 0.294  rate None  delay Some(2ms)  log 500000 events  window 30 s
+appends/s     626.1  plain 13265  conditional 5519  outdated 9  lock busy   0.0 %
+client, ms, from the arrival
+  all     mean  79.835  p50  69.045  p95 137.969  p99 327.692  max  620.310
+  plain   mean  77.609  p50  66.172  p95 137.236  p99 324.907  max  620.310
+  cond    mean  85.185  p50  75.039  p95 139.805  p99 330.401  max  617.975
+client, ms, of the conditional appends
+  select  mean   9.255  p50   9.110  p95  10.816  p99  11.863  max   50.223
+  append  mean  75.930  p50  65.846  p95 130.464  p99 322.282  max  609.342
+client, ms, of each append that owns its transaction
+  begin   mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+  lock    mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+  insert  mean  77.082  p50  66.083  p95 135.639  p99 324.625  max  620.296
+  commit  mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+  held    mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+wal flushes 18879  mean 1.274 ms  appends per flush 1.00
+wal per append: records 7.16  full page images 0.00  bytes 915
+server, ms (pg_stat_statements)
+  mean  70.319  max  599.268  calls   18826  SELECT pg_advisory_xact_lock($1)
+  mean   1.661  max    5.310  calls    5519  SELECT position, id, kind, tags, payload, metadata, recorded_at FROM e
+  mean   0.056  max    3.401  calls   13297  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.121  max    2.406  calls    5529  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.025  max    1.521  calls    5517  SELECT COALESCE(MAX(position), 0) FROM evan_events
+  mean   0.004  max    0.854  calls   18784  SET TRANSACTION ISOLATION LEVEL READ COMMITTED
+  mean   0.005  max    0.715  calls    5529  SELECT EXISTS (SELECT $1 FROM evan_events WHERE id = $2::uuid)
+other containers above 5 % of a processor: supabase_kong_orchestrator-reverent-noether-1a0-885420 5.07% 

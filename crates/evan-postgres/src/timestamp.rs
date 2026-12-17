@@ -75,6 +75,11 @@ impl Timestamp {
         Ok(Self { time, microseconds })
     }
 
+    /// Returns the number of microseconds after the epoch of PostgreSQL
+    pub(crate) const fn microseconds(self) -> i64 {
+        self.microseconds
+    }
+
     /// Returns the time of the timestamp
     pub(crate) const fn get(self) -> SystemTime {
         self.time

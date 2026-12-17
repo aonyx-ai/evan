@@ -1,0 +1,28 @@
+
+variant string
+writers 50  mode Mixed  share 0.294  rate Some(85.0)  delay Some(5ms)  log 500000 events  window 60 s
+appends/s      83.6  plain 3563  conditional 1453  outdated 0  lock busy   0.0 %
+client, ms, from the arrival
+  all     mean  25.601  p50  20.216  p95  46.532  p99  55.724  max   78.906
+  plain   mean  19.248  p50  17.854  p95  29.461  p99  37.945  max   53.802
+  cond    mean  41.179  p50  40.026  p95  53.680  p99  61.610  max   78.906
+client, ms, of the conditional appends
+  select  mean  22.743  p50  21.986  p95  29.421  p99  35.979  max   49.276
+  append  mean  18.436  p50  17.026  p95  27.929  p99  38.225  max   56.637
+client, ms, of each append that owns its transaction
+  begin   mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+  lock    mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+  insert  mean  18.140  p50  16.722  p95  28.237  p99  37.161  max   56.631
+  commit  mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+  held    mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+wal flushes 4985  mean 3.245 ms  appends per flush 1.01
+wal per append: records 7.05  full page images 0.00  bytes 900
+server, ms (pg_stat_statements)
+  mean   1.399  max   30.708  calls    5017  SELECT pg_advisory_xact_lock(1702257006)
+  mean   2.117  max   15.426  calls    1454  SELECT position, id, kind, tags, payload, metadata, recorded_at FROM e
+  mean   0.201  max   18.191  calls    3563  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.215  max    9.294  calls    1454  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.090  max    7.492  calls    1453  SELECT COALESCE(MAX(position), 0) FROM evan_events
+  mean   0.011  max    0.801  calls    5014  SET TRANSACTION ISOLATION LEVEL READ COMMITTED
+  mean   0.030  max   13.981  calls    1454  SELECT EXISTS (SELECT $1 FROM evan_events WHERE id = $2::uuid)
+other containers above 5 % of a processor: 

@@ -1,0 +1,28 @@
+
+variant string
+writers 50  mode Mixed  share 0.294  rate Some(85.0)  delay Some(2ms)  log 500000 events  window 60 s
+appends/s      83.6  plain 3563  conditional 1453  outdated 0  lock busy   0.0 %
+client, ms, from the arrival
+  all     mean 2630.724  p50  23.732  p95 13185.859  p99 14745.076  max 14919.996
+  plain   mean 2665.320  p50  17.271  p95 13154.954  p99 14724.454  max 14903.365
+  cond    mean 2545.887  p50  28.090  p95 13263.444  p99 14804.935  max 14919.996
+client, ms, of the conditional appends
+  select  mean 2305.972  p50  13.427  p95 12613.277  p99 13998.528  max 14271.931
+  append  mean 239.914  p50  14.766  p95 754.289  p99 5327.673  max 6980.994
+client, ms, of each append that owns its transaction
+  begin   mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+  lock    mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+  insert  mean 254.112  p50  15.445  p95 805.216  p99 5842.027  max 7048.753
+  commit  mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+  held    mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+wal flushes 5002  mean 7.035 ms  appends per flush 1.00
+wal per append: records 7.10  full page images 0.00  bytes 908
+server, ms (pg_stat_statements)
+  mean 240.357  max 6958.315  calls    5017  SELECT pg_advisory_xact_lock($1)
+  mean   1.340  max   14.208  calls    1454  SELECT position, id, kind, tags, payload, metadata, recorded_at FROM e
+  mean   0.108  max    2.204  calls    3563  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.157  max    2.017  calls    1454  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.047  max    1.314  calls    1453  SELECT COALESCE(MAX(position), 0) FROM evan_events
+  mean   0.007  max    0.379  calls    5017  SET TRANSACTION ISOLATION LEVEL READ COMMITTED
+  mean   0.010  max    2.400  calls    1454  SELECT EXISTS (SELECT $1 FROM evan_events WHERE id = $2::uuid)
+other containers above 5 % of a processor: 

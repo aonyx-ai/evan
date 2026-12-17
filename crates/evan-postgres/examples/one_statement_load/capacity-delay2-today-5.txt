@@ -1,0 +1,29 @@
+
+variant today
+writers 50  mode Mixed  share 0.294  rate None  delay Some(2ms)  log 500000 events  window 30 s
+appends/s      45.8  plain 984  conditional 389  outdated 1  lock busy 106.0 %
+client, ms, from the arrival
+  all     mean 1128.623  p50 570.011  p95 2469.524  p99 2808.218  max 2881.760
+  plain   mean 1144.576  p50 705.700  p95 2478.725  p99 2790.209  max 2878.414
+  cond    mean 1088.269  p50 479.784  p95 2450.746  p99 2818.800  max 2881.760
+client, ms, of the conditional appends
+  select  mean  11.486  p50  10.382  p95  18.257  p99  22.774  max   48.323
+  append  mean 1076.783  p50 468.037  p95 2438.981  p99 2804.198  max 2860.607
+client, ms, of each append that owns its transaction
+  begin   mean   6.244  p50   5.457  p95  10.499  p99  15.622  max   20.557
+  lock    mean 1072.776  p50 471.860  p95 2402.515  p99 2752.606  max 2852.650
+  insert  mean   3.497  p50   3.011  p95   6.270  p99  10.608  max   36.915
+  exists  mean   0.007  p50   0.000  p95   0.000  p99   0.000  max    5.355
+  commit  mean  18.843  p50   7.056  p95  85.809  p99 180.723  max  372.539
+  held    mean  22.348  p50  10.542  p95  89.936  p99 186.724  max  375.946
+wal flushes 1473  mean 15.030 ms  appends per flush 0.97
+wal per append: records 7.36  full page images 0.00  bytes 939
+server, ms (pg_stat_statements)
+  mean 1070.309  max 2849.051  calls    1421  SELECT pg_advisory_xact_lock($1)
+  mean   1.366  max    9.869  calls     389  SELECT position, id, kind, tags, payload, metadata, recorded_at FROM e
+  mean   0.234  max    7.251  calls    1020  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.402  max    6.710  calls     401  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.019  max    3.360  calls    1373  BEGIN ISOLATION LEVEL READ COMMITTED
+  mean   0.062  max    0.800  calls     389  SELECT COALESCE(MAX(position), 0) FROM evan_events
+  mean   0.001  max    0.111  calls    1422  COMMIT
+other containers above 5 % of a processor: 

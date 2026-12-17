@@ -1,0 +1,30 @@
+seeding evan_load_template with 500000 events
+seeded in 5.6 s
+
+variant today
+writers 50  mode Mixed  share 0.294  rate None  delay Some(2ms)  log 500000 events  window 30 s
+appends/s     110.6  plain 2365  conditional 954  outdated 5  lock busy 100.6 %
+client, ms, from the arrival
+  all     mean 451.833  p50 458.480  p95 511.068  p99 530.878  max  582.667
+  plain   mean 451.357  p50 458.092  p95 509.272  p99 528.983  max  582.667
+  cond    mean 453.012  p50 460.052  p95 515.738  p99 530.878  max  566.000
+client, ms, of the conditional appends
+  select  mean  10.855  p50  10.313  p95  16.203  p99  20.549  max   43.076
+  append  mean 442.157  p50 449.172  p95 503.800  p99 517.832  max  556.510
+client, ms, of each append that owns its transaction
+  begin   mean   5.647  p50   5.045  p95   8.949  p99  12.303  max   21.458
+  lock    mean 432.815  p50 439.765  p95 491.693  p99 511.121  max  569.184
+  insert  mean   3.107  p50   2.806  p95   5.176  p99   7.869  max   12.740
+  exists  mean   0.008  p50   0.000  p95   0.000  p99   0.000  max    5.783
+  commit  mean   5.841  p50   5.023  p95  10.614  p99  15.967  max   39.424
+  held    mean   8.956  p50   8.128  p95  14.314  p99  19.306  max   43.133
+wal flushes 3422  mean 2.913 ms  appends per flush 0.98
+wal per append: records 7.21  full page images 0.37  bytes 3123
+server, ms (pg_stat_statements)
+  mean 430.058  max  566.485  calls    3366  SELECT pg_advisory_xact_lock($1)
+  mean   1.647  max    8.992  calls     954  SELECT position, id, kind, tags, payload, metadata, recorded_at FROM e
+  mean   0.204  max    8.716  calls    2394  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.355  max    6.055  calls     973  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.060  max    2.350  calls     954  SELECT COALESCE(MAX(position), 0) FROM evan_events
+  mean   0.013  max    1.570  calls    3318  BEGIN ISOLATION LEVEL READ COMMITTED
+  mean   0.002  max    0.986  calls    3367  COMMIT

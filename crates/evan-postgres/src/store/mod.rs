@@ -185,6 +185,10 @@ impl Store {
     /// is then dropped, and the database rolls it back. The position that the
     /// insert took stays unused.
     async fn record(&self, event: &Event) -> Result<(), sqlx::Error> {
+        if crate::one_statement::variant() != crate::one_statement::Variant::Today {
+            return crate::one_statement::record(&self.pool, event).await;
+        }
+
         let mut laps = crate::timings::Laps::start();
         let mut transaction = self.pool.begin_with(lock::BEGIN_READ_COMMITTED).await?;
         laps.timings.begin = laps.lap();

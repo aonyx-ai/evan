@@ -1,0 +1,29 @@
+
+variant today
+writers 50  mode Mixed  share 0.294  rate None  delay Some(2ms)  log 500000 events  window 30 s
+appends/s      78.9  plain 1684  conditional 683  outdated 1  lock busy 100.6 %
+client, ms, from the arrival
+  all     mean 633.398  p50 449.920  p95 1774.401  p99 2167.575  max 2300.708
+  plain   mean 629.843  p50 447.203  p95 1766.556  p99 2153.254  max 2283.852
+  cond    mean 642.164  p50 455.665  p95 1778.135  p99 2233.631  max 2300.708
+client, ms, of the conditional appends
+  select  mean  11.178  p50  10.309  p95  17.435  p99  25.584  max   37.466
+  append  mean 630.985  p50 445.483  p95 1764.354  p99 2221.723  max 2271.133
+client, ms, of each append that owns its transaction
+  begin   mean   5.906  p50   5.198  p95   9.864  p99  15.061  max   34.794
+  lock    mean 607.663  p50 432.007  p95 1725.518  p99 2137.473  max 2259.450
+  insert  mean   3.256  p50   2.890  p95   5.508  p99   8.625  max   19.546
+  exists  mean   0.002  p50   0.000  p95   0.000  p99   0.000  max    4.750
+  commit  mean   9.230  p50   5.363  p95  22.471  p99  90.128  max  281.974
+  held    mean  12.488  p50   8.523  p95  27.154  p99  95.769  max  285.373
+wal flushes 2395  mean 6.205 ms  appends per flush 1.01
+wal per append: records 7.04  full page images 0.00  bytes 898
+server, ms (pg_stat_statements)
+  mean 604.813  max 2255.670  calls    2415  SELECT pg_advisory_xact_lock($1)
+  mean   1.542  max    9.070  calls     683  SELECT position, id, kind, tags, payload, metadata, recorded_at FROM e
+  mean   0.252  max    7.818  calls    1716  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.393  max    3.577  calls     699  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.060  max    0.800  calls     682  SELECT COALESCE(MAX(position), 0) FROM evan_events
+  mean   0.012  max    0.700  calls    2367  BEGIN ISOLATION LEVEL READ COMMITTED
+  mean   0.001  max    0.165  calls    2415  COMMIT
+other containers above 5 % of a processor: supabase_kong_orchestrator-aonyx-to-map-b0cb63-db80d3 5.11% 

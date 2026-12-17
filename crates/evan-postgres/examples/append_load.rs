@@ -477,6 +477,10 @@ async fn main() {
         .fetch_one(&pool)
         .await
         .expect("count");
+    sqlx::raw_sql(evan_postgres::one_statement::CREATE_FUNCTION)
+        .execute(&pool)
+        .await
+        .expect("function");
     sqlx::raw_sql("CREATE EXTENSION IF NOT EXISTS pg_stat_statements")
         .execute(&pool)
         .await
@@ -534,6 +538,10 @@ async fn main() {
 
     let held: Duration = samples.iter().map(|sample| sample.held).sum();
     println!();
+    println!(
+        "variant {}",
+        std::env::var("EVAN_APPEND").unwrap_or_else(|_| "today".into())
+    );
     println!(
         "writers {}  mode {:?}  share {:.3}  rate {:?}  delay {:?}  log {} events  window {} s",
         args.writers, args.mode, share, args.rate, args.delay, before, args.seconds

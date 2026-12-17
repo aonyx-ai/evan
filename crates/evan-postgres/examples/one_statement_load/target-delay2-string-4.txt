@@ -1,0 +1,28 @@
+
+variant string
+writers 50  mode Mixed  share 0.294  rate Some(85.0)  delay Some(2ms)  log 500000 events  window 60 s
+appends/s      83.6  plain 3563  conditional 1453  outdated 1  lock busy   0.0 %
+client, ms, from the arrival
+  all     mean  29.906  p50  16.482  p95 104.735  p99 224.857  max  319.350
+  plain   mean  26.566  p50  12.210  p95 100.664  p99 212.102  max  317.956
+  cond    mean  38.096  p50  23.050  p95 128.106  p99 232.901  max  319.350
+client, ms, of the conditional appends
+  select  mean  11.767  p50  10.866  p95  18.033  p99  25.396  max   44.259
+  append  mean  26.329  p50  10.711  p95 109.554  p99 218.021  max  310.830
+client, ms, of each append that owns its transaction
+  begin   mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+  lock    mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+  insert  mean  25.438  p50  10.590  p95 101.048  p99 214.086  max  316.744
+  commit  mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+  held    mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+wal flushes 4998  mean 4.651 ms  appends per flush 1.00
+wal per append: records 7.07  full page images 0.00  bytes 904
+server, ms (pg_stat_statements)
+  mean  14.229  max  302.226  calls    5016  SELECT pg_advisory_xact_lock($1)
+  mean   1.333  max   10.184  calls    1454  SELECT position, id, kind, tags, payload, metadata, recorded_at FROM e
+  mean   0.135  max    8.039  calls    3563  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.144  max    5.204  calls    1454  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.051  max    1.783  calls    1453  SELECT COALESCE(MAX(position), 0) FROM evan_events
+  mean   0.007  max    1.066  calls    5016  SET TRANSACTION ISOLATION LEVEL READ COMMITTED
+  mean   0.008  max    0.572  calls    1454  SELECT EXISTS (SELECT $1 FROM evan_events WHERE id = $2::uuid)
+other containers above 5 % of a processor: evan-load-82 8.54% 

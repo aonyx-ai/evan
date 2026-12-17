@@ -1,0 +1,22 @@
+
+variant function
+writers 50  mode Plain  share 0.000  rate None  delay None  log 500000 events  window 30 s
+appends/s     915.6  plain 27469  conditional 0  outdated 0  lock busy   0.0 %
+client, ms, from the arrival
+  all     mean  55.113  p50  41.968  p95 117.611  p99 352.177  max  447.284
+  plain   mean  55.113  p50  41.968  p95 117.611  p99 352.177  max  447.284
+  cond    -
+client, ms, of the conditional appends
+  select  -
+  append  -
+client, ms, of each append that owns its transaction
+  begin   mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+  lock    mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+  insert  mean  55.092  p50  41.970  p95 117.317  p99 352.167  max  447.278
+  commit  mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+  held    mean   0.000  p50   0.000  p95   0.000  p99   0.000  max    0.000
+wal flushes 28103  mean 0.963 ms  appends per flush 0.98
+wal per append: records 7.20  full page images 0.00  bytes 926
+server, ms (pg_stat_statements)
+  mean  53.640  max  444.493  calls   27516  WITH lock AS MATERIALIZED (SELECT pg_advisory_xact_lock($7)) INSERT IN
+other containers above 5 % of a processor: 

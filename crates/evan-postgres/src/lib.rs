@@ -10,6 +10,7 @@ mod guard;
 mod join;
 mod lock;
 mod migrate;
+pub mod one_statement;
 mod reader;
 mod store;
 mod timestamp;

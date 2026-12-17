@@ -85,6 +85,16 @@ impl Guard {
     /// Returns the error of the driver if a statement fails. The transaction
     /// is then dropped, and the database rolls it back.
     async fn record(&self, event: &Event) -> Result<AppendOutcome, sqlx::Error> {
+        if crate::one_statement::variant() != crate::one_statement::Variant::Today {
+            return crate::one_statement::record_unless_selected(
+                &self.pool,
+                event,
+                &self.query,
+                self.position,
+            )
+            .await;
+        }
+
         let mut laps = crate::timings::Laps::start();
         let mut transaction = self.pool.begin_with(lock::BEGIN_READ_COMMITTED).await?;
         laps.timings.begin = laps.lap();
