@@ -219,7 +219,6 @@ pub(crate) async fn record_under_lock(
     let tags: Vec<&str> = event.tags().iter().map(Tag::get).collect();
     let recorded_at = Timestamp::new(event.recorded_at())?;
 
-    lock::acquire(&mut *connection).await?;
     laps.locked();
     sqlx::query(INSERT_EVENT)
         .bind(Uuid::from_bytes(event.id().to_bytes()))

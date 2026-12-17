@@ -1,0 +1,4 @@
+open transactions    0  rows in pg_locks     2  watermark: client 0.204 ms  server 0.081 ms
+open transactions   10  rows in pg_locks   112  watermark: client 0.301 ms  server 0.120 ms
+open transactions   50  rows in pg_locks   552  watermark: client 0.441 ms  server 0.263 ms
+open transactions  180  rows in pg_locks  1982  watermark: client 0.928 ms  server 0.712 ms

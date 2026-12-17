@@ -18,8 +18,15 @@ use crate::event_row::{EventRow, event_columns};
 const SELECT_NEXT_EVENT: &str = concat!(
     "SELECT ",
     event_columns!(),
-    " FROM evan_events WHERE position > $1 ORDER BY position LIMIT 1"
+    " FROM evan_events WHERE position > $1 AND position <= $2 ORDER BY position LIMIT 1"
 );
+
+/// The statement that reads the watermark of the log
+///
+/// No transaction that is still open holds a position at or below the
+/// watermark. The reader runs this statement before the statement that reads
+/// an event, so the read sees each event that the watermark covers.
+pub(crate) const SELECT_WATERMARK: &str = "SELECT evan_watermark()";
 
 /// The statement that reads the position that is saved under a name
 const SELECT_SAVED_POSITION: &str = indoc! {"
@@ -70,6 +77,13 @@ pub(crate) struct Reader {
     /// last successful acknowledgment. Then the reader has no place to save.
     #[builder(skip)]
     unacknowledged: Option<i64>,
+
+    /// The highest watermark that the reader has read
+    ///
+    /// Each position at or below a watermark is final, so the reader reads
+    /// a new watermark only after it passed this one.
+    #[builder(skip)]
+    watermark: i64,
 }
 
 impl Reader {
@@ -128,21 +142,38 @@ impl evan::Reader for Reader {
     /// no event is left, the function returns `None`. After an error, the
     /// reader keeps its place.
     async fn next(&mut self) -> Result<Option<Event>, ReadEventError> {
-        let position = self.position().await.map_err(database::read_error)?;
-        let next = sqlx::query_as::<_, EventRow>(SELECT_NEXT_EVENT)
-            .bind(position)
-            .fetch_optional(&self.pool)
-            .await
-            .map_err(database::read_error)?;
+        let mut position = self.position().await.map_err(database::read_error)?;
 
-        let Some(row) = next else {
-            return Ok(None);
-        };
-        let (position, event) = row.into_position_and_event();
-        self.position = Some(position);
-        self.unacknowledged = Some(position);
+        loop {
+            if self.watermark <= position {
+                let watermark = sqlx::query_scalar::<_, i64>(SELECT_WATERMARK)
+                    .fetch_one(&self.pool)
+                    .await
+                    .map_err(database::read_error)?;
+                if watermark <= position {
+                    return Ok(None);
+                }
+                self.watermark = watermark;
+            }
 
-        Ok(Some(event))
+            let next = sqlx::query_as::<_, EventRow>(SELECT_NEXT_EVENT)
+                .bind(position)
+                .bind(self.watermark)
+                .fetch_optional(&self.pool)
+                .await
+                .map_err(database::read_error)?;
+
+            let Some(row) = next else {
+                position = self.watermark;
+                self.position = Some(position);
+                continue;
+            };
+            let (position, event) = row.into_position_and_event();
+            self.position = Some(position);
+            self.unacknowledged = Some(position);
+
+            return Ok(Some(event));
+        }
     }
 }
 

@@ -27,6 +27,7 @@ pub(crate) const CREATE_TABLES: &str = concat!(
     include_str!("../../migrations/0002_add_recorded_at.sql"),
     include_str!("../../migrations/0003_add_metadata.sql"),
     include_str!("../../migrations/0004_require_recorded_at.sql"),
+    include_str!("../../migrations/0005_record_positions_in_flight.sql"),
 );
 
 /// Creates the tables of the log on a connection of the caller

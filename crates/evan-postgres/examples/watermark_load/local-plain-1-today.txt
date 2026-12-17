@@ -1,0 +1,24 @@
+
+writers 1  mode Plain  share 0.000  rate None  delay None  log 500000 events  window 30 s
+appends/s     896.2  plain 26887  conditional 0  outdated 0  lock busy  78.3 %
+client, ms, from the arrival
+  all     mean   1.116  p50   1.046  p95   1.416  p99   1.851  max   16.543
+  plain   mean   1.116  p50   1.046  p95   1.416  p99   1.851  max   16.543
+  cond    -
+client, ms, of the conditional appends
+  select  -
+  append  -
+client, ms, of each append that owns its transaction
+  begin   mean   0.160  p50   0.156  p95   0.191  p99   0.227  max   15.148
+  lock    mean   0.077  p50   0.075  p95   0.099  p99   0.117  max    1.491
+  insert  mean   0.105  p50   0.101  p95   0.134  p99   0.163  max    4.252
+  commit  mean   0.769  p50   0.704  p95   1.058  p99   1.484  max   15.425
+  held    mean   0.874  p50   0.808  p95   1.164  p99   1.598  max   15.721
+wal flushes 27042  mean 0.664 ms  appends per flush 0.99
+wal per append: records 7.09  full page images 0.00  bytes 914
+server, ms (pg_stat_statements)
+  mean   0.022  max    0.278  calls   26886  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.002  max    0.045  calls   26886  BEGIN ISOLATION LEVEL READ COMMITTED
+  mean   0.001  max    0.041  calls   26886  SELECT pg_advisory_xact_lock($1)
+  mean   0.000  max    0.015  calls   26886  COMMIT
+other containers above 5 % of a processor: 

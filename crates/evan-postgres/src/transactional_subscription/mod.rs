@@ -268,7 +268,11 @@ impl TransactionalSubscription {
         require_transaction(connection).await?;
         let place = lock_place(connection, &self.name).await?;
 
-        let Some(row) = self.next_event(connection, place).await? else {
+        let watermark = sqlx::query_scalar::<_, i64>(crate::reader::SELECT_WATERMARK)
+            .fetch_one(&mut *connection)
+            .await?;
+
+        let Some(row) = self.next_event(connection, place, watermark).await? else {
             return Ok(None);
         };
         let (position, event) = row.into_position_and_event();
@@ -287,8 +291,9 @@ impl TransactionalSubscription {
         &self,
         connection: &mut PgConnection,
         position: i64,
+        watermark: i64,
     ) -> Result<Option<EventRow>, sqlx::Error> {
-        self.select_next_event(position)
+        self.select_next_event(position, watermark)
             .build_query_as::<EventRow>()
             .fetch_optional(connection)
             .await
@@ -296,13 +301,14 @@ impl TransactionalSubscription {
 
     /// Returns the statement that reads the first event after a position
     /// that the query selects
-    fn select_next_event(&self, position: i64) -> QueryBuilder<Postgres> {
+    fn select_next_event(&self, position: i64, watermark: i64) -> QueryBuilder<Postgres> {
         let mut statement = QueryBuilder::new(concat!(
             "SELECT ",
             event_columns!(),
             " FROM evan_events WHERE position > "
         ));
-        statement.push_bind(position).push(" AND ");
+        statement.push_bind(position).push(" AND position <= ");
+        statement.push_bind(watermark).push(" AND ");
         condition::push_selected(&mut statement, &self.query);
         statement.push(" ORDER BY position LIMIT 1");
 

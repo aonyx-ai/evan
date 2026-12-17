@@ -1,0 +1,15 @@
+writers 40  seconds 30  hold up to 20 ms  pause up to 200 ms  committed 10022  rolled back 795  in the table 10022
+  subscription   returned   10022  skipped      0  not in the table 0  out of order 0  duplicates 0
+  advance        returned   10022  skipped      0  not in the table 0  out of order 0  duplicates 0
+  one statement  returned    9842  skipped    180  not in the table 0  out of order 0  duplicates 0
+  no watermark   returned    7094  skipped   2928  not in the table 0  out of order 0  duplicates 0
+writers 40  seconds 30  hold up to 20 ms  pause up to 200 ms  committed 10227  rolled back 814  in the table 10227
+  subscription   returned   10227  skipped      0  not in the table 0  out of order 0  duplicates 0
+  advance        returned   10227  skipped      0  not in the table 0  out of order 0  duplicates 0
+  one statement  returned   10039  skipped    188  not in the table 0  out of order 0  duplicates 0
+  no watermark   returned    7144  skipped   3083  not in the table 0  out of order 0  duplicates 0
+writers 40  seconds 30  hold up to 200 ms  pause up to 400 ms  committed 4641  rolled back 369  in the table 4641
+  subscription   returned    4641  skipped      0  not in the table 0  out of order 0  duplicates 0
+  advance        returned    4641  skipped      0  not in the table 0  out of order 0  duplicates 0
+  one statement  returned    4589  skipped     52  not in the table 0  out of order 0  duplicates 0
+  no watermark   returned    3016  skipped   1625  not in the table 0  out of order 0  duplicates 0

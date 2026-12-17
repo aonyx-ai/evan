@@ -1,0 +1,31 @@
+
+writers 50  mode Mixed  share 0.294  rate Some(50.0)  delay Some(5ms)  log 500000 events  window 60 s
+appends/s      49.1  plain 2108  conditional 836  outdated 0  lock busy  72.5 %
+client, ms, from the arrival
+  all     mean  34.671  p50  27.750  p95  57.708  p99  67.626  max   85.200
+  plain   mean  27.197  p50  26.413  p95  32.385  p99  38.722  max   51.993
+  cond    mean  53.515  p50  51.950  p95  65.111  p99  72.054  max   85.200
+client, ms, of the conditional appends
+  select  mean  20.175  p50  19.690  p95  23.848  p99  27.543  max   43.831
+  append  mean  33.340  p50  31.490  p95  44.059  p99  49.404  max   61.537
+client, ms, of each append that owns its transaction
+  begin   mean  11.208  p50  10.906  p95  12.712  p99  16.435  max   32.392
+  lock    mean   2.076  p50   0.000  p95   8.237  p99  19.195  max   37.307
+  insert  mean   6.052  p50   5.854  p95   7.253  p99   9.009  max   17.857
+  commit  mean   8.709  p50   8.004  p95  12.773  p99  17.122  max   31.874
+  held    mean  14.761  p50  14.059  p95  19.120  p99  25.210  max   38.166
+reader (proxy): returned 3459 of 3459 events; ms, from the return of the append to the return of the event
+  lag     mean  38.431  p50  35.419  p95  70.728  p99  92.508  max  123.401
+  watermark on the server: calls 2165  mean 0.447 ms  max 4.344 ms
+wal flushes 2971  mean 2.751 ms  appends per flush 0.99
+wal per append: records 7.21  full page images 0.00  bytes 925
+server, ms (pg_stat_statements)
+  mean   1.731  max   31.563  calls     837  SELECT pg_advisory_xact_lock($1)
+  mean   1.515  max    8.121  calls     836  SELECT position, id, kind, tags, payload, metadata, recorded_at FROM e
+  mean   0.447  max    4.344  calls    2165  SELECT evan_watermark()
+  mean   0.297  max    3.455  calls    2165  SELECT MIN(objid::BIGINT) FROM pg_locks WHERE locktype = 'advisory' AN
+  mean   0.280  max    2.176  calls    2108  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.258  max    5.536  calls     837  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.049  max    1.128  calls    2948  SELECT position, id, kind, tags, payload, metadata, recorded_at FROM e
+  mean   0.022  max    0.932  calls    5110  SELECT CASE WHEN is_called THEN last_value ELSE last_value - 1 END FRO
+other containers above 5 % of a processor: 

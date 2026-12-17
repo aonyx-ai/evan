@@ -1,0 +1,29 @@
+
+writers 50  mode Mixed  share 0.294  rate None  delay Some(5ms)  log 500000 events  window 30 s
+appends/s     249.9  plain 5384  conditional 2113  outdated 20  lock busy 355.0 %
+client, ms, from the arrival
+  all     mean 200.348  p50  25.239  p95 684.029  p99 741.903  max  994.107
+  plain   mean  25.135  p50  24.171  p95  28.731  p99  34.317  max  295.817
+  cond    mean 646.796  p50 639.699  p95 726.748  p99 929.600  max  994.107
+client, ms, of the conditional appends
+  select  mean  18.330  p50  17.978  p95  21.501  p99  23.349  max   32.049
+  append  mean 628.467  p50 621.327  p95 707.544  p99 912.250  max  977.748
+client, ms, of each append that owns its transaction
+  begin   mean  11.025  p50  10.745  p95  12.353  p99  14.042  max   28.843
+  lock    mean 172.797  p50   0.000  p95 640.011  p99 696.599  max  953.829
+  insert  mean   5.704  p50   5.511  p95   6.598  p99   7.639  max   23.626
+  exists  mean   0.030  p50   0.000  p95   0.000  p99   0.000  max   12.545
+  commit  mean   8.378  p50   7.497  p95  11.277  p99  15.567  max  278.822
+  held    mean  14.112  p50  13.208  p95  17.491  p99  22.811  max  284.325
+wal flushes 7318  mean 2.071 ms  appends per flush 1.03
+wal per append: records 7.20  full page images 0.00  bytes 925
+server, ms (pg_stat_statements)
+  mean 598.003  max  948.167  calls    2159  SELECT pg_advisory_xact_lock($1)
+  mean   1.485  max    7.566  calls    2113  SELECT position, id, kind, tags, payload, metadata, recorded_at FROM e
+  mean   0.139  max    4.471  calls    5384  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.331  max    2.412  calls    2159  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.013  max    0.586  calls    7543  SELECT CASE WHEN is_called THEN last_value ELSE last_value - 1 END FRO
+  mean   0.036  max    3.920  calls    2113  SELECT COALESCE(MAX(position), 0) FROM evan_events
+  mean   0.006  max    0.512  calls    7498  BEGIN ISOLATION LEVEL READ COMMITTED
+  mean   0.004  max    0.552  calls    7543  SELECT pg_advisory_xact_lock_shared(1702257006, drawn::INT)
+other containers above 5 % of a processor: 

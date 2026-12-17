@@ -20,6 +20,15 @@
 //! per second, and the writers take them from one queue. The time of an
 //! append then starts at its arrival, so it includes the wait for a writer.
 //!
+//! With `--reader proxy` or `--reader direct`, one subscription reads the log
+//! from its end at the start of the run, and the test gives the time from the
+//! return of each append to the return of its event from the subscription.
+//! The reader `proxy` uses the pool of the writers, so each of its statements
+//! has the delay. The reader `direct` has a pool without the delay, so its
+//! time shows what the reader waits for in the database. Its time starts at
+//! the return of the append less the delay, which is the commit on the
+//! server.
+//!
 //! With `--delay-ms`, the pool connects through a proxy in this process. The
 //! proxy holds each reply of the server for that time, so that each statement
 //! costs one round trip of that length. A thread that spins on the clock
@@ -28,11 +37,11 @@
 #![allow(clippy::print_stdout, clippy::expect_used, clippy::unwrap_used, missing_docs)]
 #![allow(clippy::missing_docs_in_private_items, clippy::missing_panics_doc)]
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::io::{Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use tokio::sync::{Mutex, mpsc};
@@ -67,6 +76,7 @@ struct Args {
     rate: Option<f64>,
     share: f64,
     delay: Option<Duration>,
+    reader: Option<String>,
 }
 
 impl Args {
@@ -89,6 +99,7 @@ fn args() -> Args {
         rate: None,
         share: 25.0 / 85.0,
         delay: None,
+        reader: None,
     };
     let mut iter = std::env::args().skip(1);
     while let Some(flag) = iter.next() {
@@ -100,6 +111,7 @@ fn args() -> Args {
             "--events" => args.events = value.parse().expect("--events"),
             "--rate" => args.rate = Some(value.parse().expect("--rate")),
             "--share" => args.share = value.parse().expect("--share"),
+            "--reader" => args.reader = Some(value),
             "--delay-ms" => {
                 args.delay = Some(Duration::from_secs_f64(
                     value.parse::<f64>().expect("--delay-ms") / 1000.0,
@@ -347,14 +359,23 @@ impl XorShift {
     }
 }
 
-async fn perform(log: &Log, job: Job, measure_from: Instant, result: &mut WriterResult) {
+/// The time at which the append of each event returned
+type Returns = Arc<std::sync::Mutex<HashMap<[u8; 16], Instant>>>;
+
+async fn perform(
+    log: &Log,
+    job: Job,
+    measure_from: Instant,
+    result: &mut WriterResult,
+    returns: &Returns,
+) {
     if job.conditional {
         let selection = log.select(&query(job.account)).await.expect("select");
         let selected = Instant::now();
-        let outcome = selection
-            .append(event(0, job.account, job.region))
-            .await
-            .expect("append");
+        let event = event(0, job.account, job.region);
+        let id = event.id().to_bytes();
+        let outcome = selection.append(event).await.expect("append");
+        returns.lock().unwrap().insert(id, Instant::now());
         if job.arrival >= measure_from {
             result.selects.push(selected - job.arrival);
             result.appends.push(selected.elapsed());
@@ -364,9 +385,10 @@ async fn perform(log: &Log, job: Job, measure_from: Instant, result: &mut Writer
             }
         }
     } else {
-        log.append(event(job.n % KINDS, job.account, job.region))
-            .await
-            .expect("append");
+        let event = event(job.n % KINDS, job.account, job.region);
+        let id = event.id().to_bytes();
+        log.append(event).await.expect("append");
+        returns.lock().unwrap().insert(id, Instant::now());
         if job.arrival >= measure_from {
             result.plain.push(job.arrival.elapsed());
         }
@@ -381,12 +403,13 @@ async fn closed_writer(
     measure_from: Instant,
     until: Instant,
     seq: Arc<AtomicU64>,
+    returns: Returns,
 ) -> WriterResult {
     let mut result = WriterResult::default();
     let mut random = XorShift(index.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
     while Instant::now() < until {
         let job = random.job(Instant::now(), share, &seq);
-        perform(&log, job, measure_from, &mut result).await;
+        perform(&log, job, measure_from, &mut result, &returns).await;
     }
     result
 }
@@ -396,15 +419,33 @@ async fn queue_writer(
     log: Log,
     queue: Arc<Mutex<mpsc::UnboundedReceiver<Job>>>,
     measure_from: Instant,
+    returns: Returns,
 ) -> WriterResult {
     let mut result = WriterResult::default();
     loop {
         let Some(job) = queue.lock().await.recv().await else {
             break;
         };
-        perform(&log, job, measure_from, &mut result).await;
+        perform(&log, job, measure_from, &mut result, &returns).await;
     }
     result
+}
+
+/// Reads the log from its end at the start of the run, and returns the time
+/// at which the subscription returned each event
+///
+/// The reader asks again 1 ms after the log returned no event.
+async fn reader(log: Log, done: Arc<AtomicBool>) -> Vec<([u8; 16], Instant)> {
+    let mut subscription = log.subscribe("load-reader");
+    let mut read = Vec::new();
+    loop {
+        let finished = done.load(Ordering::Relaxed);
+        match subscription.next().await.expect("next") {
+            Some(event) => read.push((event.id().to_bytes(), Instant::now())),
+            None if finished => return read,
+            None => tokio::time::sleep(Duration::from_millis(1)).await,
+        }
+    }
 }
 
 /// Creates appends at random times with a mean of `rate` per second
@@ -462,16 +503,18 @@ async fn main() {
     prepare(&admin, args.events).await;
 
     let url = url_of(&admin, DATABASE);
+    let direct = url.clone();
     let url = match args.delay {
         None => url,
         Some(delay) => through_proxy(&url, start_proxy(host_of(&url), delay)),
     };
     let pool = PgPoolOptions::new()
-        .max_connections(u32::try_from(args.writers).unwrap() + 2)
+        .max_connections(u32::try_from(args.writers).unwrap() + 4)
         .min_connections(u32::try_from(args.writers).unwrap())
         .connect(&url)
         .await
         .expect("connect");
+    evan_postgres::migrate(&pool).await.expect("migrate the copy");
     let log = Log::new(Store::new(pool.clone()));
     let before: i64 = sqlx::query_scalar("SELECT count(*) FROM evan_events")
         .fetch_one(&pool)
@@ -481,6 +524,26 @@ async fn main() {
         .execute(&pool)
         .await
         .expect("extension");
+
+    sqlx::query(
+        "INSERT INTO evan_subscriptions (name, position)
+         SELECT 'load-reader', COALESCE(MAX(position), 0) FROM evan_events",
+    )
+    .execute(&pool)
+    .await
+    .expect("place of the reader");
+    let returns: Returns = Arc::default();
+    let done = Arc::new(AtomicBool::new(false));
+    let reading = match args.reader.as_deref() {
+        None => None,
+        Some("proxy") => Some(tokio::spawn(reader(log.clone(), Arc::clone(&done)))),
+        Some("direct") => {
+            let pool = PgPool::connect(&direct).await.expect("connect the reader");
+            let log = Log::new(Store::new(pool));
+            Some(tokio::spawn(reader(log, Arc::clone(&done))))
+        }
+        Some(other) => panic!("unknown reader {other}"),
+    };
 
     let start = Instant::now();
     let measure_from = start + Duration::from_secs(args.warmup);
@@ -497,6 +560,7 @@ async fn main() {
                     measure_from,
                     until,
                     Arc::clone(&seq),
+                    Arc::clone(&returns),
                 ))
             })
             .collect(),
@@ -505,7 +569,14 @@ async fn main() {
             let queue = Arc::new(Mutex::new(receiver));
             tokio::spawn(arrivals(rate, share, until, Arc::clone(&seq), sender));
             (0..args.writers)
-                .map(|_| tokio::spawn(queue_writer(log.clone(), Arc::clone(&queue), measure_from)))
+                .map(|_| {
+                    tokio::spawn(queue_writer(
+                        log.clone(),
+                        Arc::clone(&queue),
+                        measure_from,
+                        Arc::clone(&returns),
+                    ))
+                })
                 .collect()
         }
     };
@@ -531,6 +602,11 @@ async fn main() {
     }
     let samples = timings::take();
     let elapsed = Duration::from_secs(args.seconds);
+    done.store(true, Ordering::Relaxed);
+    let read = match reading {
+        Some(reading) => reading.await.expect("reader"),
+        None => Vec::new(),
+    };
 
     let held: Duration = samples.iter().map(|sample| sample.held).sum();
     println!();
@@ -564,6 +640,42 @@ async fn main() {
     }
     println!("  commit  {}", percentiles(column(&samples, |s| s.commit)));
     println!("  held    {}", percentiles(column(&samples, |s| s.held)));
+    if let Some(reader) = &args.reader {
+        let returns = returns.lock().unwrap();
+        // The proxy holds the reply of `COMMIT` for the delay. A reader
+        // without the delay can thus return an event before its append
+        // returns, so its time starts at the commit on the server.
+        let head_start = match reader.as_str() {
+            "direct" => args.delay.unwrap_or_default(),
+            _ => Duration::ZERO,
+        };
+        let lags: Vec<Duration> = read
+            .iter()
+            .filter_map(|(id, at)| {
+                let returned = returns.get(id)?;
+                (*returned >= measure_from)
+                    .then(|| at.saturating_duration_since(*returned - head_start))
+            })
+            .collect();
+        println!(
+            "reader ({reader}): returned {} of {} events; ms, from the return of the append, less {:?}, to the return of the event",
+            read.len(),
+            returns.len(),
+            head_start
+        );
+        println!("  lag     {}", percentiles(lags));
+        let watermark: Option<(i64, f64, f64)> = sqlx::query_as(
+            "SELECT calls, mean_exec_time, max_exec_time FROM pg_stat_statements
+             WHERE query = 'SELECT evan_watermark()'
+               AND dbid = (SELECT oid FROM pg_database WHERE datname = current_database())",
+        )
+        .fetch_optional(&pool)
+        .await
+        .expect("watermark");
+        if let Some((calls, mean, max)) = watermark {
+            println!("  watermark on the server: calls {calls}  mean {mean:.3} ms  max {max:.3} ms");
+        }
+    }
 
     let rows: Vec<(String, i64, f64, f64)> = sqlx::query_as(
         "SELECT left(regexp_replace(query, '\\s+', ' ', 'g'), 70), calls,
