@@ -1,0 +1,31 @@
+
+tables gin  template evan_load_template_gin_x8  extra tags 8
+writers 1  mode Mixed  share 0.294  rate None  delay None  log 500000 events  window 20 s
+before: pending list 0 pages, 0 events  evan_events 341.0 MB, autovacuum -, autoanalyze -  
+after:  pending list 336 pages, 9729 events  evan_events 346.9 MB, autovacuum -, autoanalyze -  
+appends/s     417.4  plain 5931  conditional 2416  outdated 0  lock busy  57.9 %
+client, ms, from the arrival
+  all     mean   2.395  p50   1.805  p95   4.598  p99   5.630  max   56.884
+  plain   mean   1.739  p50   1.634  p95   2.357  p99   3.611  max   35.344
+  cond    mean   4.006  p50   3.895  p95   5.159  p99   7.290  max   56.884
+client, ms, of the conditional appends
+  select  mean   1.927  p50   1.891  p95   2.653  p99   3.028  max   43.344
+  append  mean   2.079  p50   1.958  p95   2.791  p99   5.086  max   13.540
+client, ms, of each append that owns its transaction
+  begin   mean   0.297  p50   0.275  p95   0.439  p99   0.560  max   30.818
+  lock    mean   0.142  p50   0.132  p95   0.218  p99   0.306  max    1.389
+  insert  mean   0.250  p50   0.220  p95   0.424  p99   0.541  max    2.989
+  commit  mean   1.137  p50   1.053  p95   1.583  p99   3.172  max    8.548
+  slowest inserts, ms: 3.0  1.9  1.2  1.0  1.0
+  held    mean   1.387  p50   1.298  p95   1.940  p99   3.522  max    8.786
+wal flushes 8245  mean 0.962 ms  appends per flush 1.01
+wal per append: records 7.05  full page images 0.00  bytes 1228
+server, ms (pg_stat_statements)
+  mean   1.269  max   39.885  calls    2416  SELECT position, id, kind, tags, payload, metadata, recorded_at FROM e
+  mean   0.059  max    0.260  calls    5931  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.051  max    0.552  calls    2416  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.023  max    0.124  calls    2416  SELECT COALESCE(MAX(position), $1) FROM evan_events
+  mean   0.004  max    0.107  calls    8347  BEGIN ISOLATION LEVEL READ COMMITTED
+  mean   0.004  max    0.262  calls    8347  SELECT pg_advisory_xact_lock($1)
+  mean   0.000  max    0.053  calls    8347  COMMIT
+other containers at 15 s: 

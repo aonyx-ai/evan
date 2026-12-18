@@ -1,0 +1,32 @@
+
+tables tags  template evan_load_template_tags  extra tags 0
+writers 1  mode Mixed  share 0.294  rate None  delay None  log 500000 events  window 20 s
+before: evan_event_tags 121.6 MB, autovacuum -, autoanalyze -  evan_events 230.7 MB, autovacuum -, autoanalyze -  
+after:  evan_event_tags 123.8 MB, autovacuum -, autoanalyze -  evan_events 235.7 MB, autovacuum -, autoanalyze -  
+appends/s     488.2  plain 6934  conditional 2831  outdated 0  lock busy  68.3 %
+client, ms, from the arrival
+  all     mean   2.047  p50   1.851  p95   3.188  p99   4.754  max   50.808
+  plain   mean   1.811  p50   1.677  p95   2.483  p99   4.277  max   50.808
+  cond    mean   2.626  p50   2.461  p95   3.621  p99   5.907  max   27.165
+client, ms, of the conditional appends
+  select  mean   0.755  p50   0.651  p95   1.294  p99   1.594  max    7.271
+  append  mean   1.871  p50   1.736  p95   2.523  p99   4.844  max   19.894
+client, ms, of each append that owns its transaction
+  begin   mean   0.282  p50   0.264  p95   0.412  p99   0.550  max    2.002
+  lock    mean   0.138  p50   0.128  p95   0.208  p99   0.286  max    2.584
+  insert  mean   0.258  p50   0.240  p95   0.373  p99   0.486  max   30.803
+  commit  mean   1.140  p50   1.031  p95   1.621  p99   3.283  max   49.849
+  slowest inserts, ms: 30.8  1.8  1.8  1.5  1.3
+  held    mean   1.398  p50   1.279  p95   1.941  p99   3.695  max   50.254
+wal flushes 9317  mean 0.966 ms  appends per flush 1.05
+wal per append: records 9.67  full page images 0.00  bytes 1047
+server, ms (pg_stat_statements)
+  mean   0.106  max    1.119  calls    6933  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.148  max    6.382  calls    2831  SELECT position, id, kind, tags, payload, metadata, recorded_at FROM e
+  mean   0.104  max    0.437  calls    2831  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.028  max    0.444  calls    9764  INSERT INTO evan_event_tags (tag, kind, position) SELECT DISTINCT tag,
+  mean   0.024  max    0.224  calls    2831  SELECT COALESCE(MAX(position), $1) FROM evan_events
+  mean   0.005  max    0.085  calls    9764  BEGIN ISOLATION LEVEL READ COMMITTED
+  mean   0.004  max    0.203  calls    9764  SELECT pg_advisory_xact_lock($1)
+  mean   0.000  max    0.044  calls    9764  COMMIT
+other containers at 15 s: 

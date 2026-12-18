@@ -20,6 +20,15 @@
 //! per second, and the writers take them from one queue. The time of an
 //! append then starts at its arrival, so it includes the wait for a writer.
 //!
+//! `--tables` selects the structures that an append writes, for
+//! aonyx-ai/evan#102: `gin` is the GIN index of today, `tags` is the table of
+//! tags without the GIN index, and `both` is the two together. With `tags`
+//! and `both`, the read of a selection and the check of an append read the
+//! table of tags. Each value has a template of its own,
+//! `evan_load_template_<tables>`, which `tags_load/templates.sh` creates.
+//! `--template` gives a different template, and `--extra-tags` gives each
+//! new event that number of tags more, as the events of such a template have.
+//!
 //! With `--delay-ms`, the pool connects through a proxy in this process. The
 //! proxy holds each reply of the server for that time, so that each statement
 //! costs one round trip of that length. A thread that spins on the clock
@@ -44,6 +53,7 @@ use sqlx::postgres::PgPoolOptions;
 use sqlx::{AssertSqlSafe, Connection, PgConnection, PgPool};
 
 const TEMPLATE: &str = "evan_load_template";
+const EXTRA_TAG_VALUES: u64 = 1_000;
 const DATABASE: &str = "evan_load";
 const ACCOUNTS: u64 = 10_000;
 const REGIONS: u64 = 20;
@@ -67,9 +77,44 @@ struct Args {
     rate: Option<f64>,
     share: f64,
     delay: Option<Duration>,
+    tables: Tables,
+    template: Option<String>,
+    extra_tags: u64,
+}
+
+/// The structures that an append writes
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Tables {
+    Gin,
+    Tags,
+    Both,
+}
+
+impl Tables {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Gin => "gin",
+            Self::Tags => "tags",
+            Self::Both => "both",
+        }
+    }
+
+    fn reads_tags_table(self) -> bool {
+        match self {
+            Self::Gin => false,
+            Self::Tags | Self::Both => true,
+        }
+    }
 }
 
 impl Args {
+    fn template(&self) -> String {
+        match &self.template {
+            Some(template) => template.clone(),
+            None => format!("{TEMPLATE}_{}", self.tables.name()),
+        }
+    }
+
     fn share(&self) -> f64 {
         match self.mode {
             Mode::Plain => 0.0,
@@ -89,6 +134,9 @@ fn args() -> Args {
         rate: None,
         share: 25.0 / 85.0,
         delay: None,
+        tables: Tables::Gin,
+        template: None,
+        extra_tags: 0,
     };
     let mut iter = std::env::args().skip(1);
     while let Some(flag) = iter.next() {
@@ -104,6 +152,16 @@ fn args() -> Args {
                 args.delay = Some(Duration::from_secs_f64(
                     value.parse::<f64>().expect("--delay-ms") / 1000.0,
                 ));
+            }
+            "--template" => args.template = Some(value),
+            "--extra-tags" => args.extra_tags = value.parse().expect("--extra-tags"),
+            "--tables" => {
+                args.tables = match value.as_str() {
+                    "gin" => Tables::Gin,
+                    "tags" => Tables::Tags,
+                    "both" => Tables::Both,
+                    other => panic!("unknown tables {other}"),
+                }
             }
             "--mode" => {
                 args.mode = match value.as_str() {
@@ -215,7 +273,7 @@ fn url_of(admin: &str, database: &str) -> String {
     format!("{base}/{database}")
 }
 
-async fn prepare(admin: &str, events: u64) {
+async fn prepare(admin: &str, events: u64, template: &str) {
     let mut connection = PgConnection::connect(admin).await.expect("connect");
     let exists: bool =
         sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1)")
@@ -262,22 +320,65 @@ async fn prepare(admin: &str, events: u64) {
         .execute(&mut connection)
         .await
         .expect("drop");
-    sqlx::raw_sql(AssertSqlSafe(format!("CREATE DATABASE {DATABASE} TEMPLATE {TEMPLATE}")))
+    sqlx::raw_sql(AssertSqlSafe(format!("CREATE DATABASE {DATABASE} TEMPLATE {template}")))
         .execute(&mut connection)
         .await
         .expect("copy template");
     connection.close().await.expect("close");
 }
 
+/// The number of tags that each new event gets on top of its two tags
+static EXTRA_TAGS: AtomicU64 = AtomicU64::new(0);
+
 fn event(kind: u64, account: u64, region: u64) -> Event {
+    let extra = (1..=EXTRA_TAGS.load(Ordering::Relaxed)).map(|index| {
+        let value = account.wrapping_mul(index + 1).wrapping_add(region) % EXTRA_TAG_VALUES;
+        Tag::new(format!("extra{index}:{value}"))
+    });
     Event::builder()
         .kind(format!("kind.{kind}"))
-        .tags([
-            Tag::new(format!("account:{account}")),
-            Tag::new(format!("region:{region}")),
-        ])
+        .tags(
+            [
+                Tag::new(format!("account:{account}")),
+                Tag::new(format!("region:{region}")),
+            ]
+            .into_iter()
+            .chain(extra),
+        )
         .payload(vec![b'x'; PAYLOAD_BYTES])
         .build()
+}
+
+/// The state of the structures that an append writes
+async fn structures(pool: &PgPool, tables: Tables) -> String {
+    let mut text = String::new();
+    if tables != Tables::Tags {
+        let (pages, tuples): (i32, i64) = sqlx::query_as(
+            "SELECT pending_pages, pending_tuples FROM pgstatginindex('evan_events_tags_idx')",
+        )
+        .fetch_one(pool)
+        .await
+        .expect("pending list");
+        text.push_str(&format!("pending list {pages} pages, {tuples} events  "));
+    }
+    let rows: Vec<(String, i64, Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT relname::text, pg_total_relation_size(relid),
+                to_char(last_autovacuum, 'HH24:MI:SS'), to_char(last_autoanalyze, 'HH24:MI:SS')
+         FROM pg_stat_user_tables WHERE relname IN ('evan_events', 'evan_event_tags')
+         ORDER BY relname",
+    )
+    .fetch_all(pool)
+    .await
+    .expect("tables");
+    for (name, bytes, vacuum, analyze) in rows {
+        text.push_str(&format!(
+            "{name} {:.1} MB, autovacuum {}, autoanalyze {}  ",
+            bytes as f64 / 1_048_576.0,
+            vacuum.unwrap_or_else(|| "-".into()),
+            analyze.unwrap_or_else(|| "-".into())
+        ));
+    }
+    text
 }
 
 fn query(account: u64) -> Query {
@@ -459,7 +560,9 @@ fn column(samples: &[AppendTimings], pick: fn(&AppendTimings) -> Duration) -> Ve
 async fn main() {
     let args = args();
     let admin = std::env::var("DATABASE_URL").expect("DATABASE_URL");
-    prepare(&admin, args.events).await;
+    prepare(&admin, args.events, &args.template()).await;
+    timings::read_tags_table(args.tables.reads_tags_table());
+    EXTRA_TAGS.store(args.extra_tags, Ordering::Relaxed);
 
     let url = url_of(&admin, DATABASE);
     let url = match args.delay {
@@ -481,6 +584,11 @@ async fn main() {
         .execute(&pool)
         .await
         .expect("extension");
+    sqlx::raw_sql("CREATE EXTENSION IF NOT EXISTS pgstattuple")
+        .execute(&pool)
+        .await
+        .expect("extension");
+    let structures_before = structures(&pool, args.tables).await;
 
     let start = Instant::now();
     let measure_from = start + Duration::from_secs(args.warmup);
@@ -531,13 +639,22 @@ async fn main() {
     }
     let samples = timings::take();
     let elapsed = Duration::from_secs(args.seconds);
+    let structures_after = structures(&pool, args.tables).await;
 
     let held: Duration = samples.iter().map(|sample| sample.held).sum();
     println!();
     println!(
+        "tables {}  template {}  extra tags {}",
+        args.tables.name(),
+        args.template(),
+        args.extra_tags
+    );
+    println!(
         "writers {}  mode {:?}  share {:.3}  rate {:?}  delay {:?}  log {} events  window {} s",
         args.writers, args.mode, share, args.rate, args.delay, before, args.seconds
     );
+    println!("before: {structures_before}");
+    println!("after:  {structures_after}");
     println!(
         "appends/s {:9.1}  plain {}  conditional {}  outdated {}  lock busy {:5.1} %",
         result.count() as f64 / args.seconds as f64,
@@ -563,6 +680,10 @@ async fn main() {
         println!("  exists  {}", percentiles(column(&samples, |s| s.exists)));
     }
     println!("  commit  {}", percentiles(column(&samples, |s| s.commit)));
+    let mut inserts = column(&samples, |s| s.insert);
+    inserts.sort_unstable_by(|a, b| b.cmp(a));
+    let slowest: Vec<String> = inserts.iter().take(5).map(|d| format!("{:.1}", ms(*d))).collect();
+    println!("  slowest inserts, ms: {}", slowest.join("  "));
     println!("  held    {}", percentiles(column(&samples, |s| s.held)));
 
     let rows: Vec<(String, i64, f64, f64)> = sqlx::query_as(

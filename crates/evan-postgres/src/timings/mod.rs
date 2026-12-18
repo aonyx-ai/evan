@@ -5,6 +5,7 @@
 //! load test takes the list after each run with [`take`].
 
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 /// The times of the statements of one append
@@ -28,6 +29,23 @@ pub struct AppendTimings {
     /// The time from the return of the lock statement to the return of
     /// `COMMIT`
     pub held: Duration,
+}
+
+/// Tells if the statements read the table of tags
+///
+/// PROTOTYPE for aonyx-ai/evan#102, never merged. The load test sets the
+/// value before its first append.
+static TAGS_TABLE: AtomicBool = AtomicBool::new(false);
+
+/// Sets if the read of a selection and the check of an append read the table
+/// of tags for an item with one tag
+pub fn read_tags_table(on: bool) {
+    TAGS_TABLE.store(on, Ordering::Relaxed);
+}
+
+/// Returns `true` if the statements read the table of tags
+pub(crate) fn reads_tags_table() -> bool {
+    TAGS_TABLE.load(Ordering::Relaxed)
 }
 
 /// The times of each append since the last call of [`take`]

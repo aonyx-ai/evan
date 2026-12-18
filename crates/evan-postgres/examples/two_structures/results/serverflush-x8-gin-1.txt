@@ -1,0 +1,30 @@
+
+tables gin  template evan_load_template_gin_x8_pending  extra tags 8
+writers 1  mode Plain  share 0.000  rate None  delay None  log 513000 events  window 90 s
+before: pending list 449 pages, 13000 events  evan_events 348.9 MB, autovacuum -, autoanalyze -  
+after:  pending list 234 pages, 6779 events  evan_events 381.4 MB, autovacuum -, autoanalyze -  
+appends/s     593.4  plain 53407  conditional 0  outdated 0  lock busy  75.7 %
+client, ms, from the arrival
+  all     mean   1.685  p50   1.576  p95   2.310  p99   3.290  max  119.443
+  plain   mean   1.685  p50   1.576  p95   2.310  p99   3.290  max  119.443
+  cond    -
+client, ms, of the conditional appends
+  select  -
+  append  -
+client, ms, of each append that owns its transaction
+  begin   mean   0.268  p50   0.251  p95   0.395  p99   0.508  max    4.609
+  lock    mean   0.131  p50   0.123  p95   0.199  p99   0.269  max    2.644
+  insert  mean   0.196  p50   0.177  p95   0.276  p99   0.354  max  108.528
+  commit  mean   1.080  p50   0.992  p95   1.549  p99   2.550  max   38.872
+  slowest inserts, ms: 108.5  96.8  95.6  93.3  22.1
+  held    mean   1.276  p50   1.176  p95   1.780  p99   2.785  max  119.079
+wal flushes 52970  mean 0.922 ms  appends per flush 1.01
+wal per append: records 8.27  full page images 0.00  bytes 1830
+server, ms (pg_stat_statements)
+  mean   0.057  max  108.215  calls   53407  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.004  max    0.092  calls   53406  BEGIN ISOLATION LEVEL READ COMMITTED
+  mean   0.003  max    0.182  calls   53406  SELECT pg_advisory_xact_lock($1)
+  mean   0.000  max    0.074  calls   53407  COMMIT
+other containers at 15 s: 
+other containers at 30 s: 
+other containers at 45 s: 
