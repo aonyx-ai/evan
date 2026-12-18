@@ -1,0 +1,37 @@
+
+guard log  writers 50  mode Mixed  share 0.706  rate Some(85.0)  delay Some(2ms)  log 500000 events  window 60 s
+appends/s      83.6  plain 1466  conditional 3550  outdated 10  lock busy  93.3 %
+client, ms, from the arrival
+  all     mean 5534.622  p50 4833.444  p95 12606.639  p99 13325.306  max 13520.888
+  plain   mean 5450.639  p50 4787.863  p95 12631.938  p99 13326.349  max 13520.888
+  cond    mean 5569.304  p50 4931.153  p95 12603.269  p99 13324.327  max 13519.892
+client, ms, of the conditional appends
+  select  mean 5230.749  p50 4527.833  p95 12149.745  p99 12899.886  max 13084.853
+  append  mean 338.555  p50 387.835  p95 560.184  p99 733.168  max  953.375
+client, ms, of each append without a condition that owns its transaction
+  begin   mean   5.264  p50   4.745  p95   7.389  p99  15.511  max   49.943
+  lock    mean 407.186  p50 380.009  p95 724.307  p99 2590.643  max 2902.431
+  insert  mean   2.808  p50   2.482  p95   3.712  p99  10.424  max   26.529
+  commit  mean   7.049  p50   4.606  p95  13.594  p99  61.307  max  199.408
+  held    mean   9.856  p50   7.169  p95  18.174  p99  66.686  max  205.058
+client, ms, of each append with a condition that owns its transaction
+  begin   mean   5.153  p50   4.699  p95   6.934  p99  14.634  max   58.540
+  lock    mean 406.151  p50 379.420  p95 724.878  p99 2608.223  max 2947.907
+  insert  mean   2.855  p50   2.571  p95   3.872  p99   8.634  max   30.010
+  exists  mean   0.017  p50   0.000  p95   0.000  p99   0.000  max   18.810
+  commit  mean   6.830  p50   4.640  p95  14.565  p99  50.154  max  301.139
+  held    mean   9.702  p50   7.304  p95  18.312  p99  53.274  max  304.042
+reader (direct): returned 5877 of 5888 events; ms, from the return of the append, less 2ms, to the return of the event
+  lag     mean   1.323  p50   1.199  p95   2.773  p99   4.799  max   27.562
+wal flushes 5712  mean 4.241 ms  appends per flush 1.01
+wal per append: records 7.10  full page images 0.00  bytes 907
+server, ms (pg_stat_statements)
+  mean 403.439  max 2943.809  calls    5744  SELECT pg_advisory_xact_lock($1)
+  mean   0.976  max   11.037  calls    4017  SELECT position, id, kind, tags, payload, metadata, recorded_at FROM e
+  mean   0.204  max   10.204  calls    4049  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.022  max    3.452  calls   25524  SELECT position, id, kind, tags, payload, metadata, recorded_at FROM e
+  mean   0.125  max    2.862  calls    1695  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.034  max    6.165  calls    4017  SELECT COALESCE(MAX(position), 0) FROM evan_events
+  mean   0.008  max    1.040  calls    5695  BEGIN ISOLATION LEVEL READ COMMITTED
+  mean   0.001  max    0.140  calls    5744  COMMIT
+other containers above 15 % of a processor during the run: tori-916-pg 113.11% tori-916-pg 16.75% tori-916-pg 25.64% 

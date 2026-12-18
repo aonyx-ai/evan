@@ -28,6 +28,9 @@ pub struct AppendTimings {
     /// The time from the return of the lock statement to the return of
     /// `COMMIT`
     pub held: Duration,
+
+    /// PROTOTYPE: whether the append had a condition
+    pub conditional: bool,
 }
 
 /// The times of each append since the last call of [`take`]

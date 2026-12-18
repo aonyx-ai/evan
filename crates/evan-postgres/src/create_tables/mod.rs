@@ -28,6 +28,7 @@ pub(crate) const CREATE_TABLES: &str = concat!(
     include_str!("../../migrations/0003_add_metadata.sql"),
     include_str!("../../migrations/0004_require_recorded_at.sql"),
     include_str!("../../migrations/0005_record_positions_in_flight.sql"),
+    include_str!("../../migrations/0006_guard_the_condition.sql"),
 );
 
 /// Creates the tables of the log on a connection of the caller
@@ -100,7 +101,10 @@ pub(crate) const CREATE_TABLES: &str = concat!(
 /// ```
 pub async fn create_tables(connection: &mut PgConnection) -> Result<(), CreateTablesError> {
     sqlx::raw_sql(CREATE_TABLES)
-        .execute(connection)
+        .execute(&mut *connection)
+        .await
+        .map_err(CreateTablesError::from_driver_error)?;
+    crate::lock::apply_mode(connection)
         .await
         .map_err(CreateTablesError::from_driver_error)?;
 

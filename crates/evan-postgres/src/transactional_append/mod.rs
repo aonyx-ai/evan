@@ -255,6 +255,7 @@ pub async fn append_in_transaction_unless_selected(
             &event,
             query,
             guard::BEFORE_FIRST_EVENT,
+            &guard::SelectionEnd::default(),
             &mut crate::timings::Laps::start(),
         )
             .await

@@ -102,6 +102,10 @@ pub async fn migrate(pool: &PgPool) -> Result<(), MigrateSchemaError> {
     connection.close_on_drop();
 
     let Err(error) = migrator().run(&mut *connection).await else {
+        crate::lock::apply_mode(&mut connection)
+            .await
+            .map_err(MigrateError::from)
+            .map_err(MigrateSchemaError::from_migrate_error)?;
         return Ok(());
     };
     release_lock(&mut connection).await;

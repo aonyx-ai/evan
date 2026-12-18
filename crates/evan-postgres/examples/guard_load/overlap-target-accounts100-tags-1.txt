@@ -1,0 +1,38 @@
+
+guard tags  writers 50  mode Mixed  share 0.294  rate Some(85.0)  delay Some(2ms)  log 500000 events  window 60 s
+accounts 100  condition closed (a kind that no event has)
+appends/s      83.6  plain 3563  conditional 1453  outdated 0  lock busy  77.4 %
+client, ms, from the arrival
+  all     mean  18.865  p50  15.776  p95  31.032  p99  49.477  max  126.407
+  plain   mean  15.634  p50  14.023  p95  23.539  p99  41.262  max  108.198
+  cond    mean  26.786  p50  25.209  p95  36.339  p99  59.667  max  126.407
+client, ms, of the conditional appends
+  select  mean   9.533  p50   8.946  p95  12.864  p99  18.442  max   45.588
+  append  mean  17.253  p50  15.760  p95  24.726  p99  41.429  max  110.739
+client, ms, of each append without a condition that owns its transaction
+  begin   mean   5.425  p50   4.856  p95   8.045  p99  13.777  max   53.892
+  lock    mean   0.001  p50   0.001  p95   0.001  p99   0.002  max    0.060
+  insert  mean   3.070  p50   2.702  p95   4.726  p99   7.932  max   59.905
+  commit  mean   6.190  p50   4.952  p95  11.888  p99  25.257  max   90.905
+  held    mean   9.260  p50   7.850  p95  15.606  p99  31.106  max   98.514
+client, ms, of each append with a condition that owns its transaction
+  begin   mean   5.194  p50   4.796  p95   7.021  p99  11.020  max   21.359
+  lock    mean   2.805  p50   2.514  p95   4.292  p99   7.548  max   12.555
+  insert  mean   3.200  p50   2.859  p95   4.883  p99   7.505  max   16.015
+  commit  mean   6.040  p50   4.808  p95  11.497  p99  29.205  max   81.097
+  held    mean   9.240  p50   7.873  p95  15.208  p99  33.234  max   93.089
+reader (direct): returned 5888 of 5888 events; ms, from the return of the append, less 2ms, to the return of the event
+  lag     mean   2.312  p50   2.091  p95   4.688  p99   7.269  max   30.848
+  watermark on the server: calls 23372  mean 0.273 ms  max 17.814 ms
+wal flushes 4819  mean 2.769 ms  appends per flush 1.04
+wal per append: records 7.20  full page images 0.00  bytes 921
+server, ms (pg_stat_statements)
+  mean   0.273  max   17.814  calls   23372  SELECT evan_watermark()
+  mean   0.184  max   17.679  calls   23372  SELECT MIN(objid::BIGINT) FROM pg_locks WHERE locktype = 'advisory' AN
+  mean   0.335  max   43.210  calls    3563  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.014  max    5.253  calls   28389  SELECT CASE WHEN is_called THEN last_value ELSE last_value - 1 END FRO
+  mean   0.243  max    4.268  calls    1454  INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_a
+  mean   0.181  max    9.016  calls    1454  SELECT evan_lock_condition($1, $2, $3, $4)
+  mean   0.033  max    4.285  calls    5029  SELECT position, id, kind, tags, payload, metadata, recorded_at FROM e
+  mean   0.007  max   42.868  calls   15051  SELECT pg_advisory_xact_lock_shared(key)
+other containers above 15 % of a processor during the run: 

@@ -59,6 +59,26 @@ const REGIONS: u64 = 20;
 const KINDS: u64 = 8;
 const PAYLOAD_BYTES: usize = 256;
 
+/// The number of accounts that the appends of the run use, from
+/// `EVAN_LOAD_ACCOUNTS`. With fewer accounts, more appends share a tag with
+/// the query of a conditional append.
+fn accounts() -> u64 {
+    static ACCOUNTS_OF_RUN: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+    *ACCOUNTS_OF_RUN.get_or_init(|| {
+        std::env::var("EVAN_LOAD_ACCOUNTS")
+            .map(|value| value.parse().expect("EVAN_LOAD_ACCOUNTS"))
+            .unwrap_or(ACCOUNTS)
+    })
+}
+
+/// Whether the query of a conditional append selects a kind that no event
+/// has, from `EVAN_LOAD_CONDITION=closed`. The selection is then always
+/// empty, so its read costs the same for each number of accounts, and only
+/// the waits for locks change.
+fn condition_is_closed() -> bool {
+    std::env::var("EVAN_LOAD_CONDITION").as_deref() == Ok("closed")
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Mode {
     Plain,
@@ -244,6 +264,12 @@ async fn prepare(admin: &str, events: u64) {
             .expect("create template");
         let pool = PgPool::connect(&url_of(admin, TEMPLATE)).await.expect("connect template");
         evan_postgres::migrate(&pool).await.expect("migrate");
+        // The guard `tags` takes a lock for each tag of each row, and one
+        // statement that seeds the log would hold all of them.
+        sqlx::query("UPDATE evan_guard SET mode = 'log'")
+            .execute(&pool)
+            .await
+            .ok();
         sqlx::query(
             "INSERT INTO evan_events (id, kind, tags, payload, metadata, recorded_at)
              SELECT gen_random_uuid(),
@@ -293,8 +319,13 @@ fn event(kind: u64, account: u64, region: u64) -> Event {
 }
 
 fn query(account: u64) -> Query {
+    let kinds = if condition_is_closed() {
+        vec![Kind::new("account.closed")]
+    } else {
+        vec![Kind::new("kind.0"), Kind::new("kind.1")]
+    };
     Query::any_of([QueryItem::builder()
-        .kinds([Kind::new("kind.0"), Kind::new("kind.1")])
+        .kinds(kinds)
         .tags([Tag::new(format!("account:{account}"))])
         .build()])
 }
@@ -352,7 +383,7 @@ impl XorShift {
         Job {
             arrival,
             conditional: self.unit() < share,
-            account: state % ACCOUNTS,
+            account: state % accounts(),
             region: (state >> 20) % REGIONS,
             n: seq.fetch_add(1, Ordering::Relaxed),
         }
@@ -611,8 +642,14 @@ async fn main() {
     let held: Duration = samples.iter().map(|sample| sample.held).sum();
     println!();
     println!(
-        "writers {}  mode {:?}  share {:.3}  rate {:?}  delay {:?}  log {} events  window {} s",
+        "guard {}  writers {}  mode {:?}  share {:.3}  rate {:?}  delay {:?}  log {} events  window {} s",
+        std::env::var("EVAN_GUARD").unwrap_or_else(|_| "log".into()),
         args.writers, args.mode, share, args.rate, args.delay, before, args.seconds
+    );
+    println!(
+        "accounts {}  condition {}",
+        accounts(),
+        if condition_is_closed() { "closed (a kind that no event has)" } else { "kind.0 or kind.1" }
     );
     println!(
         "appends/s {:9.1}  plain {}  conditional {}  outdated {}  lock busy {:5.1} %",
@@ -631,15 +668,22 @@ async fn main() {
     println!("client, ms, of the conditional appends");
     println!("  select  {}", percentiles(result.selects));
     println!("  append  {}", percentiles(result.appends));
-    println!("client, ms, of each append that owns its transaction");
-    println!("  begin   {}", percentiles(column(&samples, |s| s.begin)));
-    println!("  lock    {}", percentiles(column(&samples, |s| s.lock)));
-    println!("  insert  {}", percentiles(column(&samples, |s| s.insert)));
-    if samples.iter().any(|s| !s.exists.is_zero()) {
-        println!("  exists  {}", percentiles(column(&samples, |s| s.exists)));
+    for (name, conditional) in [("without a condition", false), ("with a condition", true)] {
+        let samples: Vec<AppendTimings> = samples
+            .iter()
+            .copied()
+            .filter(|sample| sample.conditional == conditional)
+            .collect();
+        println!("client, ms, of each append {name} that owns its transaction");
+        println!("  begin   {}", percentiles(column(&samples, |s| s.begin)));
+        println!("  lock    {}", percentiles(column(&samples, |s| s.lock)));
+        println!("  insert  {}", percentiles(column(&samples, |s| s.insert)));
+        if samples.iter().any(|s| !s.exists.is_zero()) {
+            println!("  exists  {}", percentiles(column(&samples, |s| s.exists)));
+        }
+        println!("  commit  {}", percentiles(column(&samples, |s| s.commit)));
+        println!("  held    {}", percentiles(column(&samples, |s| s.held)));
     }
-    println!("  commit  {}", percentiles(column(&samples, |s| s.commit)));
-    println!("  held    {}", percentiles(column(&samples, |s| s.held)));
     if let Some(reader) = &args.reader {
         let returns = returns.lock().unwrap();
         // The proxy holds the reply of `COMMIT` for the delay. A reader

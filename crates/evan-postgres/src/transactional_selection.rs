@@ -111,6 +111,9 @@ pub struct TransactionalSelection {
     ///
     /// An event that the log records after the read has a higher position.
     position: i64,
+
+    /// PROTOTYPE: the rest of the end of the read
+    end: guard::SelectionEnd,
 }
 
 impl TransactionalSelection {
@@ -256,6 +259,7 @@ impl TransactionalSelection {
             &event,
             &self.query,
             self.position,
+            &self.end,
             &mut crate::timings::Laps::start(),
         )
             .await
@@ -327,7 +331,7 @@ pub async fn select_in_transaction(
     connection: &mut PgConnection,
     query: &Query,
 ) -> Result<TransactionalSelection, SelectEventsError> {
-    let (events, position) = read(connection, query)
+    let (events, position, end) = read(connection, query)
         .await
         .map_err(database::select_error)?;
 
@@ -335,6 +339,7 @@ pub async fn select_in_transaction(
         events,
         query: query.clone(),
         position,
+        end,
     })
 }
 
@@ -348,7 +353,7 @@ pub async fn select_in_transaction(
 async fn read(
     connection: &mut PgConnection,
     query: &Query,
-) -> Result<(Vec<Event>, i64), sqlx::Error> {
+) -> Result<(Vec<Event>, i64, guard::SelectionEnd), sqlx::Error> {
     require_transaction(connection).await?;
 
     guard::read_selection(connection, query).await

@@ -71,6 +71,27 @@ pub(crate) struct Guard {
     /// The read saw each selected event up to this position. An event that
     /// the table records after the read has a higher position.
     position: i64,
+
+    /// PROTOTYPE: the rest of the end of the read
+    end: SelectionEnd,
+}
+
+/// PROTOTYPE: where the read of a selection ended
+///
+/// With the guards `shared` and `tags`, the position of a selection is the
+/// watermark, because an event with a lower position than the newest
+/// visible event can still commit. The read also returns the selected events
+/// after the watermark. The check of an append must not count them, so the
+/// selection keeps their positions.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct SelectionEnd {
+    /// The positions of the selected events that the read saw after the
+    /// position of the selection
+    pub(crate) seen: Vec<i64>,
+
+    /// The position of an event that the table must still hold, or the
+    /// position before the first event
+    pub(crate) anchor: i64,
 }
 
 impl Guard {
@@ -88,12 +109,14 @@ impl Guard {
         let mut laps = crate::timings::Laps::start();
         let mut transaction = self.pool.begin_with(lock::BEGIN_READ_COMMITTED).await?;
         laps.timings.begin = laps.lap();
+        laps.timings.conditional = true;
 
         let outcome = record_unless_selected(
             &mut transaction,
             event,
             &self.query,
             self.position,
+            &self.end,
             &mut laps,
         )
         .await?;
@@ -121,12 +144,13 @@ impl evan::Guard for Guard {
 /// Returns the error of the driver if a statement fails.
 pub(crate) async fn select(pool: &PgPool, query: &Query) -> Result<Selection, sqlx::Error> {
     let mut connection = pool.acquire().await?;
-    let (events, position) = read_selection(&mut connection, query).await?;
+    let (events, position, end) = read_selection(&mut connection, query).await?;
 
     let guard = Guard::builder()
         .pool(pool.clone())
         .query(query.clone())
         .position(position)
+        .end(end)
         .build();
 
     Ok(Selection::builder().events(events).guard(guard).build())
@@ -151,8 +175,17 @@ pub(crate) async fn select(pool: &PgPool, query: &Query) -> Result<Selection, sq
 pub(crate) async fn read_selection(
     connection: &mut PgConnection,
     query: &Query,
-) -> Result<(Vec<Event>, i64), sqlx::Error> {
-    let last_position = sqlx::query_scalar::<_, i64>(SELECT_LAST_POSITION)
+) -> Result<(Vec<Event>, i64, SelectionEnd), sqlx::Error> {
+    let from_watermark = match lock::Mode::current() {
+        lock::Mode::Log => false,
+        lock::Mode::Shared | lock::Mode::Tags => true,
+    };
+    let statement = if from_watermark {
+        crate::reader::SELECT_WATERMARK
+    } else {
+        SELECT_LAST_POSITION
+    };
+    let last_position = sqlx::query_scalar::<_, i64>(statement)
         .fetch_one(&mut *connection)
         .await?;
     let rows = select_events(query)
@@ -161,14 +194,25 @@ pub(crate) async fn read_selection(
         .await?;
 
     let mut position = last_position;
+    let mut end = SelectionEnd::default();
     let mut events = Vec::with_capacity(rows.len());
     for row in rows {
         let (selected_position, event) = row.into_position_and_event();
-        position = position.max(selected_position);
+        if from_watermark {
+            if selected_position > position {
+                end.seen.push(selected_position);
+            }
+            end.anchor = selected_position;
+        } else {
+            position = position.max(selected_position);
+        }
         events.push(event);
     }
+    if !from_watermark {
+        end.anchor = position;
+    }
 
-    Ok((events, position))
+    Ok((events, position, end))
 }
 
 /// Takes the lock of the log and inserts an event, unless the table holds a
@@ -201,14 +245,15 @@ pub(crate) async fn record_unless_selected(
     event: &Event,
     query: &Query,
     position: i64,
+    end: &SelectionEnd,
     laps: &mut crate::timings::Laps,
 ) -> Result<AppendOutcome, sqlx::Error> {
     let id = Uuid::from_bytes(event.id().to_bytes());
     let recorded_at = Timestamp::new(event.recorded_at())?;
 
-    lock::acquire(&mut *connection).await?;
+    lock::acquire_for_condition(&mut *connection, query, event).await?;
     laps.locked();
-    let inserted = insert_event_unless_selected(event, recorded_at, query, position)
+    let inserted = insert_event_unless_selected(event, recorded_at, query, position, end)
         .build()
         .execute(&mut *connection)
         .await?
@@ -261,6 +306,7 @@ fn insert_event_unless_selected(
     recorded_at: Timestamp,
     query: &Query,
     position: i64,
+    end: &SelectionEnd,
 ) -> QueryBuilder<Postgres> {
     let tags: Vec<&str> = event.tags().iter().map(Tag::get).collect();
 
@@ -282,15 +328,17 @@ fn insert_event_unless_selected(
         .push_bind(recorded_at)
         .push(" WHERE NOT EXISTS (SELECT 1 FROM evan_events WHERE position > ")
         .push_bind(position)
-        .push(" AND ");
+        .push(" AND position <> ALL(")
+        .push_bind(end.seen.clone())
+        .push(") AND ");
     condition::push_selected(&mut statement, query);
     statement
         .push(") AND (")
-        .push_bind(position)
+        .push_bind(end.anchor)
         .push(" = ")
         .push_bind(BEFORE_FIRST_EVENT)
         .push(" OR EXISTS (SELECT 1 FROM evan_events WHERE position = ")
-        .push_bind(position)
+        .push_bind(end.anchor)
         .push(")) ON CONFLICT (id) DO NOTHING");
 
     statement

@@ -1,0 +1,36 @@
+The limit of locks with the guard `tags`
+
+With the guard `tags`, an insert takes one shared advisory lock for each
+different tag and each different kind of its transaction, and holds it until
+the transaction ends. PostgreSQL keeps all locks of all sessions in one table
+in shared memory. Its size is about `max_locks_per_transaction` times
+`max_connections`, plus some spare memory.
+
+The server of the load test had `max_locks_per_transaction = 128` (the default
+of the image `postgres:19.0`) and `max_connections = 200`, so about 25,600
+locks.
+
+One transaction with one statement, in the database of the load test, then a
+rollback:
+
+  INSERT INTO evan_events (id, kind, tags, payload)
+  SELECT gen_random_uuid(), 'limit', ARRAY['limit:' || n], '\x00'::bytea
+  FROM generate_series(1, $n) AS n
+
+  different tags   result                              advisory locks of the session
+  10,000           inserted in 285 ms                  10,002
+  30,000           inserted in 765 ms                  30,002
+  60,000           ERROR: out of shared memory         -
+  120,000          ERROR: out of shared memory         -
+  500,000          ERROR: out of shared memory         -
+
+The error is:
+
+  ERROR:  out of shared memory
+  HINT:  You might need to increase "max_locks_per_transaction".
+  CONTEXT:  SQL statement "SELECT pg_advisory_xact_lock_shared(key)"
+  PL/pgSQL function evan_lock_tags_of_event() line 18 at PERFORM
+
+The table is shared, so a transaction that holds many locks also takes the
+space that other sessions need for their locks. The guard `shared` takes one
+lock for each transaction, and the lock of today does too.
