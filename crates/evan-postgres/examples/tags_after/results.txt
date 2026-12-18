@@ -1,0 +1,566 @@
+case | form                                                st1       st2       st3       st4       st5       mg1       mg2       mg3       md2       md3       md4
+lookup all+account:42 after 0 | today                     4456         6         6         6         6         6         6         6         -         -         -
+lookup all+account:42 after 0 | ranged                      61        61        61        61        61        61        61        61         -         -         -
+lookup all+account:42 after 0 | walk                        52        52        52        52        52        52        52        52         -         -         -
+lookup all+account:42 after 0 | step                        54        54        54        54        54        54        54        54         -         -         -
+lookup all+account:42 after 0 | merge                       64        64        64        64        64        64        64        64         -         -         -
+lookup all+account:42 after 0 | gin                       4460       206       159       543       543       159       159       159         -         -         -
+
+lookup all+account:42 after 42 | today                    4455       531       531       531       531       531       531       531         -         -         -
+lookup all+account:42 after 42 | ranged                     61        61        61        61        61        61        61        61         -         -         -
+lookup all+account:42 after 42 | walk                       52        52        52        52        52        52        52        52         -         -         -
+lookup all+account:42 after 42 | step                       54        54        54        54        54        54        54        54         -         -         -
+lookup all+account:42 after 42 | merge                     172       172       172       172       172       172       172       172         -         -         -
+lookup all+account:42 after 42 | gin                      4460       206       159       543       543       159       159       159         -         -         -
+
+lookup all+account:42 after last | today                   263       529       529       528       528       529       529       529         -         -         -
+lookup all+account:42 after last | ranged                   40        40        40        40        40        40        40        40         -         -         -
+lookup all+account:42 after last | walk                     40        40        40        40        40        40        40        40         -         -         -
+lookup all+account:42 after last | step                     24        24        24        24        24        24        24        24         -         -         -
+lookup all+account:42 after last | merge                    24        54        54        54        54        24        54        54         -         -         -
+lookup all+account:42 after last | gin                    4456       202       155       539       539       155       155       155         -         -         -
+
+lookup all+account:42 after top-100000 | today            1071         7         7         6         6         7         7         7         -         -         -
+lookup all+account:42 after top-100000 | ranged             57        57        57        57        57        57        57        57         -         -         -
+lookup all+account:42 after top-100000 | walk               51        51        51        51        51        51        51        51         -         -         -
+lookup all+account:42 after top-100000 | step               54        54        54        54        54        54        54        54         -         -         -
+lookup all+account:42 after top-100000 | merge              62        62        62        62        62        62        62        62         -         -         -
+lookup all+account:42 after top-100000 | gin              4460       206       159       543       543       159       159       159         -         -         -
+
+lookup all+account:none after 0 | today                     54     26369     26369     36915     36915     26369     26369     26369         -         -         -
+lookup all+account:none after 0 | ranged                    40        40        40        40        40        40        40        40         -         -         -
+lookup all+account:none after 0 | walk                      40        40        40        40        40        40        40        40         -         -         -
+lookup all+account:none after 0 | step                      24        24        24        24        24        24        24        24         -         -         -
+lookup all+account:none after 0 | merge                     24        56        56        56        56        24        56        56         -         -         -
+lookup all+account:none after 0 | gin                       54        54         7       337       337         7         7         7         -         -         -
+
+lookup all+account:none after top-100000 | today            54      5277      5277      5276      5276      5277      5277      5277         -         -         -
+lookup all+account:none after top-100000 | ranged           40        40        40        40        40        40        40        40         -         -         -
+lookup all+account:none after top-100000 | walk             40        40        40        40        40        40        40        40         -         -         -
+lookup all+account:none after top-100000 | step             24        24        24        24        24        24        24        24         -         -         -
+lookup all+account:none after top-100000 | merge            24        54        54        54        54        24        54        54         -         -         -
+lookup all+account:none after top-100000 | gin              54        54         7       337       337         7         7         7         -         -         -
+
+lookup all+region:2 after 0 | today                      29446         4         4         4         4         4         4         4         -         -         -
+lookup all+region:2 after 0 | ranged                    661915    661915    661914    992800    992800    661915    661915    661914         -         -         -
+lookup all+region:2 after 0 | walk                          69        69        69        69        69        69        69        69         -         -         -
+lookup all+region:2 after 0 | step                          79        79        79        79        79        79        79        79         -         -         -
+lookup all+region:2 after 0 | merge                         64        64        64        64        64        64        64        64         -         -         -
+lookup all+region:2 after 0 | gin                        29450     25196     25151     35530     35530     25151     25151     25151         -         -         -
+
+lookup all+region:2 after last | today                     216         4         4         4         4         4         4         4         -         -         -
+lookup all+region:2 after last | ranged                    107       107       106       107       107       107       107       106         -         -         -
+lookup all+region:2 after last | walk                      117       117       111       117       117       117       117       111         -         -         -
+lookup all+region:2 after last | step                       49        49        49        50        50        49        49        49         -         -         -
+lookup all+region:2 after last | merge                      54        54        54        59        59        54        54        54         -         -         -
+lookup all+region:2 after last | gin                     29446     25192     25147     35526     35526     25147     25147     25147         -         -         -
+
+lookup region:2+region:3 after 0 | today                    77     26369     26369     36915     36915     26369     26369     26369         -         -         -
+lookup region:2+region:3 after 0 | ranged               100340    100340    100339    140448    140448    100340    100340    100339         -         -         -
+lookup region:2+region:3 after 0 | walk                 100343    100343    100342    140451    140451    100343    100343    100342         -         -         -
+lookup region:2+region:3 after 0 | step                1251755   1251755   1251749   1752400   1752400   1251755   1251755   1251749         -         -         -
+lookup region:2+region:3 after 0 | merge                   633       633       631       848       848       633       633       631         -         -         -
+lookup region:2+region:3 after 0 | gin                      77        77        30       369       369        30        30        30         -         -         -
+
+lookup region:2+region:3 after top-100000 | today           77      5277      5277      5276      5276      5277      5277      5277         -         -         -
+lookup region:2+region:3 after top-100000 | ranged       20105     20105     20104     20105     20105     20105     20105     20104         -         -         -
+lookup region:2+region:3 after top-100000 | walk         20107     20107     20106     20107     20107     20107     20107     20106         -         -         -
+lookup region:2+region:3 after top-100000 | step        250342    250342    250336    250333    250333    250342    250342    250336         -         -         -
+lookup region:2+region:3 after top-100000 | merge          160       160       158       157       157       160       160       158         -         -         -
+lookup region:2+region:3 after top-100000 | gin             77        77        30       369       369        30        30        30         -         -         -
+
+lookup account:42+team:1 after 0 | today                  4356         6         6         6         6         6         6         6         -         -         -
+lookup account:42+team:1 after 0 | ranged                   52        52        52        52        52        52        52        52         -         -         -
+lookup account:42+team:1 after 0 | walk                     43        43        43        43        43        43        43        43         -         -         -
+lookup account:42+team:1 after 0 | step                     54        54        54        54        54        54        54        54         -         -         -
+lookup account:42+team:1 after 0 | merge                    60        60        60        60        60        60        60        60         -         -         -
+lookup account:42+team:1 after 0 | gin                    4360       106        59       409       409        59        59        59         -         -         -
+
+lookup account:42+team:1 after last | today                163       529       529       528       528       529       529       529         -         -         -
+lookup account:42+team:1 after last | ranged                31        31        31        31        31        31        31        31         -         -         -
+lookup account:42+team:1 after last | walk                  31        31        31        31        31        31        31        31         -         -         -
+lookup account:42+team:1 after last | step                  24        24        24        24        24        24        24        24         -         -         -
+lookup account:42+team:1 after last | merge                 24        24        24        24        24        24        24        24         -         -         -
+lookup account:42+team:1 after last | gin                 4356       102        55       405       405        55        55        55         -         -         -
+
+lookup account:43+team:1 after 0 | today                    52     26369     26369     36915     36915     26369     26369     26369         -         -         -
+lookup account:43+team:1 after 0 | ranged                  233       233       233       313       313       233       233       233         -         -         -
+lookup account:43+team:1 after 0 | walk                    236       236       236       316       316       236       236       236         -         -         -
+lookup account:43+team:1 after 0 | step                   2524      2524      2524      3524      3524      2524      2524      2524         -         -         -
+lookup account:43+team:1 after 0 | merge                    56        56        56        56        56        56        56        56         -         -         -
+lookup account:43+team:1 after 0 | gin                      52        52         5       335       335         5         5         5         -         -         -
+
+lookup account:43+team:1 after top-100000 | today           52      5277      5277      5276      5276      5277      5277      5277         -         -         -
+lookup account:43+team:1 after top-100000 | ranged          73        73        73        73        73        73        73        73         -         -         -
+lookup account:43+team:1 after top-100000 | walk            75        75        75        75        75        75        75        75         -         -         -
+lookup account:43+team:1 after top-100000 | step           524       524       524       524       524       524       524       524         -         -         -
+lookup account:43+team:1 after top-100000 | merge           54        54        54        54        54        54        54        54         -         -         -
+lookup account:43+team:1 after top-100000 | gin             52        52         5       335       335         5         5         5         -         -         -
+
+lookup all+region:2+account:42 after 0 | today            4474         6         6         6         6         6         6         6         -         -         -
+lookup all+region:2+account:42 after 0 | ranged             74        74        74        74        74        74        74        74         -         -         -
+lookup all+region:2+account:42 after 0 | walk               65        65        65        65        65        65        65        65         -         -         -
+lookup all+region:2+account:42 after 0 | step               79        79        79        79        79        79        79        79         -         -         -
+lookup all+region:2+account:42 after 0 | merge              92        92        92        92        92        92        92        92         -         -         -
+lookup all+region:2+account:42 after 0 | gin              4478       224       177       568       568       177       177       177         -         -         -
+
+lookup all+region:2+account:42 after last | today          281       529       529       528       528       529       529       529         -         -         -
+lookup all+region:2+account:42 after last | ranged          53        53        53        53        53        53        53        53         -         -         -
+lookup all+region:2+account:42 after last | walk            53        53        53        53        53        53        53        53         -         -         -
+lookup all+region:2+account:42 after last | step            24        24        24        24        24        24        24        24         -         -         -
+lookup all+region:2+account:42 after last | merge           24        81        81        54        81        24        81        81         -         -         -
+lookup all+region:2+account:42 after last | gin           4474       220       173       564       564       173       173       173         -         -         -
+
+lookup all+region:2+account:none after 0 | today            58     26369     26369     36915     36915     26369     26369     26369         -         -         -
+lookup all+region:2+account:none after 0 | ranged           53        53        53        53        53        53        53        53         -         -         -
+lookup all+region:2+account:none after 0 | walk             53        53        53        53        53        53        53        53         -         -         -
+lookup all+region:2+account:none after 0 | step             24        24        24        24        24        24        24        24         -         -         -
+lookup all+region:2+account:none after 0 | merge            24        52        52        52        52        24        52        52         -         -         -
+lookup all+region:2+account:none after 0 | gin              58        58        11       342       342        11        11        11         -         -         -
+
+lookup all+region:2+account:none after top-100000 | today        58      5277      5277      5276      5276      5277      5277      5277         -         -         -
+lookup all+region:2+account:none after top-100000 | ranged        53        53        53        53        53        53        53        53         -         -         -
+lookup all+region:2+account:none after top-100000 | walk        53        53        53        53        53        53        53        53         -         -         -
+lookup all+region:2+account:none after top-100000 | step        24        24        24        24        24        24        24        24         -         -         -
+lookup all+region:2+account:none after top-100000 | merge        24        51        51        54        51        24        51        51         -         -         -
+lookup all+region:2+account:none after top-100000 | gin        58        58        11       342       342        11        11        11         -         -         -
+
+check all+account:42 after 0 | today                         6         6         6         6         6         6         6         6         -         -         -
+check all+account:42 after 0 | ranged                       24        24        24        24        24        24        24        24         -         -         -
+check all+account:42 after 0 | walk                         48        48        48        48        48        48        48        48         -         -         -
+check all+account:42 after 0 | step                         50        50        50        50        50        50        50        50         -         -         -
+check all+account:42 after 0 | merge                        60        60        60        60        60        60        60        60         -         -         -
+check all+account:42 after 0 | gin                           4         4       107         4         4       107       107       107         -         -         -
+
+check all+account:42 after 42 | today                        6       531       531       531       531       531       531       531         -         -         -
+check all+account:42 after 42 | ranged                      24        24        24        24        24        24        24        24         -         -         -
+check all+account:42 after 42 | walk                        48        48        48        48        48        48        48        48         -         -         -
+check all+account:42 after 42 | step                        50        50        50        50        50        50        50        50         -         -         -
+check all+account:42 after 42 | merge                      168       168       168       168       168       168       168       168         -         -         -
+check all+account:42 after 42 | gin                        504       504       108       310       262       108       108       108         -         -         -
+
+check all+account:42 after last | today                   3099       529       529       528       528       529       529       529         -         -         -
+check all+account:42 after last | ranged                    19        19        19        19        19        19        19        19         -         -         -
+check all+account:42 after last | walk                      40        40        40        40        40        40        40        40         -         -         -
+check all+account:42 after last | step                      24        24        24        24        24        24        24        24         -         -         -
+check all+account:42 after last | merge                     24        54        54        54        54        24        54        54         -         -         -
+check all+account:42 after last | gin                    25000     25000       155     35000     35000       155       155       155         -         -         -
+
+check all+account:42 after top-100000 | today             1036         7         7         6         6         7         7         7         -         -         -
+check all+account:42 after top-100000 | ranged              24        24        24        24        24        24        24        24         -         -         -
+check all+account:42 after top-100000 | walk                47        47        47        47        47        47        47        47         -         -         -
+check all+account:42 after top-100000 | step                50        50        50        50        50        50        50        50         -         -         -
+check all+account:42 after top-100000 | merge               58        58        58        58        58        58        58        58         -         -         -
+check all+account:42 after top-100000 | gin              20004     20004       147       518       758       147       147       147         -         -         -
+
+check all+account:none after 0 | today                  139255     26369     26369     36915     36915     26369     26369     26369         -         -         -
+check all+account:none after 0 | ranged                     19        19        19        19        19        19        19        19         -         -         -
+check all+account:none after 0 | walk                       40        40        40        40        40        40        40        40         -         -         -
+check all+account:none after 0 | step                       24        24        24        24        24        24        24        24         -         -         -
+check all+account:none after 0 | merge                      24        56        56        56        56        24        56        56         -         -         -
+check all+account:none after 0 | gin                     25000     25000         7     35000     35000         7         7         7         -         -         -
+
+check all+account:none after top-100000 | today          30909      5277      5277      5276      5276      5277      5277      5277         -         -         -
+check all+account:none after top-100000 | ranged            19        19        19        19        19        19        19        19         -         -         -
+check all+account:none after top-100000 | walk              40        40        40        40        40        40        40        40         -         -         -
+check all+account:none after top-100000 | step              24        24        24        24        24        24        24        24         -         -         -
+check all+account:none after top-100000 | merge             24        54        54        54        54        24        54        54         -         -         -
+check all+account:none after top-100000 | gin            25000     25000         7     35000     35000         7         7         7         -         -         -
+
+check all+region:2 after 0 | today                           6         4         4         4         4         4         4         4         -         -         -
+check all+region:2 after 0 | ranged                         54        54        54        54        54        54        54        54         -         -         -
+check all+region:2 after 0 | walk                           65        65        65        65        65        65        65        65         -         -         -
+check all+region:2 after 0 | step                           75        75        75        75        75        75        75        75         -         -         -
+check all+region:2 after 0 | merge                          60        60        60        60        60        60        60        60         -         -         -
+check all+region:2 after 0 | gin                             2         2       149         2         2       149       149       149         -         -         -
+
+check all+region:2 after last | today                       25         4         4         4         4         4         4         4         -         -         -
+check all+region:2 after last | ranged                     105       105       104       105       105       105       105       104         -         -         -
+check all+region:2 after last | walk                       117       117       111       117       117       117       117       111         -         -         -
+check all+region:2 after last | step                        49        49        49        50        50        49        49        49         -         -         -
+check all+region:2 after last | merge                       54        54        54        59        59        54        54        54         -         -         -
+check all+region:2 after last | gin                      25000     25000     25147     35000     35000     25147     25147     25147         -         -         -
+
+check region:2+region:3 after 0 | today                 139255     26369     26369     36915     36915     26369     26369     26369         -         -         -
+check region:2+region:3 after 0 | ranged                100321    100321    100320    140429    140429    100321    100321    100320         -         -         -
+check region:2+region:3 after 0 | walk                  100343    100343    100342    140451    140451    100343    100343    100342         -         -         -
+check region:2+region:3 after 0 | step                 1251755   1251755   1251749   1752400   1752400   1251755   1251755   1251749         -         -         -
+check region:2+region:3 after 0 | merge                    633       633       631       848       848       633       633       631         -         -         -
+check region:2+region:3 after 0 | gin                    25000     25000        30     35000     35000        30        30        30         -         -         -
+
+check region:2+region:3 after top-100000 | today         30909      5277      5277      5276      5276      5277      5277      5277         -         -         -
+check region:2+region:3 after top-100000 | ranged        20096     20096     20095     20096     20096     20096     20096     20095         -         -         -
+check region:2+region:3 after top-100000 | walk          20107     20107     20106     20107     20107     20107     20107     20106         -         -         -
+check region:2+region:3 after top-100000 | step         250342    250342    250336    250333    250333    250342    250342    250336         -         -         -
+check region:2+region:3 after top-100000 | merge           160       160       158       157       157       160       160       158         -         -         -
+check region:2+region:3 after top-100000 | gin           25000     25000        30     35000     35000        30        30        30         -         -         -
+
+check account:42+team:1 after 0 | today                      6         6         6         6         6         6         6         6         -         -         -
+check account:42+team:1 after 0 | ranged                    15        15        15        15        15        15        15        15         -         -         -
+check account:42+team:1 after 0 | walk                      39        39        39        39        39        39        39        39         -         -         -
+check account:42+team:1 after 0 | step                      50        50        50        50        50        50        50        50         -         -         -
+check account:42+team:1 after 0 | merge                     56        56        56        56        56        56        56        56         -         -         -
+check account:42+team:1 after 0 | gin                        4         4         7         4         4         7         7         7         -         -         -
+
+check account:42+team:1 after last | today                3099       529       529       528       528       529       529       529         -         -         -
+check account:42+team:1 after last | ranged                 10        10        10        10        10        10        10        10         -         -         -
+check account:42+team:1 after last | walk                   31        31        31        31        31        31        31        31         -         -         -
+check account:42+team:1 after last | step                   24        24        24        24        24        24        24        24         -         -         -
+check account:42+team:1 after last | merge                  24        24        24        24        24        24        24        24         -         -         -
+check account:42+team:1 after last | gin                 25000     25000        55     35000     35000        55        55        55         -         -         -
+
+check account:43+team:1 after 0 | today                 139255     26369     26369     36915     36915     26369     26369     26369         -         -         -
+check account:43+team:1 after 0 | ranged                   213       213       213       293       293       213       213       213         -         -         -
+check account:43+team:1 after 0 | walk                     236       236       236       316       316       236       236       236         -         -         -
+check account:43+team:1 after 0 | step                    2524      2524      2524      3524      3524      2524      2524      2524         -         -         -
+check account:43+team:1 after 0 | merge                     56        56        56        56        56        56        56        56         -         -         -
+check account:43+team:1 after 0 | gin                    25000     25000         5     35000     35000         5         5         5         -         -         -
+
+check account:43+team:1 after top-100000 | today         30909      5277      5277      5276      5276      5277      5277      5277         -         -         -
+check account:43+team:1 after top-100000 | ranged           53        53        53        53        53        53        53        53         -         -         -
+check account:43+team:1 after top-100000 | walk             75        75        75        75        75        75        75        75         -         -         -
+check account:43+team:1 after top-100000 | step            524       524       524       524       524       524       524       524         -         -         -
+check account:43+team:1 after top-100000 | merge            54        54        54        54        54        54        54        54         -         -         -
+check account:43+team:1 after top-100000 | gin           25000     25000         5     35000     35000         5         5         5         -         -         -
+
+check all+region:2+account:42 after 0 | today                6         6         6         6         6         6         6         6         -         -         -
+check all+region:2+account:42 after 0 | ranged              37        37        37        37        37        37        37        37         -         -         -
+check all+region:2+account:42 after 0 | walk                61        61        61        61        61        61        61        61         -         -         -
+check all+region:2+account:42 after 0 | step                75        75        75        75        75        75        75        75         -         -         -
+check all+region:2+account:42 after 0 | merge               88        88        88        88        88        88        88        88         -         -         -
+check all+region:2+account:42 after 0 | gin                  4         4       125         4         4       125       125       125         -         -         -
+
+check all+region:2+account:42 after last | today          3099       529       529       528       528       529       529       529         -         -         -
+check all+region:2+account:42 after last | ranged           32        32        32        32        32        32        32        32         -         -         -
+check all+region:2+account:42 after last | walk             53        53        53        53        53        53        53        53         -         -         -
+check all+region:2+account:42 after last | step             24        24        24        24        24        24        24        24         -         -         -
+check all+region:2+account:42 after last | merge            24        81        81        54        81        24        81        81         -         -         -
+check all+region:2+account:42 after last | gin           25000     25000       173     35000     35000       173       173       173         -         -         -
+
+check all+region:2+account:none after 0 | today         139255     26369     26369     36915     36915     26369     26369     26369         -         -         -
+check all+region:2+account:none after 0 | ranged            32        32        32        32        32        32        32        32         -         -         -
+check all+region:2+account:none after 0 | walk              53        53        53        53        53        53        53        53         -         -         -
+check all+region:2+account:none after 0 | step              24        24        24        24        24        24        24        24         -         -         -
+check all+region:2+account:none after 0 | merge             24        52        52        52        52        24        52        52         -         -         -
+check all+region:2+account:none after 0 | gin            25000     25000        11     35000     35000        11        11        11         -         -         -
+
+check all+region:2+account:none after top-100000 | today     30909      5277      5277      5276      5276      5277      5277      5277         -         -         -
+check all+region:2+account:none after top-100000 | ranged        32        32        32        32        32        32        32        32         -         -         -
+check all+region:2+account:none after top-100000 | walk        53        53        53        53        53        53        53        53         -         -         -
+check all+region:2+account:none after top-100000 | step        24        24        24        24        24        24        24        24         -         -         -
+check all+region:2+account:none after top-100000 | merge        24        51        51        54        51        24        51        51         -         -         -
+check all+region:2+account:none after top-100000 | gin     25000     25000        11     35000     35000        11        11        11         -         -         -
+
+lookup all+account:42 after 0 | merge-free               66198      3601      3595      5371      5371     66198      3601      3595         -         -         -
+
+lookup all+account:42 after 42 | merge-free              45446      2132      2128      3312      3312     45446      2132      2128         -         -         -
+
+lookup all+account:42 after last | merge-free               24        24        24        24        24        24        24        24         -         -         -
+
+lookup all+account:42 after top-100000 | merge-free      11355       643       639        35        35     11355       643       639         -         -         -
+
+lookup all+account:none after 0 | merge-free                24        24        24        24        24        24        24        24         -         -         -
+
+lookup all+account:none after top-100000 | merge-free        24        24        24        24        24        24        24        24         -         -         -
+
+lookup all+region:2 after 0 | merge-free                 91438       351       350       459       459     91438       351       350         -         -         -
+
+lookup all+region:2 after last | merge-free                 54        54        54        60        60        54        54        54         -         -         -
+
+lookup region:2+region:3 after 0 | merge-free            50623       633       631       848       848     50623       633       631         -         -         -
+
+lookup region:2+region:3 after top-100000 | merge-free     10152       160       158       157       157     10152       160       158         -         -         -
+
+lookup account:42+team:1 after 0 | merge-free              199        57        57        57        57       199        57        57         -         -         -
+
+lookup account:42+team:1 after last | merge-free            24        24        24        24        24        24        24        24         -         -         -
+
+lookup account:43+team:1 after 0 | merge-free              198        56        56        56        56       198        56        56         -         -         -
+
+lookup account:43+team:1 after top-100000 | merge-free        78        54        54        54        54        78        54        54         -         -         -
+
+lookup all+region:2+account:42 after 0 | merge-free      91505      3840      3833      5718      5718     91505      3840      3833         -         -         -
+
+lookup all+region:2+account:42 after last | merge-free        24        24        24        24        24        24        24        24         -         -         -
+
+lookup all+region:2+account:none after 0 | merge-free        24        24        24        24        24        24        24        24         -         -         -
+
+lookup all+region:2+account:none after top-100000 | merge-free        24        24        24        24        24        24        24        24         -         -         -
+
+check all+account:42 after 0 | merge-free                 4533         8         8         8         8      4533         8         8         -         -         -
+
+check all+account:42 after 42 | merge-free                4533         8         8         8         8      4533         8         8         -         -         -
+
+check all+account:42 after last | merge-free                24        24        24        24        24        24        24        24         -         -         -
+
+check all+account:42 after top-100000 | merge-free        2270        38        38         8         8      2270        38        38         -         -         -
+
+check all+account:none after 0 | merge-free                 24        24        24        24        24        24        24        24         -         -         -
+
+check all+account:none after top-100000 | merge-free        24        24        24        24        24        24        24        24         -         -         -
+
+check all+region:2 after 0 | merge-free                  29833       319       318       427       427     29833       319       318         -         -         -
+
+check all+region:2 after last | merge-free                  54        54        54        60        60        54        54        54         -         -         -
+
+check region:2+region:3 after 0 | merge-free             50623       633       631       848       848     50623       633       631         -         -         -
+
+check region:2+region:3 after top-100000 | merge-free     10152       160       158       157       157     10152       160       158         -         -         -
+
+check account:42+team:1 after 0 | merge-free                27         8         8         8         8        27         8         8         -         -         -
+
+check account:42+team:1 after last | merge-free             24        24        24        24        24        24        24        24         -         -         -
+
+check account:43+team:1 after 0 | merge-free               198        56        56        56        56       198        56        56         -         -         -
+
+check account:43+team:1 after top-100000 | merge-free        78        54        54        54        54        78        54        54         -         -         -
+
+check all+region:2+account:42 after 0 | merge-free        7904        12        12        12        12      7904        12        12         -         -         -
+
+check all+region:2+account:42 after last | merge-free        24        24        24        24        24        24        24        24         -         -         -
+
+check all+region:2+account:none after 0 | merge-free        24        24        24        24        24        24        24        24         -         -         -
+
+check all+region:2+account:none after top-100000 | merge-free        24        24        24        24        24        24        24        24         -         -         -
+
+lookup all+account:42 after 0 | step-sql                     -        53        53         -         -         -         -         -         -         -         -
+lookup all+account:42 after 0 | merge-kind                   -        92        92         -         -         -         -         -         -         -         -
+
+lookup all+account:42 after 42 | step-sql                    -        53        53         -         -         -         -         -         -         -         -
+lookup all+account:42 after 42 | merge-kind                  -        87        87         -         -         -         -         -         -         -         -
+
+lookup all+account:42 after last | step-sql                  -        24        24         -         -         -         -         -         -         -         -
+lookup all+account:42 after last | merge-kind                -        24        24         -         -         -         -         -         -         -         -
+
+lookup all+account:42 after top-100000 | step-sql            -        53        53         -         -         -         -         -         -         -         -
+lookup all+account:42 after top-100000 | merge-kind          -        89        89         -         -         -         -         -         -         -         -
+
+lookup all+account:none after 0 | step-sql                   -        24        24         -         -         -         -         -         -         -         -
+lookup all+account:none after 0 | merge-kind                 -        24        24         -         -         -         -         -         -         -         -
+
+lookup all+account:none after top-100000 | step-sql          -        24        24         -         -         -         -         -         -         -         -
+lookup all+account:none after top-100000 | merge-kind         -        24        24         -         -         -         -         -         -         -         -
+
+lookup all+region:2 after 0 | step-sql                       -        77        77         -         -         -         -         -         -         -         -
+lookup all+region:2 after 0 | merge-kind                     -        42        42         -         -         -         -         -         -         -         -
+
+lookup all+region:2 after last | step-sql                    -        49        49         -         -         -         -         -         -         -         -
+lookup all+region:2 after last | merge-kind                  -        48        48         -         -         -         -         -         -         -         -
+
+lookup region:2+region:3 after 0 | step-sql                  -   1201751   1201750         -         -         -         -         -         -         -         -
+lookup region:2+region:3 after 0 | merge-kind                -       187       187         -         -         -         -         -         -         -         -
+
+lookup region:2+region:3 after top-100000 | step-sql         -    240338    240337         -         -         -         -         -         -         -         -
+lookup region:2+region:3 after top-100000 | merge-kind         -        36        36         -         -         -         -         -         -         -         -
+
+lookup account:42+team:1 after 0 | step-sql                  -        53        53         -         -         -         -         -         -         -         -
+lookup account:42+team:1 after 0 | merge-kind                -        48        48         -         -         -         -         -         -         -         -
+
+lookup account:42+team:1 after last | step-sql               -        24        24         -         -         -         -         -         -         -         -
+lookup account:42+team:1 after last | merge-kind             -        24        24         -         -         -         -         -         -         -         -
+
+lookup account:43+team:1 after 0 | step-sql                  -      2425      2425         -         -         -         -         -         -         -         -
+lookup account:43+team:1 after 0 | merge-kind                -        41        41         -         -         -         -         -         -         -         -
+
+lookup account:43+team:1 after top-100000 | step-sql         -       505       505         -         -         -         -         -         -         -         -
+lookup account:43+team:1 after top-100000 | merge-kind         -        36        36         -         -         -         -         -         -         -         -
+
+lookup all+region:2+account:42 after 0 | step-sql            -        77        77         -         -         -         -         -         -         -         -
+lookup all+region:2+account:42 after 0 | merge-kind          -       112       112         -         -         -         -         -         -         -         -
+
+lookup all+region:2+account:42 after last | step-sql         -        24        24         -         -         -         -         -         -         -         -
+lookup all+region:2+account:42 after last | merge-kind         -        24        24         -         -         -         -         -         -         -         -
+
+lookup all+region:2+account:none after 0 | step-sql          -        24        24         -         -         -         -         -         -         -         -
+lookup all+region:2+account:none after 0 | merge-kind         -        24        24         -         -         -         -         -         -         -         -
+
+lookup all+region:2+account:none after top-100000 | step-sql         -        24        24         -         -         -         -         -         -         -         -
+lookup all+region:2+account:none after top-100000 | merge-kind         -        24        24         -         -         -         -         -         -         -         -
+
+check all+account:42 after 0 | step-sql                      -        49        49         -         -         -         -         -         -         -         -
+check all+account:42 after 0 | merge-kind                    -         8         8         -         -         -         -         -         -         -         -
+
+check all+account:42 after 42 | step-sql                     -        49        49         -         -         -         -         -         -         -         -
+check all+account:42 after 42 | merge-kind                   -         8         8         -         -         -         -         -         -         -         -
+
+check all+account:42 after last | step-sql                   -        24        24         -         -         -         -         -         -         -         -
+check all+account:42 after last | merge-kind                 -        24        24         -         -         -         -         -         -         -         -
+
+check all+account:42 after top-100000 | step-sql             -        49        49         -         -         -         -         -         -         -         -
+check all+account:42 after top-100000 | merge-kind           -        38        38         -         -         -         -         -         -         -         -
+
+check all+account:none after 0 | step-sql                    -        24        24         -         -         -         -         -         -         -         -
+check all+account:none after 0 | merge-kind                  -        24        24         -         -         -         -         -         -         -         -
+
+check all+account:none after top-100000 | step-sql           -        24        24         -         -         -         -         -         -         -         -
+check all+account:none after top-100000 | merge-kind         -        24        24         -         -         -         -         -         -         -         -
+
+check all+region:2 after 0 | step-sql                        -        73        73         -         -         -         -         -         -         -         -
+check all+region:2 after 0 | merge-kind                      -         8         8         -         -         -         -         -         -         -         -
+
+check all+region:2 after last | step-sql                     -        49        49         -         -         -         -         -         -         -         -
+check all+region:2 after last | merge-kind                   -        48        48         -         -         -         -         -         -         -         -
+
+check region:2+region:3 after 0 | step-sql                   -   1201751   1201750         -         -         -         -         -         -         -         -
+check region:2+region:3 after 0 | merge-kind                 -       187       187         -         -         -         -         -         -         -         -
+
+check region:2+region:3 after top-100000 | step-sql          -    240338    240337         -         -         -         -         -         -         -         -
+check region:2+region:3 after top-100000 | merge-kind         -        36        36         -         -         -         -         -         -         -         -
+
+check account:42+team:1 after 0 | step-sql                   -        49        49         -         -         -         -         -         -         -         -
+check account:42+team:1 after 0 | merge-kind                 -         8         8         -         -         -         -         -         -         -         -
+
+check account:42+team:1 after last | step-sql                -        24        24         -         -         -         -         -         -         -         -
+check account:42+team:1 after last | merge-kind              -        24        24         -         -         -         -         -         -         -         -
+
+check account:43+team:1 after 0 | step-sql                   -      2425      2425         -         -         -         -         -         -         -         -
+check account:43+team:1 after 0 | merge-kind                 -        41        41         -         -         -         -         -         -         -         -
+
+check account:43+team:1 after top-100000 | step-sql          -       505       505         -         -         -         -         -         -         -         -
+check account:43+team:1 after top-100000 | merge-kind         -        36        36         -         -         -         -         -         -         -         -
+
+check all+region:2+account:42 after 0 | step-sql             -        73        73         -         -         -         -         -         -         -         -
+check all+region:2+account:42 after 0 | merge-kind           -        12        12         -         -         -         -         -         -         -         -
+
+check all+region:2+account:42 after last | step-sql          -        24        24         -         -         -         -         -         -         -         -
+check all+region:2+account:42 after last | merge-kind         -        24        24         -         -         -         -         -         -         -         -
+
+check all+region:2+account:none after 0 | step-sql           -        24        24         -         -         -         -         -         -         -         -
+check all+region:2+account:none after 0 | merge-kind         -        24        24         -         -         -         -         -         -         -         -
+
+check all+region:2+account:none after top-100000 | step-sql         -        24        24         -         -         -         -         -         -         -         -
+check all+region:2+account:none after top-100000 | merge-kind         -        24        24         -         -         -         -         -         -         -         -
+
+lookup band:3+group:7 after 0 | today                        -         -         -         -         -         -         -         -        29        29        29
+lookup band:3+group:7 after 0 | ranged                       -         -         -         -         -         -         -         -      8502      8502     12484
+lookup band:3+group:7 after 0 | walk                         -         -         -         -         -         -         -         -        82        82        92
+lookup band:3+group:7 after 0 | step                         -         -         -         -         -         -         -         -       254       254       334
+lookup band:3+group:7 after 0 | step-sql                     -         -         -         -         -         -         -         -       245       245         -
+lookup band:3+group:7 after 0 | merge                        -         -         -         -         -         -         -         -        63        63        79
+lookup band:3+group:7 after 0 | merge-kind                   -         -         -         -         -         -         -         -        55        55         -
+lookup band:3+group:7 after 0 | gin                          -         -         -         -         -         -         -         -       482        68       562
+
+lookup band:3+group:7 after 407 | today                      -         -         -         -         -         -         -         -       592       592       592
+lookup band:3+group:7 after 407 | ranged                     -         -         -         -         -         -         -         -      8683      8683     12665
+lookup band:3+group:7 after 407 | walk                       -         -         -         -         -         -         -         -       463       463       473
+lookup band:3+group:7 after 407 | step                       -         -         -         -         -         -         -         -      5010      5010      6610
+lookup band:3+group:7 after 407 | step-sql                   -         -         -         -         -         -         -         -      4811      4811         -
+lookup band:3+group:7 after 407 | merge                      -         -         -         -         -         -         -         -        64        64        80
+lookup band:3+group:7 after 407 | merge-kind                 -         -         -         -         -         -         -         -        56        56         -
+lookup band:3+group:7 after 407 | gin                        -         -         -         -         -         -         -         -       482        68       562
+
+lookup band:3+group:7 after last | today                     -         -         -         -         -         -         -         -       264       264       153
+lookup band:3+group:7 after last | ranged                    -         -         -         -         -         -         -         -       236       236       166
+lookup band:3+group:7 after last | walk                      -         -         -         -         -         -         -         -       241       241       171
+lookup band:3+group:7 after last | step                      -         -         -         -         -         -         -         -      2299      2299      1715
+lookup band:3+group:7 after last | step-sql                  -         -         -         -         -         -         -         -      2209      2209         -
+lookup band:3+group:7 after last | merge                     -         -         -         -         -         -         -         -        57        57        73
+lookup band:3+group:7 after last | merge-kind                -         -         -         -         -         -         -         -        51        51         -
+lookup band:3+group:7 after last | gin                       -         -         -         -         -         -         -         -       478        64       558
+
+lookup band:3+group:7 after top-100000 | today               -         -         -         -         -         -         -         -       248       248       359
+lookup band:3+group:7 after top-100000 | ranged              -         -         -         -         -         -         -         -      2332      2332      2382
+lookup band:3+group:7 after top-100000 | walk                -         -         -         -         -         -         -         -       238       238       327
+lookup band:3+group:7 after top-100000 | step                -         -         -         -         -         -         -         -      2208      2208      4231
+lookup band:3+group:7 after top-100000 | step-sql            -         -         -         -         -         -         -         -      2121      2121         -
+lookup band:3+group:7 after top-100000 | merge               -         -         -         -         -         -         -         -        62        62        78
+lookup band:3+group:7 after top-100000 | merge-kind          -         -         -         -         -         -         -         -        55        55         -
+lookup band:3+group:7 after top-100000 | gin                 -         -         -         -         -         -         -         -       482        68       562
+
+lookup group:7+group:9 after 0 | today                       -         -         -         -         -         -         -         -     28675     28675     44355
+lookup group:7+group:9 after 0 | ranged                      -         -         -         -         -         -         -         -     20105     20105     28137
+lookup group:7+group:9 after 0 | walk                        -         -         -         -         -         -         -         -     20108     20108     28140
+lookup group:7+group:9 after 0 | step                        -         -         -         -         -         -         -         -    250351    250351    462488
+lookup group:7+group:9 after 0 | step-sql                    -         -         -         -         -         -         -         -    240352    240352         -
+lookup group:7+group:9 after 0 | merge                       -         -         -         -         -         -         -         -       165       165       224
+lookup group:7+group:9 after 0 | merge-kind                  -         -         -         -         -         -         -         -       153       153         -
+lookup group:7+group:9 after 0 | gin                         -         -         -         -         -         -         -         -       428        14       488
+
+lookup group:7+group:9 after top-100000 | today              -         -         -         -         -         -         -         -      5541      5541      5541
+lookup group:7+group:9 after top-100000 | ranged             -         -         -         -         -         -         -         -      4060      4060      4071
+lookup group:7+group:9 after top-100000 | walk               -         -         -         -         -         -         -         -      4062      4062      4073
+lookup group:7+group:9 after top-100000 | step               -         -         -         -         -         -         -         -     50075     50075     66086
+lookup group:7+group:9 after top-100000 | step-sql           -         -         -         -         -         -         -         -     48076     48076         -
+lookup group:7+group:9 after top-100000 | merge              -         -         -         -         -         -         -         -        71        71        88
+lookup group:7+group:9 after top-100000 | merge-kind         -         -         -         -         -         -         -         -        56        56         -
+lookup group:7+group:9 after top-100000 | gin                -         -         -         -         -         -         -         -       428        14       488
+
+check band:3+group:7 after 0 | today                         -         -         -         -         -         -         -         -        29        29        29
+check band:3+group:7 after 0 | ranged                        -         -         -         -         -         -         -         -      1426      1426      2753
+check band:3+group:7 after 0 | walk                          -         -         -         -         -         -         -         -        78        78        88
+check band:3+group:7 after 0 | step                          -         -         -         -         -         -         -         -       250       250       330
+check band:3+group:7 after 0 | step-sql                      -         -         -         -         -         -         -         -       241       241         -
+check band:3+group:7 after 0 | merge                         -         -         -         -         -         -         -         -        59        59        75
+check band:3+group:7 after 0 | merge-kind                    -         -         -         -         -         -         -         -        15        15         -
+check band:3+group:7 after 0 | gin                           -         -         -         -         -         -         -         -        24        16       845
+
+check band:3+group:7 after 407 | today                       -         -         -         -         -         -         -         -       592       592       592
+check band:3+group:7 after 407 | ranged                      -         -         -         -         -         -         -         -      1422      1422      2749
+check band:3+group:7 after 407 | walk                        -         -         -         -         -         -         -         -       459       459       469
+check band:3+group:7 after 407 | step                        -         -         -         -         -         -         -         -      5006      5006      6606
+check band:3+group:7 after 407 | step-sql                    -         -         -         -         -         -         -         -      4807      4807         -
+check band:3+group:7 after 407 | merge                       -         -         -         -         -         -         -         -        60        60        76
+check band:3+group:7 after 407 | merge-kind                  -         -         -         -         -         -         -         -        15        15         -
+check band:3+group:7 after 407 | gin                         -         -         -         -         -         -         -         -       585        17       470
+
+check band:3+group:7 after last | today                      -         -         -         -         -         -         -         -       264       264       153
+check band:3+group:7 after last | ranged                     -         -         -         -         -         -         -         -       237       237       166
+check band:3+group:7 after last | walk                       -         -         -         -         -         -         -         -       241       241       171
+check band:3+group:7 after last | step                       -         -         -         -         -         -         -         -      2299      2299      1715
+check band:3+group:7 after last | step-sql                   -         -         -         -         -         -         -         -      2209      2209         -
+check band:3+group:7 after last | merge                      -         -         -         -         -         -         -         -        57        57        73
+check band:3+group:7 after last | merge-kind                 -         -         -         -         -         -         -         -        51        51         -
+check band:3+group:7 after last | gin                        -         -         -         -         -         -         -         -     27187        64     37458
+
+check band:3+group:7 after top-100000 | today                -         -         -         -         -         -         -         -       248       248       359
+check band:3+group:7 after top-100000 | ranged               -         -         -         -         -         -         -         -       728       728       813
+check band:3+group:7 after top-100000 | walk                 -         -         -         -         -         -         -         -       234       234       323
+check band:3+group:7 after top-100000 | step                 -         -         -         -         -         -         -         -      2204      2204      4227
+check band:3+group:7 after top-100000 | step-sql             -         -         -         -         -         -         -         -      2117      2117         -
+check band:3+group:7 after top-100000 | merge                -         -         -         -         -         -         -         -        58        58        74
+check band:3+group:7 after top-100000 | merge-kind           -         -         -         -         -         -         -         -        15        15         -
+check band:3+group:7 after top-100000 | gin                  -         -         -         -         -         -         -         -     22157        56       805
+
+check group:7+group:9 after 0 | today                        -         -         -         -         -         -         -         -     28675     28675     44355
+check group:7+group:9 after 0 | ranged                       -         -         -         -         -         -         -         -     20087     20087     28112
+check group:7+group:9 after 0 | walk                         -         -         -         -         -         -         -         -     20108     20108     28140
+check group:7+group:9 after 0 | step                         -         -         -         -         -         -         -         -    250351    250351    462488
+check group:7+group:9 after 0 | step-sql                     -         -         -         -         -         -         -         -    240352    240352         -
+check group:7+group:9 after 0 | merge                        -         -         -         -         -         -         -         -       165       165       224
+check group:7+group:9 after 0 | merge-kind                   -         -         -         -         -         -         -         -       153       153         -
+check group:7+group:9 after 0 | gin                          -         -         -         -         -         -         -         -     27187        14     37458
+
+check group:7+group:9 after top-100000 | today               -         -         -         -         -         -         -         -      5541      5541      5541
+check group:7+group:9 after top-100000 | ranged              -         -         -         -         -         -         -         -      4054      4054      4062
+check group:7+group:9 after top-100000 | walk                -         -         -         -         -         -         -         -      4062      4062      4073
+check group:7+group:9 after top-100000 | step                -         -         -         -         -         -         -         -     50075     50075     66086
+check group:7+group:9 after top-100000 | step-sql            -         -         -         -         -         -         -         -     48076     48076         -
+check group:7+group:9 after top-100000 | merge               -         -         -         -         -         -         -         -        71        71        88
+check group:7+group:9 after top-100000 | merge-kind          -         -         -         -         -         -         -         -        56        56         -
+check group:7+group:9 after top-100000 | gin                 -         -         -         -         -         -         -         -     27187        14     37458
+
+lookup band:3+group:7 after 0 | merge-free                   -         -         -         -         -         -         -         -     10103       116       154
+
+lookup band:3+group:7 after 407 | merge-free                 -         -         -         -         -         -         -         -     10093       117       155
+
+lookup band:3+group:7 after last | merge-free                -         -         -         -         -         -         -         -       140        57        73
+
+lookup band:3+group:7 after top-100000 | merge-free          -         -         -         -         -         -         -         -      2054        70        86
+
+lookup group:7+group:9 after 0 | merge-free                  -         -         -         -         -         -         -         -     10157       165       224
+
+lookup group:7+group:9 after top-100000 | merge-free         -         -         -         -         -         -         -         -      2065        71        88
+
+check band:3+group:7 after 0 | merge-free                    -         -         -         -         -         -         -         -      6247        91       127
+
+check band:3+group:7 after 407 | merge-free                  -         -         -         -         -         -         -         -      6241        91       127
+
+check band:3+group:7 after last | merge-free                 -         -         -         -         -         -         -         -       140        57        73
+
+check band:3+group:7 after top-100000 | merge-free           -         -         -         -         -         -         -         -      1369        44        56
+
+check group:7+group:9 after 0 | merge-free                   -         -         -         -         -         -         -         -     10157       165       224
+
+check group:7+group:9 after top-100000 | merge-free          -         -         -         -         -         -         -         -      2065        71        88
+
+324 cases in a state, 0 with different answers, 0 failed

@@ -1,0 +1,566 @@
+case | form                                                st1       st2       st3       st4       st5       mg1       mg2       mg3       md2       md3       md4
+lookup all+account:42 after 0 | today                    29.55      0.05      0.04      0.03      0.02      0.02      0.02      0.02         -         -         -
+lookup all+account:42 after 0 | ranged                    0.15      0.20      0.30      0.22      0.34      0.19      0.20      0.34         -         -         -
+lookup all+account:42 after 0 | walk                      0.52      0.41      0.37      0.39      0.54      0.48      0.44      0.88         -         -         -
+lookup all+account:42 after 0 | step                      0.13      0.10      0.08      0.30      0.09      0.32      0.10      0.10         -         -         -
+lookup all+account:42 after 0 | merge                     0.69      0.57      0.73      0.49      1.16      1.13      0.66      1.39         -         -         -
+lookup all+account:42 after 0 | gin                      26.80      1.41      1.00      3.91      5.15      0.69      1.80      0.72         -         -         -
+
+lookup all+account:42 after 42 | today                   38.80      2.08      2.17      2.53      3.22      2.62      4.42      5.20         -         -         -
+lookup all+account:42 after 42 | ranged                   0.17      0.17      0.16      0.17      0.16      0.32      0.26      0.21         -         -         -
+lookup all+account:42 after 42 | walk                     0.84      0.39      0.35      0.64      0.38      0.71      0.39      0.70         -         -         -
+lookup all+account:42 after 42 | step                     0.12      0.09      0.08      0.29      0.29      0.12      0.78      0.09         -         -         -
+lookup all+account:42 after 42 | merge                    2.22      1.81      1.40      1.46      1.51      2.55      2.67      1.51         -         -         -
+lookup all+account:42 after 42 | gin                     22.00      1.87      0.60      5.29      4.05      0.80      0.69      0.79         -         -         -
+
+lookup all+account:42 after last | today                  1.43      3.16      2.47      2.59      2.47      2.15      5.73      2.41         -         -         -
+lookup all+account:42 after last | ranged                 0.17      0.26      0.20      0.14      0.21      0.15      0.17      0.20         -         -         -
+lookup all+account:42 after last | walk                   0.58      0.57      0.49      0.49      0.49      0.68      0.40      0.37         -         -         -
+lookup all+account:42 after last | step                   0.05      0.08      0.04      0.07      0.07      0.04      0.04      0.05         -         -         -
+lookup all+account:42 after last | merge                  0.38      0.55      0.47      0.74      0.62      0.41      0.54      0.38         -         -         -
+lookup all+account:42 after last | gin                   26.70      1.50      0.61      4.23      4.45      0.65      0.93      0.76         -         -         -
+
+lookup all+account:42 after top-100000 | today            6.32      0.04      0.02      0.05      0.02      0.03      0.02      0.02         -         -         -
+lookup all+account:42 after top-100000 | ranged           0.17      0.22      0.21      0.28      0.54      0.24      0.29      0.23         -         -         -
+lookup all+account:42 after top-100000 | walk             1.15      0.38      0.44      0.84      0.46      0.49      0.48      0.44         -         -         -
+lookup all+account:42 after top-100000 | step             0.07      0.17      0.07      0.12      0.08      0.38      0.08      0.12         -         -         -
+lookup all+account:42 after top-100000 | merge            0.52      0.47      0.70      0.53      0.56      0.71      0.76      0.64         -         -         -
+lookup all+account:42 after top-100000 | gin             35.24      1.12      0.66      4.50      7.74      0.80      1.09      1.03         -         -         -
+
+lookup all+account:none after 0 | today                   0.49    231.60    204.66    292.26    284.73    250.75    225.78    220.99         -         -         -
+lookup all+account:none after 0 | ranged                  0.20      0.16      0.15      0.14      0.15      0.16      0.44      0.21         -         -         -
+lookup all+account:none after 0 | walk                    0.71      0.54      0.42      0.55      0.32      0.51      0.40      0.31         -         -         -
+lookup all+account:none after 0 | step                    0.05      0.06      0.03      0.07      0.10      0.08      0.15      0.10         -         -         -
+lookup all+account:none after 0 | merge                   0.48      0.50      0.57      0.76      0.78      0.43      0.54      1.11         -         -         -
+lookup all+account:none after 0 | gin                     0.53      0.96      0.03      5.81      3.62      0.04      0.06      0.03         -         -         -
+
+lookup all+account:none after top-100000 | today          0.61     54.37     26.57     40.30     56.69     50.06     49.08     42.86         -         -         -
+lookup all+account:none after top-100000 | ranged         0.17      0.16      0.20      0.14      0.15      0.19      0.30      0.18         -         -         -
+lookup all+account:none after top-100000 | walk           0.44      0.39      0.48      0.43      0.34      0.49      0.60      0.65         -         -         -
+lookup all+account:none after top-100000 | step           0.05      0.08      0.04      0.05      0.07      0.04      0.03      0.03         -         -         -
+lookup all+account:none after top-100000 | merge          0.38      0.48      0.46      0.56      0.42      0.39      0.45      0.41         -         -         -
+lookup all+account:none after top-100000 | gin            0.49      0.60      0.02      3.49      3.85      0.06      0.06      0.04         -         -         -
+
+lookup all+region:2 after 0 | today                      63.70      0.01      0.01      0.02      0.01      0.02      0.03      0.01         -         -         -
+lookup all+region:2 after 0 | ranged                    283.73    272.41    259.02    405.62    418.86    347.18    316.57    304.20         -         -         -
+lookup all+region:2 after 0 | walk                        1.79      0.84      0.81      0.53      0.91      0.86      2.27      0.50         -         -         -
+lookup all+region:2 after 0 | step                        0.15      0.20      0.22      0.39      0.16      0.25      0.15      0.35         -         -         -
+lookup all+region:2 after 0 | merge                       0.68      0.95      0.74      0.52      0.62      0.52      0.55      1.14         -         -         -
+lookup all+region:2 after 0 | gin                        72.50     51.79     52.80    128.43    108.04    104.25     73.84     34.23         -         -         -
+
+lookup all+region:2 after last | today                    6.21      0.01      0.03      0.01      0.03      0.01      0.01      0.01         -         -         -
+lookup all+region:2 after last | ranged                   0.51      0.46      0.48      0.27      0.24      1.14      0.86      0.60         -         -         -
+lookup all+region:2 after last | walk                     0.72      0.55      0.85      0.48      0.47      0.86      0.80      0.48         -         -         -
+lookup all+region:2 after last | step                     0.15      0.10      0.11      0.09      0.09      0.09      0.07      0.13         -         -         -
+lookup all+region:2 after last | merge                    0.54      0.96      0.57      0.55      0.46      0.47      0.86      0.68         -         -         -
+lookup all+region:2 after last | gin                     71.42     26.22     41.67     75.81    116.08     97.05     97.78     29.38         -         -         -
+
+lookup region:2+region:3 after 0 | today                  1.31    171.02    188.37    203.62    212.40    206.29    207.56    130.47         -         -         -
+lookup region:2+region:3 after 0 | ranged                53.67     49.78     54.53     97.56     78.98    206.08    177.69     46.49         -         -         -
+lookup region:2+region:3 after 0 | walk                  43.80     88.88     47.34    135.65     65.68     58.90     94.70     38.66         -         -         -
+lookup region:2+region:3 after 0 | step                1854.48   1863.34   1884.96   2318.92   2261.31   1686.33   1538.41   1660.55         -         -         -
+lookup region:2+region:3 after 0 | merge                  7.24     10.04     10.43     10.97     13.18      9.22      8.20      7.96         -         -         -
+lookup region:2+region:3 after 0 | gin                    1.55      1.37      0.99      4.94      5.23      1.02      0.83      1.55         -         -         -
+
+lookup region:2+region:3 after top-100000 | today         1.27     57.09     26.98     34.01     36.15     50.97     49.23     40.04         -         -         -
+lookup region:2+region:3 after top-100000 | ranged       24.10     12.73     10.40     35.82     22.72     21.58     31.49     10.96         -         -         -
+lookup region:2+region:3 after top-100000 | walk          9.88     33.16      9.42     18.73     25.33     37.02     25.04      6.46         -         -         -
+lookup region:2+region:3 after top-100000 | step        514.73    346.48    286.56    411.94    364.63    299.10    373.64    307.29         -         -         -
+lookup region:2+region:3 after top-100000 | merge         1.98      2.47      1.82      1.85      2.59      2.38      2.38      2.03         -         -         -
+lookup region:2+region:3 after top-100000 | gin           1.35      1.59      1.18      4.61      6.31      0.83      1.43      0.83         -         -         -
+
+lookup account:42+team:1 after 0 | today                 36.99      0.04      0.02      0.03      0.05      0.04      0.02      0.02         -         -         -
+lookup account:42+team:1 after 0 | ranged                 0.08      0.11      0.12      0.11      0.12      0.85      0.14      0.13         -         -         -
+lookup account:42+team:1 after 0 | walk                   0.61      0.41      0.32      0.48      0.34      0.65      0.61      0.48         -         -         -
+lookup account:42+team:1 after 0 | step                   0.11      0.10      0.07      0.08      0.09      0.11      0.11      0.23         -         -         -
+lookup account:42+team:1 after 0 | merge                  0.72      0.42      0.67      0.63      0.81      0.60      0.69      0.45         -         -         -
+lookup account:42+team:1 after 0 | gin                   34.66      0.63      0.04      4.58      4.00      0.14      0.06      0.07         -         -         -
+
+lookup account:42+team:1 after last | today               1.53      3.83      3.42      5.01      4.37      2.62      4.49      1.96         -         -         -
+lookup account:42+team:1 after last | ranged              0.11      0.09      0.05      0.09      0.12      0.11      0.11      0.09         -         -         -
+lookup account:42+team:1 after last | walk                0.38      0.27      0.29      0.46      0.54      0.49      0.33      0.59         -         -         -
+lookup account:42+team:1 after last | step                0.03      0.03      0.07      0.04      0.05      0.09      0.07      0.05         -         -         -
+lookup account:42+team:1 after last | merge               0.51      0.64      0.50      0.54      0.48      0.45      0.49      0.35         -         -         -
+lookup account:42+team:1 after last | gin                37.28      0.69      0.04      4.79      3.96      0.06      0.12      0.04         -         -         -
+
+lookup account:43+team:1 after 0 | today                  0.53    139.83    181.93    232.56    305.13    145.34    184.94    170.29         -         -         -
+lookup account:43+team:1 after 0 | ranged                 0.26      0.39      0.30      0.64      0.27      0.26      0.26      0.20         -         -         -
+lookup account:43+team:1 after 0 | walk                   0.43      0.73      0.81      0.57      0.72      0.45      0.47      0.74         -         -         -
+lookup account:43+team:1 after 0 | step                   2.35      1.98      1.90      3.00      3.63      2.57      1.91      2.75         -         -         -
+lookup account:43+team:1 after 0 | merge                  0.50      0.68      0.38      0.66      0.43      0.81      0.57      0.57         -         -         -
+lookup account:43+team:1 after 0 | gin                    0.61      0.53      0.02      4.31      4.42      0.03      0.02      0.05         -         -         -
+
+lookup account:43+team:1 after top-100000 | today         0.49     36.88     26.43     31.61     36.34     39.63     39.21     28.11         -         -         -
+lookup account:43+team:1 after top-100000 | ranged        0.11      0.16      0.13      0.19      0.13      0.19      0.18      0.26         -         -         -
+lookup account:43+team:1 after top-100000 | walk          0.38      0.83      0.34      0.42      0.38      0.40      1.08      0.71         -         -         -
+lookup account:43+team:1 after top-100000 | step          0.50      0.38      0.36      0.34      0.75      0.36      0.43      0.53         -         -         -
+lookup account:43+team:1 after top-100000 | merge         0.59      0.44      1.44      0.46      0.63      0.48      0.58      0.44         -         -         -
+lookup account:43+team:1 after top-100000 | gin           0.71      0.47      0.02      3.51      4.08      0.03      0.03      0.01         -         -         -
+
+lookup all+region:2+account:42 after 0 | today           38.21      0.07      0.03      0.02      0.04      0.04      0.03      0.04         -         -         -
+lookup all+region:2+account:42 after 0 | ranged           0.47      0.56      0.28      0.30      0.27      0.58      0.35      0.36         -         -         -
+lookup all+region:2+account:42 after 0 | walk             0.74      0.41      0.61      0.43      0.44      1.07      0.51      0.40         -         -         -
+lookup all+region:2+account:42 after 0 | step             0.23      0.18      0.30      0.20      0.16      0.15      0.21      0.10         -         -         -
+lookup all+region:2+account:42 after 0 | merge            0.86      1.58      1.42      0.82      1.35      0.92      1.00      0.82         -         -         -
+lookup all+region:2+account:42 after 0 | gin             34.99      1.34      0.84      6.55      7.72      0.76      0.82      0.65         -         -         -
+
+lookup all+region:2+account:42 after last | today         1.63      2.69      2.19      2.79      3.27      2.68      2.21      1.93         -         -         -
+lookup all+region:2+account:42 after last | ranged        0.43      0.42      0.32      0.39      0.27      0.41      0.37      0.28         -         -         -
+lookup all+region:2+account:42 after last | walk          0.62      0.47      0.64      0.41      0.56      1.13      0.63      0.56         -         -         -
+lookup all+region:2+account:42 after last | step          0.04      0.06      0.06      0.07      0.04      0.07      0.03      0.03         -         -         -
+lookup all+region:2+account:42 after last | merge         0.62      0.95      0.77      0.78      0.86      0.76      0.85      1.03         -         -         -
+lookup all+region:2+account:42 after last | gin          43.12      1.75      1.04      7.50      5.92      0.96      0.80      0.97         -         -         -
+
+lookup all+region:2+account:none after 0 | today          0.62    160.11    191.85    288.69    280.52    217.08    211.89    153.10         -         -         -
+lookup all+region:2+account:none after 0 | ranged         0.40      0.30      0.25      0.27      0.33      0.35      0.42      0.22         -         -         -
+lookup all+region:2+account:none after 0 | walk           0.58      0.89      0.61      0.62      0.51      0.48      0.82      0.50         -         -         -
+lookup all+region:2+account:none after 0 | step           0.04      0.04      0.08      0.12      0.04      0.04      0.05      0.05         -         -         -
+lookup all+region:2+account:none after 0 | merge          0.72      0.67      0.73      0.89      0.74      0.63      0.62      0.76         -         -         -
+lookup all+region:2+account:none after 0 | gin            0.66      0.68      0.03      5.37      4.65      0.07      0.03      0.03         -         -         -
+
+lookup all+region:2+account:none after top-100000 | today      0.72     29.29     26.75     35.08     37.62     57.38     27.05     27.18         -         -         -
+lookup all+region:2+account:none after top-100000 | ranged      0.32      0.39      0.22      0.26      0.20      0.41      0.40      0.32         -         -         -
+lookup all+region:2+account:none after top-100000 | walk      0.67      0.76      0.51      0.52      0.65      0.43      0.51      0.59         -         -         -
+lookup all+region:2+account:none after top-100000 | step      0.03      0.06      0.05      0.06      0.06      0.03      0.10      0.07         -         -         -
+lookup all+region:2+account:none after top-100000 | merge      0.73      1.72      0.76      0.73      1.05      0.55      0.79      0.58         -         -         -
+lookup all+region:2+account:none after top-100000 | gin      0.73      0.63      0.06      4.68      4.32      0.03      0.08      0.05         -         -         -
+
+check all+account:42 after 0 | today                      0.02      0.03      0.04      0.02      0.03      0.05      0.02      0.03         -         -         -
+check all+account:42 after 0 | ranged                     0.15      0.20      0.24      0.15      0.12      0.16      0.45      0.15         -         -         -
+check all+account:42 after 0 | walk                       0.58      0.43      0.48      0.36      0.93      0.31      0.45      0.45         -         -         -
+check all+account:42 after 0 | step                       0.13      0.09      0.13      0.18      0.08      0.07      0.09      0.15         -         -         -
+check all+account:42 after 0 | merge                      0.74      0.61      1.21      0.52      0.67      0.99      0.68      0.92         -         -         -
+check all+account:42 after 0 | gin                        0.02      0.05      0.80      0.02      0.02      0.56      0.75      0.75         -         -         -
+
+check all+account:42 after 42 | today                     0.11      3.67      4.87      3.55      2.88      3.52      2.95      2.62         -         -         -
+check all+account:42 after 42 | ranged                    0.18      0.26      0.23      1.06      0.14      0.18      0.14      0.14         -         -         -
+check all+account:42 after 42 | walk                      0.39      0.37      0.61      0.41      0.53      0.53      0.41      0.42         -         -         -
+check all+account:42 after 42 | step                      0.09      0.09      0.26      0.12      0.12      0.09      0.09      0.07         -         -         -
+check all+account:42 after 42 | merge                     2.29      1.87      2.58      1.32      2.88      3.28      1.81      1.53         -         -         -
+check all+account:42 after 42 | gin                       2.52      2.44      0.67      3.75      4.43      0.68      0.63      0.60         -         -         -
+
+check all+account:42 after last | today                   4.05      1.47      3.89      2.69      3.19      2.98      2.98      2.42         -         -         -
+check all+account:42 after last | ranged                  0.25      0.17      0.12      0.30      0.14      0.16      0.18      0.14         -         -         -
+check all+account:42 after last | walk                    0.39      0.33      0.60      0.62      0.35      0.44      0.37      0.31         -         -         -
+check all+account:42 after last | step                    0.04      0.09      0.03      0.08      0.04      0.05      0.03      0.06         -         -         -
+check all+account:42 after last | merge                   0.40      0.48      0.63      0.50      0.91      0.41      0.47      0.78         -         -         -
+check all+account:42 after last | gin                   148.68    119.82      0.64    181.16    192.28      0.59      0.65      0.66         -         -         -
+
+check all+account:42 after top-100000 | today             2.74      0.03      0.03      0.02      0.04      0.05      0.09      0.03         -         -         -
+check all+account:42 after top-100000 | ranged            0.19      0.14      0.15      0.17      0.18      0.17      0.15      0.21         -         -         -
+check all+account:42 after top-100000 | walk              0.32      0.50      0.80      0.41      0.44      0.69      0.38      0.47         -         -         -
+check all+account:42 after top-100000 | step              0.11      0.17      0.30      0.18      0.10      0.15      0.16      0.12         -         -         -
+check all+account:42 after top-100000 | merge             0.70      0.74      1.77      0.58      0.69      0.76      0.64      0.98         -         -         -
+check all+account:42 after top-100000 | gin             156.75    116.84      0.64     18.83      2.66      0.61      0.80      0.65         -         -         -
+
+check all+account:none after 0 | today                  346.30    172.31    140.40    211.07    291.31    249.27    230.86    154.62         -         -         -
+check all+account:none after 0 | ranged                   0.19      0.22      0.10      0.23      0.16      0.53      0.82      0.34         -         -         -
+check all+account:none after 0 | walk                     0.34      0.33      0.37      0.52      0.68      0.57      0.46      0.33         -         -         -
+check all+account:none after 0 | step                     0.06      0.06      0.02      0.09      0.06      0.03      0.07      0.07         -         -         -
+check all+account:none after 0 | merge                    0.64      0.58      0.46      0.66      0.52      0.58      0.82      0.50         -         -         -
+check all+account:none after 0 | gin                    124.71    153.27      0.02    160.76    144.61      0.04      0.03      0.03         -         -         -
+
+check all+account:none after top-100000 | today          55.05     39.89     26.83     35.07     32.20     36.30     33.90     30.24         -         -         -
+check all+account:none after top-100000 | ranged          0.21      0.19      0.15      0.31      0.13      0.14      0.34      0.12         -         -         -
+check all+account:none after top-100000 | walk            0.37      0.46      0.39      0.41      0.40      0.34      0.59      0.70         -         -         -
+check all+account:none after top-100000 | step            0.04      0.03      0.04      0.06      0.04      0.04      0.02      0.03         -         -         -
+check all+account:none after top-100000 | merge           0.48      0.76      0.48      0.50      0.66      0.58      0.89      0.67         -         -         -
+check all+account:none after top-100000 | gin           117.91    176.33      0.02    158.63    145.33      0.02      0.02      0.06         -         -         -
+
+check all+region:2 after 0 | today                        0.02      0.01      0.01      0.01      0.02      0.01      0.03      0.02         -         -         -
+check all+region:2 after 0 | ranged                       0.34      0.61      0.27      0.35      0.21      0.25      0.36      0.44         -         -         -
+check all+region:2 after 0 | walk                         0.70      0.78      0.48      0.99      0.42      0.74      0.53      0.52         -         -         -
+check all+region:2 after 0 | step                         0.18      0.15      0.16      0.20      0.29      0.26      0.19      0.17         -         -         -
+check all+region:2 after 0 | merge                        0.50      0.60      0.68      0.63      0.70      0.58      1.16      1.03         -         -         -
+check all+region:2 after 0 | gin                          0.02      0.02      7.69      0.01      0.03      7.03      6.47      6.56         -         -         -
+
+check all+region:2 after last | today                     0.03      0.01      0.04      0.01      0.02      0.01      0.01      0.01         -         -         -
+check all+region:2 after last | ranged                    0.35      0.29      0.24      0.28      0.25      0.36      0.37      0.28         -         -         -
+check all+region:2 after last | walk                      0.53      0.61      0.56      0.46      0.87      0.65      0.56      0.60         -         -         -
+check all+region:2 after last | step                      0.11      0.06      0.05      0.09      0.08      0.16      0.08      0.06         -         -         -
+check all+region:2 after last | merge                     0.46      0.75      0.65      0.60      0.58      0.46      0.49      0.75         -         -         -
+check all+region:2 after last | gin                     160.22    175.87     39.42    205.56    234.15     26.98     64.64     30.44         -         -         -
+
+check region:2+region:3 after 0 | today                 337.89    150.38    144.01    196.20    286.21    129.50    190.73    138.03         -         -         -
+check region:2+region:3 after 0 | ranged                125.01     81.67     50.89     89.51     70.37     42.92     52.84     51.02         -         -         -
+check region:2+region:3 after 0 | walk                  111.19     47.29     54.22     66.76     75.07     38.57     40.25     40.90         -         -         -
+check region:2+region:3 after 0 | step                 1671.75   1737.40   1507.53   2135.21   2283.59   1535.42   1401.64   1442.32         -         -         -
+check region:2+region:3 after 0 | merge                   7.79     10.32      7.00     11.37     16.50      7.68      7.26      6.53         -         -         -
+check region:2+region:3 after 0 | gin                   134.78    161.16      0.97    176.82    145.13      0.83      0.86      0.93         -         -         -
+
+check region:2+region:3 after top-100000 | today         46.52     44.58     29.02     36.79     37.63     49.10     28.39     26.77         -         -         -
+check region:2+region:3 after top-100000 | ranged        12.17     21.29      7.94     19.20     19.64     17.41      9.31      7.96         -         -         -
+check region:2+region:3 after top-100000 | walk          12.73     31.33      7.60     10.47     27.27     21.71     25.77      9.06         -         -         -
+check region:2+region:3 after top-100000 | step         372.74    306.13    312.88    376.27    348.56    280.56    271.49    389.17         -         -         -
+check region:2+region:3 after top-100000 | merge          3.00      1.90      2.14      3.23      2.40      2.19      1.93      1.78         -         -         -
+check region:2+region:3 after top-100000 | gin          150.76    112.01      0.97    205.97    177.47      0.89      0.81      0.87         -         -         -
+
+check account:42+team:1 after 0 | today                   0.02      0.02      0.05      0.03      0.02      0.03      0.03      0.02         -         -         -
+check account:42+team:1 after 0 | ranged                  0.40      0.07      0.10      0.07      0.14      0.08      0.07      0.07         -         -         -
+check account:42+team:1 after 0 | walk                    0.29      0.30      0.55      0.47      0.30      0.23      0.25      0.26         -         -         -
+check account:42+team:1 after 0 | step                    0.06      0.07      0.06      0.13      0.08      0.12      0.09      0.05         -         -         -
+check account:42+team:1 after 0 | merge                   0.48      0.43      0.61      0.44      0.47      0.41      0.58      0.46         -         -         -
+check account:42+team:1 after 0 | gin                     0.01      0.01      0.04      0.02      0.02      0.02      0.02      0.01         -         -         -
+
+check account:42+team:1 after last | today                3.73      2.43      1.77      4.28      3.36      1.89      1.79      3.27         -         -         -
+check account:42+team:1 after last | ranged               0.09      0.13      0.05      0.05      0.07      0.07      0.07      0.09         -         -         -
+check account:42+team:1 after last | walk                 0.29      0.33      0.25      0.32      0.70      0.31      0.36      0.25         -         -         -
+check account:42+team:1 after last | step                 0.03      0.03      0.04      0.03      0.06      0.03      0.02      0.04         -         -         -
+check account:42+team:1 after last | merge                0.90      0.95      0.45      0.50      0.59      0.38      0.46      0.86         -         -         -
+check account:42+team:1 after last | gin                155.74    125.46      0.05    208.61    144.23      0.06      0.03      0.10         -         -         -
+
+check account:43+team:1 after 0 | today                 255.46    142.98    186.46    378.46    286.31    131.03    188.69    142.56         -         -         -
+check account:43+team:1 after 0 | ranged                  0.28      0.18      0.22      1.02      0.33      0.14      0.23      0.56         -         -         -
+check account:43+team:1 after 0 | walk                    0.41      0.49      1.48      1.19      0.91      0.48      0.46      1.33         -         -         -
+check account:43+team:1 after 0 | step                    2.62      1.79      4.71      3.06      9.21      2.05      2.01      4.02         -         -         -
+check account:43+team:1 after 0 | merge                   0.55      0.52      0.61      0.53      0.58      0.68      0.83      1.21         -         -         -
+check account:43+team:1 after 0 | gin                   169.74    117.67      0.01    147.16    211.66      0.02      0.01      0.02         -         -         -
+
+check account:43+team:1 after top-100000 | today         68.24     26.04     24.74     27.14     38.16     33.86     28.81     28.41         -         -         -
+check account:43+team:1 after top-100000 | ranged         0.14      0.16      0.08      0.14      0.09      0.10      0.13      0.11         -         -         -
+check account:43+team:1 after top-100000 | walk           0.38      0.37      0.25      0.59      0.51      0.36      0.58      0.30         -         -         -
+check account:43+team:1 after top-100000 | step           1.16      0.52      0.35      0.53      0.87      0.37      0.37      0.34         -         -         -
+check account:43+team:1 after top-100000 | merge          0.48      0.43      0.41      0.50      0.52      0.73      0.65      0.43         -         -         -
+check account:43+team:1 after top-100000 | gin          132.86    134.15      0.02    137.40    151.96      0.02      0.01      0.02         -         -         -
+
+check all+region:2+account:42 after 0 | today             0.03      0.02      0.04      0.02      0.02      0.04      0.02      0.03         -         -         -
+check all+region:2+account:42 after 0 | ranged            0.50      0.30      0.22      0.35      0.22      0.27      0.32      0.29         -         -         -
+check all+region:2+account:42 after 0 | walk              0.51      0.48      0.40      0.48      0.71      0.49      0.61      0.44         -         -         -
+check all+region:2+account:42 after 0 | step              0.11      0.10      0.29      0.28      0.19      0.16      0.11      0.22         -         -         -
+check all+region:2+account:42 after 0 | merge             0.74      0.73      1.48      1.14      2.13      0.78      0.99      0.70         -         -         -
+check all+region:2+account:42 after 0 | gin               0.03      0.01      0.83      0.02      0.10      0.70      0.64      0.66         -         -         -
+
+check all+region:2+account:42 after last | today          5.49      1.66      3.56      3.06      3.31      1.88      2.59      2.21         -         -         -
+check all+region:2+account:42 after last | ranged         0.42      0.37      0.31      0.30      0.25      0.44      0.27      0.20         -         -         -
+check all+region:2+account:42 after last | walk           0.52      0.65      0.67      0.60      0.46      0.51      0.50      0.40         -         -         -
+check all+region:2+account:42 after last | step           0.07      0.03      0.03      0.05      0.13      0.04      0.03      0.08         -         -         -
+check all+region:2+account:42 after last | merge          0.57      0.77      1.24      0.75      1.14      0.64      1.20      2.64         -         -         -
+check all+region:2+account:42 after last | gin          140.55    106.94      0.77    141.62    136.19      0.65      0.61      0.65         -         -         -
+
+check all+region:2+account:none after 0 | today         232.48    189.52    146.29    258.02    220.69    213.99    183.46    181.33         -         -         -
+check all+region:2+account:none after 0 | ranged          0.38      0.31      0.21      0.21      0.20      0.30      0.31      0.26         -         -         -
+check all+region:2+account:none after 0 | walk            0.48      0.44      0.54      0.42      0.66      0.61      0.59      0.45         -         -         -
+check all+region:2+account:none after 0 | step            0.06      0.03      0.02      0.03      0.03      0.04      0.03      0.04         -         -         -
+check all+region:2+account:none after 0 | merge           0.64      0.73      0.76      0.55      0.56      0.83      0.77      1.10         -         -         -
+check all+region:2+account:none after 0 | gin           121.31    117.69      0.02    178.02    162.08      0.03      0.04      0.03         -         -         -
+
+check all+region:2+account:none after top-100000 | today     58.55     44.70     26.47     57.53     28.89     26.60     25.81     33.42         -         -         -
+check all+region:2+account:none after top-100000 | ranged      0.26      0.34      0.30      0.22      0.21      0.27      0.30      0.21         -         -         -
+check all+region:2+account:none after top-100000 | walk      0.59      0.46      0.56      0.40      0.39      0.77      0.47      0.49         -         -         -
+check all+region:2+account:none after top-100000 | step      0.03      0.03      0.10      0.04      0.04      0.03      0.07      0.03         -         -         -
+check all+region:2+account:none after top-100000 | merge      0.73      0.77      0.67      0.74      0.61      0.62      0.78      0.61         -         -         -
+check all+region:2+account:none after top-100000 | gin    154.08    111.47      0.03    179.42    256.09      0.02      0.03      0.09         -         -         -
+
+lookup all+account:42 after 0 | merge-free              243.75     86.88     85.25    162.91    194.82    175.47     88.60     89.15         -         -         -
+
+lookup all+account:42 after 42 | merge-free             169.96     45.20     41.68     89.00     88.50    137.05     43.91     42.84         -         -         -
+
+lookup all+account:42 after last | merge-free             0.07      0.07      0.07      0.06      0.06      0.12      0.13      0.06         -         -         -
+
+lookup all+account:42 after top-100000 | merge-free      28.55     11.71     10.27      0.11      0.09     30.51     11.13     11.20         -         -         -
+
+lookup all+account:none after 0 | merge-free              0.27      0.07      0.05      0.07      0.09      0.11      0.05      0.06         -         -         -
+
+lookup all+account:none after top-100000 | merge-free      0.10      0.08      0.06      0.06      0.07      0.09      0.11      0.05         -         -         -
+
+lookup all+region:2 after 0 | merge-free                177.88      4.54      3.98      6.55      5.84    174.81      6.67      5.26         -         -         -
+
+lookup all+region:2 after last | merge-free               0.13      0.14      0.13      0.11      0.08      0.59      0.15      0.13         -         -         -
+
+lookup region:2+region:3 after 0 | merge-free         24168.57  24162.61  21735.38  43811.89  43825.73  19613.63  19165.77  19826.04         -         -         -
+
+lookup region:2+region:3 after top-100000 | merge-free    880.43    832.38    995.98    993.28   1038.74    765.43    868.90    782.88         -         -         -
+
+lookup account:42+team:1 after 0 | merge-free             0.31      0.10      0.10      0.11      0.14      0.25      0.16      0.09         -         -         -
+
+lookup account:42+team:1 after last | merge-free          0.06      0.08      0.16      0.06      0.06      0.06      0.05      0.08         -         -         -
+
+lookup account:43+team:1 after 0 | merge-free             0.93      0.30      0.24      0.41      0.39      0.46      0.26      0.27         -         -         -
+
+lookup account:43+team:1 after top-100000 | merge-free      0.20      0.17      0.08      0.13      0.13      0.12      0.09      0.08         -         -         -
+
+lookup all+region:2+account:42 after 0 | merge-free     226.73     82.65    100.34    121.11    128.73    198.38     62.84     77.06         -         -         -
+
+lookup all+region:2+account:42 after last | merge-free      0.12      0.09      0.10      0.08      0.12      0.13      0.13      0.07         -         -         -
+
+lookup all+region:2+account:none after 0 | merge-free      0.12      0.07      0.07      0.09      0.11      0.10      0.07      0.09         -         -         -
+
+lookup all+region:2+account:none after top-100000 | merge-free      0.12      0.07      0.10      0.09      0.08      0.09      0.10      0.07         -         -         -
+
+check all+account:42 after 0 | merge-free                11.85      0.06      0.07      0.05      0.07      8.16      0.07      0.08         -         -         -
+
+check all+account:42 after 42 | merge-free                7.79      0.06      0.05      0.06      0.09      8.32      0.05      0.05         -         -         -
+
+check all+account:42 after last | merge-free              0.07      0.17      0.05      0.05      0.05      0.08      0.09      0.06         -         -         -
+
+check all+account:42 after top-100000 | merge-free        8.15      0.52      0.94      0.05      0.09      4.00      0.55      0.51         -         -         -
+
+check all+account:none after 0 | merge-free               0.09      0.07      0.05      0.11      0.08      0.10      0.05      0.06         -         -         -
+
+check all+account:none after top-100000 | merge-free      0.06      0.08      0.11      0.08      0.06      0.06      0.05      0.08         -         -         -
+
+check all+region:2 after 0 | merge-free                  57.47      8.81      7.84     10.26     11.81     39.54      7.50      8.39         -         -         -
+
+check all+region:2 after last | merge-free                0.21      0.21      0.12      0.09      0.12      0.14      0.11      0.18         -         -         -
+
+check region:2+region:3 after 0 | merge-free          22306.63  22152.31  21179.26  38095.94  38213.87  19282.41  19002.47  18936.25         -         -         -
+
+check region:2+region:3 after top-100000 | merge-free    866.02    826.52    808.47    770.20    787.27    905.10    874.96    746.67         -         -         -
+
+check account:42+team:1 after 0 | merge-free              0.08      0.06      0.07      0.05      0.04      0.26      0.07      0.04         -         -         -
+
+check account:42+team:1 after last | merge-free           0.09      0.07      0.07      0.05      0.09      0.17      0.05      0.10         -         -         -
+
+check account:43+team:1 after 0 | merge-free              0.42      0.28      0.26      0.53      0.44      0.39      0.39      0.31         -         -         -
+
+check account:43+team:1 after top-100000 | merge-free      0.21      0.11      0.08      0.10      0.09      0.14      0.08      0.09         -         -         -
+
+check all+region:2+account:42 after 0 | merge-free       12.94      0.14      0.10      0.10      0.12     13.66      0.08      0.07         -         -         -
+
+check all+region:2+account:42 after last | merge-free      0.12      0.07      0.09      0.11      0.09      0.10      0.10      0.07         -         -         -
+
+check all+region:2+account:none after 0 | merge-free      0.31      0.06      0.09      0.10      0.10      0.12      0.07      0.09         -         -         -
+
+check all+region:2+account:none after top-100000 | merge-free      0.08      0.07      0.07      0.07      0.10      0.18      0.06      0.09         -         -         -
+
+lookup all+account:42 after 0 | step-sql                     -      0.08      0.10         -         -         -         -         -         -         -         -
+lookup all+account:42 after 0 | merge-kind                   -      1.66      1.26         -         -         -         -         -         -         -         -
+
+lookup all+account:42 after 42 | step-sql                    -      0.10      0.07         -         -         -         -         -         -         -         -
+lookup all+account:42 after 42 | merge-kind                  -      1.42      0.70         -         -         -         -         -         -         -         -
+
+lookup all+account:42 after last | step-sql                  -      0.04      0.04         -         -         -         -         -         -         -         -
+lookup all+account:42 after last | merge-kind                -      0.65      0.47         -         -         -         -         -         -         -         -
+
+lookup all+account:42 after top-100000 | step-sql            -      0.09      0.08         -         -         -         -         -         -         -         -
+lookup all+account:42 after top-100000 | merge-kind          -      1.15      1.41         -         -         -         -         -         -         -         -
+
+lookup all+account:none after 0 | step-sql                   -      0.03      0.03         -         -         -         -         -         -         -         -
+lookup all+account:none after 0 | merge-kind                 -      0.61      0.43         -         -         -         -         -         -         -         -
+
+lookup all+account:none after top-100000 | step-sql          -      0.06      0.04         -         -         -         -         -         -         -         -
+lookup all+account:none after top-100000 | merge-kind         -      0.68      0.56         -         -         -         -         -         -         -         -
+
+lookup all+region:2 after 0 | step-sql                       -      0.13      0.16         -         -         -         -         -         -         -         -
+lookup all+region:2 after 0 | merge-kind                     -      0.58      0.63         -         -         -         -         -         -         -         -
+
+lookup all+region:2 after last | step-sql                    -      0.07      0.12         -         -         -         -         -         -         -         -
+lookup all+region:2 after last | merge-kind                  -      0.76      1.02         -         -         -         -         -         -         -         -
+
+lookup region:2+region:3 after 0 | step-sql                  -   1211.18   1345.09         -         -         -         -         -         -         -         -
+lookup region:2+region:3 after 0 | merge-kind                -      2.10      1.44         -         -         -         -         -         -         -         -
+
+lookup region:2+region:3 after top-100000 | step-sql         -    261.54    254.66         -         -         -         -         -         -         -         -
+lookup region:2+region:3 after top-100000 | merge-kind         -      0.96      1.34         -         -         -         -         -         -         -         -
+
+lookup account:42+team:1 after 0 | step-sql                  -      0.16      0.12         -         -         -         -         -         -         -         -
+lookup account:42+team:1 after 0 | merge-kind                -      0.64      0.75         -         -         -         -         -         -         -         -
+
+lookup account:42+team:1 after last | step-sql               -      0.03      0.05         -         -         -         -         -         -         -         -
+lookup account:42+team:1 after last | merge-kind             -      0.64      0.60         -         -         -         -         -         -         -         -
+
+lookup account:43+team:1 after 0 | step-sql                  -      1.32      1.35         -         -         -         -         -         -         -         -
+lookup account:43+team:1 after 0 | merge-kind                -      0.57      0.52         -         -         -         -         -         -         -         -
+
+lookup account:43+team:1 after top-100000 | step-sql         -      0.33      0.35         -         -         -         -         -         -         -         -
+lookup account:43+team:1 after top-100000 | merge-kind         -      0.66      1.60         -         -         -         -         -         -         -         -
+
+lookup all+region:2+account:42 after 0 | step-sql            -      0.21      0.13         -         -         -         -         -         -         -         -
+lookup all+region:2+account:42 after 0 | merge-kind          -      1.91      3.48         -         -         -         -         -         -         -         -
+
+lookup all+region:2+account:42 after last | step-sql         -      0.04      0.04         -         -         -         -         -         -         -         -
+lookup all+region:2+account:42 after last | merge-kind         -      0.99      0.91         -         -         -         -         -         -         -         -
+
+lookup all+region:2+account:none after 0 | step-sql          -      0.07      0.03         -         -         -         -         -         -         -         -
+lookup all+region:2+account:none after 0 | merge-kind         -      1.37      1.61         -         -         -         -         -         -         -         -
+
+lookup all+region:2+account:none after top-100000 | step-sql         -      0.07      0.07         -         -         -         -         -         -         -         -
+lookup all+region:2+account:none after top-100000 | merge-kind         -      1.16      0.86         -         -         -         -         -         -         -         -
+
+check all+account:42 after 0 | step-sql                      -      0.09      0.18         -         -         -         -         -         -         -         -
+check all+account:42 after 0 | merge-kind                    -      0.25      0.09         -         -         -         -         -         -         -         -
+
+check all+account:42 after 42 | step-sql                     -      0.14      0.07         -         -         -         -         -         -         -         -
+check all+account:42 after 42 | merge-kind                   -      0.11      0.22         -         -         -         -         -         -         -         -
+
+check all+account:42 after last | step-sql                   -      0.05      0.30         -         -         -         -         -         -         -         -
+check all+account:42 after last | merge-kind                 -      0.53      0.66         -         -         -         -         -         -         -         -
+
+check all+account:42 after top-100000 | step-sql             -      0.23      0.12         -         -         -         -         -         -         -         -
+check all+account:42 after top-100000 | merge-kind           -      0.41      0.37         -         -         -         -         -         -         -         -
+
+check all+account:none after 0 | step-sql                    -      0.03      0.03         -         -         -         -         -         -         -         -
+check all+account:none after 0 | merge-kind                  -      0.72      0.59         -         -         -         -         -         -         -         -
+
+check all+account:none after top-100000 | step-sql           -      0.07      0.03         -         -         -         -         -         -         -         -
+check all+account:none after top-100000 | merge-kind         -      0.46      0.51         -         -         -         -         -         -         -         -
+
+check all+region:2 after 0 | step-sql                        -      0.27      0.15         -         -         -         -         -         -         -         -
+check all+region:2 after 0 | merge-kind                      -      0.31      0.17         -         -         -         -         -         -         -         -
+
+check all+region:2 after last | step-sql                     -      0.10      0.10         -         -         -         -         -         -         -         -
+check all+region:2 after last | merge-kind                   -      0.89      0.95         -         -         -         -         -         -         -         -
+
+check region:2+region:3 after 0 | step-sql                   -   1166.54   1428.51         -         -         -         -         -         -         -         -
+check region:2+region:3 after 0 | merge-kind                 -      2.06      1.24         -         -         -         -         -         -         -         -
+
+check region:2+region:3 after top-100000 | step-sql          -    255.09    229.27         -         -         -         -         -         -         -         -
+check region:2+region:3 after top-100000 | merge-kind         -      0.65      0.84         -         -         -         -         -         -         -         -
+
+check account:42+team:1 after 0 | step-sql                   -      0.06      0.06         -         -         -         -         -         -         -         -
+check account:42+team:1 after 0 | merge-kind                 -      0.18      0.15         -         -         -         -         -         -         -         -
+
+check account:42+team:1 after last | step-sql                -      0.03      0.04         -         -         -         -         -         -         -         -
+check account:42+team:1 after last | merge-kind              -      0.44      0.51         -         -         -         -         -         -         -         -
+
+check account:43+team:1 after 0 | step-sql                   -      1.28      2.01         -         -         -         -         -         -         -         -
+check account:43+team:1 after 0 | merge-kind                 -      0.59      0.71         -         -         -         -         -         -         -         -
+
+check account:43+team:1 after top-100000 | step-sql          -      0.25      0.24         -         -         -         -         -         -         -         -
+check account:43+team:1 after top-100000 | merge-kind         -      0.48      0.53         -         -         -         -         -         -         -         -
+
+check all+region:2+account:42 after 0 | step-sql             -      0.13      0.15         -         -         -         -         -         -         -         -
+check all+region:2+account:42 after 0 | merge-kind           -      0.17      0.17         -         -         -         -         -         -         -         -
+
+check all+region:2+account:42 after last | step-sql          -      0.03      0.06         -         -         -         -         -         -         -         -
+check all+region:2+account:42 after last | merge-kind         -      0.84      1.12         -         -         -         -         -         -         -         -
+
+check all+region:2+account:none after 0 | step-sql           -      0.03      0.03         -         -         -         -         -         -         -         -
+check all+region:2+account:none after 0 | merge-kind         -      0.85      0.92         -         -         -         -         -         -         -         -
+
+check all+region:2+account:none after top-100000 | step-sql         -      0.03      0.06         -         -         -         -         -         -         -         -
+check all+region:2+account:none after top-100000 | merge-kind         -      0.83      1.04         -         -         -         -         -         -         -         -
+
+lookup band:3+group:7 after 0 | today                        -         -         -         -         -         -         -         -      0.09      0.11      0.34
+lookup band:3+group:7 after 0 | ranged                       -         -         -         -         -         -         -         -     17.16     16.29     34.04
+lookup band:3+group:7 after 0 | walk                         -         -         -         -         -         -         -         -      0.65      0.61      0.48
+lookup band:3+group:7 after 0 | step                         -         -         -         -         -         -         -         -      0.72      0.44      0.78
+lookup band:3+group:7 after 0 | step-sql                     -         -         -         -         -         -         -         -      0.64      0.73         -
+lookup band:3+group:7 after 0 | merge                        -         -         -         -         -         -         -         -      0.47      0.76      1.26
+lookup band:3+group:7 after 0 | merge-kind                   -         -         -         -         -         -         -         -      0.80      0.52         -
+lookup band:3+group:7 after 0 | gin                          -         -         -         -         -         -         -         -      7.82      0.30      6.75
+
+lookup band:3+group:7 after 407 | today                      -         -         -         -         -         -         -         -      5.43      3.54      3.30
+lookup band:3+group:7 after 407 | ranged                     -         -         -         -         -         -         -         -     17.61      7.00     16.19
+lookup band:3+group:7 after 407 | walk                       -         -         -         -         -         -         -         -      1.81      1.81      0.78
+lookup band:3+group:7 after 407 | step                       -         -         -         -         -         -         -         -     10.16     14.45     13.99
+lookup band:3+group:7 after 407 | step-sql                   -         -         -         -         -         -         -         -      6.98     15.99         -
+lookup band:3+group:7 after 407 | merge                      -         -         -         -         -         -         -         -      0.58      1.24      1.13
+lookup band:3+group:7 after 407 | merge-kind                 -         -         -         -         -         -         -         -      0.60      1.08         -
+lookup band:3+group:7 after 407 | gin                        -         -         -         -         -         -         -         -      5.74      0.34      4.54
+
+lookup band:3+group:7 after last | today                     -         -         -         -         -         -         -         -      1.55      3.62      0.62
+lookup band:3+group:7 after last | ranged                    -         -         -         -         -         -         -         -      0.79      0.49      0.50
+lookup band:3+group:7 after last | walk                      -         -         -         -         -         -         -         -      0.96      0.57      0.79
+lookup band:3+group:7 after last | step                      -         -         -         -         -         -         -         -      3.09      1.92      1.41
+lookup band:3+group:7 after last | step-sql                  -         -         -         -         -         -         -         -      1.65      1.31         -
+lookup band:3+group:7 after last | merge                     -         -         -         -         -         -         -         -      0.77      0.60      0.94
+lookup band:3+group:7 after last | merge-kind                -         -         -         -         -         -         -         -      1.34      0.91         -
+lookup band:3+group:7 after last | gin                       -         -         -         -         -         -         -         -      4.65      0.22      4.84
+
+lookup band:3+group:7 after top-100000 | today               -         -         -         -         -         -         -         -      2.00      1.36      1.93
+lookup band:3+group:7 after top-100000 | ranged              -         -         -         -         -         -         -         -      5.16      1.61      3.97
+lookup band:3+group:7 after top-100000 | walk                -         -         -         -         -         -         -         -      0.98      0.72      1.20
+lookup band:3+group:7 after top-100000 | step                -         -         -         -         -         -         -         -      4.08      3.20      5.48
+lookup band:3+group:7 after top-100000 | step-sql            -         -         -         -         -         -         -         -      7.66      2.73         -
+lookup band:3+group:7 after top-100000 | merge               -         -         -         -         -         -         -         -      1.12      0.68      0.56
+lookup band:3+group:7 after top-100000 | merge-kind          -         -         -         -         -         -         -         -      0.94      1.19         -
+lookup band:3+group:7 after top-100000 | gin                 -         -         -         -         -         -         -         -      4.62      0.52      6.01
+
+lookup group:7+group:9 after 0 | today                       -         -         -         -         -         -         -         -    211.27    293.04    306.62
+lookup group:7+group:9 after 0 | ranged                      -         -         -         -         -         -         -         -     26.63     20.81     33.20
+lookup group:7+group:9 after 0 | walk                        -         -         -         -         -         -         -         -     29.52     12.03     41.85
+lookup group:7+group:9 after 0 | step                        -         -         -         -         -         -         -         -    399.96    290.22    532.48
+lookup group:7+group:9 after 0 | step-sql                    -         -         -         -         -         -         -         -    252.65    236.36         -
+lookup group:7+group:9 after 0 | merge                       -         -         -         -         -         -         -         -      2.48      2.44      2.91
+lookup group:7+group:9 after 0 | merge-kind                  -         -         -         -         -         -         -         -      1.62      2.23         -
+lookup group:7+group:9 after 0 | gin                         -         -         -         -         -         -         -         -      6.04      0.18      6.85
+
+lookup group:7+group:9 after top-100000 | today              -         -         -         -         -         -         -         -     48.70     28.51     57.65
+lookup group:7+group:9 after top-100000 | ranged             -         -         -         -         -         -         -         -      9.73      2.04      8.11
+lookup group:7+group:9 after top-100000 | walk               -         -         -         -         -         -         -         -     11.15      2.15     12.42
+lookup group:7+group:9 after top-100000 | step               -         -         -         -         -         -         -         -     61.15     60.20     64.54
+lookup group:7+group:9 after top-100000 | step-sql           -         -         -         -         -         -         -         -     54.68     46.27         -
+lookup group:7+group:9 after top-100000 | merge              -         -         -         -         -         -         -         -      1.60      0.98      1.17
+lookup group:7+group:9 after top-100000 | merge-kind         -         -         -         -         -         -         -         -      1.42      0.62         -
+lookup group:7+group:9 after top-100000 | gin                -         -         -         -         -         -         -         -      6.16      0.22      4.40
+
+check band:3+group:7 after 0 | today                         -         -         -         -         -         -         -         -      0.07      0.07      0.14
+check band:3+group:7 after 0 | ranged                        -         -         -         -         -         -         -         -      1.65      0.61      2.29
+check band:3+group:7 after 0 | walk                          -         -         -         -         -         -         -         -      0.77      0.42      0.61
+check band:3+group:7 after 0 | step                          -         -         -         -         -         -         -         -      0.57      0.40      0.70
+check band:3+group:7 after 0 | step-sql                      -         -         -         -         -         -         -         -      0.64      0.58         -
+check band:3+group:7 after 0 | merge                         -         -         -         -         -         -         -         -      1.42      0.45      0.56
+check band:3+group:7 after 0 | merge-kind                    -         -         -         -         -         -         -         -      0.28      0.17         -
+check band:3+group:7 after 0 | gin                           -         -         -         -         -         -         -         -      0.19      0.17      7.05
+
+check band:3+group:7 after 407 | today                       -         -         -         -         -         -         -         -      5.16      2.29      6.16
+check band:3+group:7 after 407 | ranged                      -         -         -         -         -         -         -         -      3.97      2.94      5.61
+check band:3+group:7 after 407 | walk                        -         -         -         -         -         -         -         -      1.03      0.65      0.76
+check band:3+group:7 after 407 | step                        -         -         -         -         -         -         -         -     10.31      7.91     11.14
+check band:3+group:7 after 407 | step-sql                    -         -         -         -         -         -         -         -      8.14      7.17         -
+check band:3+group:7 after 407 | merge                       -         -         -         -         -         -         -         -      1.10      0.72      0.71
+check band:3+group:7 after 407 | merge-kind                  -         -         -         -         -         -         -         -      0.23      0.23         -
+check band:3+group:7 after 407 | gin                         -         -         -         -         -         -         -         -      3.04      0.18      5.30
+
+check band:3+group:7 after last | today                      -         -         -         -         -         -         -         -      1.27      1.12      0.56
+check band:3+group:7 after last | ranged                     -         -         -         -         -         -         -         -      0.55      0.45      0.35
+check band:3+group:7 after last | walk                       -         -         -         -         -         -         -         -      1.09      0.43      1.17
+check band:3+group:7 after last | step                       -         -         -         -         -         -         -         -      2.45      1.78      1.66
+check band:3+group:7 after last | step-sql                   -         -         -         -         -         -         -         -      2.44      1.53         -
+check band:3+group:7 after last | merge                      -         -         -         -         -         -         -         -      0.55      0.48      1.76
+check band:3+group:7 after last | merge-kind                 -         -         -         -         -         -         -         -      0.52      0.81         -
+check band:3+group:7 after last | gin                        -         -         -         -         -         -         -         -    136.16      0.26    248.15
+
+check band:3+group:7 after top-100000 | today                -         -         -         -         -         -         -         -      1.31      1.03      1.93
+check band:3+group:7 after top-100000 | ranged               -         -         -         -         -         -         -         -      0.93      0.40      0.70
+check band:3+group:7 after top-100000 | walk                 -         -         -         -         -         -         -         -      0.68      0.48      1.82
+check band:3+group:7 after top-100000 | step                 -         -         -         -         -         -         -         -      3.83      3.23      4.01
+check band:3+group:7 after top-100000 | step-sql             -         -         -         -         -         -         -         -      2.52      2.80         -
+check band:3+group:7 after top-100000 | merge                -         -         -         -         -         -         -         -      0.66      0.81      1.62
+check band:3+group:7 after top-100000 | merge-kind           -         -         -         -         -         -         -         -      0.16      0.38         -
+check band:3+group:7 after top-100000 | gin                  -         -         -         -         -         -         -         -    116.92      0.25    205.39
+
+check group:7+group:9 after 0 | today                        -         -         -         -         -         -         -         -    175.00    198.05    339.97
+check group:7+group:9 after 0 | ranged                       -         -         -         -         -         -         -         -     20.50     17.96     36.52
+check group:7+group:9 after 0 | walk                         -         -         -         -         -         -         -         -     29.53     16.74     36.62
+check group:7+group:9 after 0 | step                         -         -         -         -         -         -         -         -    291.76    352.97    624.04
+check group:7+group:9 after 0 | step-sql                     -         -         -         -         -         -         -         -    222.48    222.88         -
+check group:7+group:9 after 0 | merge                        -         -         -         -         -         -         -         -      2.45      2.11      3.62
+check group:7+group:9 after 0 | merge-kind                   -         -         -         -         -         -         -         -      1.50      1.27         -
+check group:7+group:9 after 0 | gin                          -         -         -         -         -         -         -         -    153.10      0.19    202.30
+
+check group:7+group:9 after top-100000 | today               -         -         -         -         -         -         -         -     40.27     33.50     48.76
+check group:7+group:9 after top-100000 | ranged              -         -         -         -         -         -         -         -      4.90      3.64      5.58
+check group:7+group:9 after top-100000 | walk                -         -         -         -         -         -         -         -      7.98      3.12      8.26
+check group:7+group:9 after top-100000 | step                -         -         -         -         -         -         -         -     70.83     59.52     67.54
+check group:7+group:9 after top-100000 | step-sql            -         -         -         -         -         -         -         -     55.81     45.92         -
+check group:7+group:9 after top-100000 | merge               -         -         -         -         -         -         -         -      1.08      0.72      1.21
+check group:7+group:9 after top-100000 | merge-kind          -         -         -         -         -         -         -         -      0.80      1.04         -
+check group:7+group:9 after top-100000 | gin                 -         -         -         -         -         -         -         -    150.83      0.18    200.82
+
+lookup band:3+group:7 after 0 | merge-free                   -         -         -         -         -         -         -         -     22.95      1.39      2.28
+
+lookup band:3+group:7 after 407 | merge-free                 -         -         -         -         -         -         -         -     40.94     16.27     28.99
+
+lookup band:3+group:7 after last | merge-free                -         -         -         -         -         -         -         -      0.30      0.36      0.35
+
+lookup band:3+group:7 after top-100000 | merge-free          -         -         -         -         -         -         -         -      7.82      1.82      2.36
+
+lookup group:7+group:9 after 0 | merge-free                  -         -         -         -         -         -         -         -    799.66    782.94   1503.78
+
+lookup group:7+group:9 after top-100000 | merge-free         -         -         -         -         -         -         -         -     42.21     31.16     34.85
+
+check band:3+group:7 after 0 | merge-free                    -         -         -         -         -         -         -         -     81.35     54.55    160.11
+
+check band:3+group:7 after 407 | merge-free                  -         -         -         -         -         -         -         -     71.51     53.59    150.39
+
+check band:3+group:7 after last | merge-free                 -         -         -         -         -         -         -         -      0.39      0.48      0.12
+
+check band:3+group:7 after top-100000 | merge-free           -         -         -         -         -         -         -         -      8.38      5.67      6.03
+
+check group:7+group:9 after 0 | merge-free                   -         -         -         -         -         -         -         -    980.76    773.84   1603.97
+
+check group:7+group:9 after top-100000 | merge-free          -         -         -         -         -         -         -         -     57.05     34.42     33.05
+
+324 cases in a state, 0 with different answers, 0 failed
