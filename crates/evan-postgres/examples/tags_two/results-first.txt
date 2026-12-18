@@ -270,3 +270,15 @@ lookup account:43+team:1 after 0 | merged-limit                492       492    
 lookup all+region:2+account:42 after 0 | merged-limit         2214      2214        71       109       109      2212      2212        71
 
 lookup all+region:2+account:none after 0 | merged-limit       2110      2110        59        56        56      2110      2110        59
+
+read all+region:2 | scan                                     51479     50003     25003    45004+    45004+     25003     25003     25003
+
+read region:2+region:3 | scan                                51479     50003     25003     45004     45004     25003     25003     25003
+
+lookup all+region:2 after 0 | scan                               6         6         4         4         4         4         4         4
+
+lookup region:2+region:3 after 0 | scan                      51369     51369     26369     46916     46916     26369     26369     26369
+
+check all+region:2 after top-100 | scan                          6         6         4         6         6         4         4         4
+
+check region:2+region:3 after top-100000 | scan              35909     10277      5277     10277     10277      5277      5277      5277

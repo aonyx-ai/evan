@@ -22,6 +22,9 @@ The forms:
           selected tag in the order of their positions over all kinds, and the
           filter examines each row after the merge of the kinds. The other
           forms of the lookup find the first event of each kind apart.
+  scan    the condition of today without the GIN index, for the items whose
+          tags each have more than 1,000 rows. PostgreSQL then reads the table
+          of events or walks its primary key.
   merged-limit  as merged, but the walk of each kind has a limit that the
           planner cannot know. Without statistics, PostgreSQL then also reads
           the index in its order, and not each row of the tag with a sort.
@@ -48,7 +51,7 @@ def matches(param): return f"(SELECT e.tags @> {param} FROM evan_events e WHERE 
 def read(form, tags):
     """The read of a selection: each event of the item, in the order of the log"""
     n = len(tags)
-    if form == "today":
+    if form in ("today", "scan"):
         return "text[], text[]", f"SELECT {C} FROM evan_events WHERE (FALSE OR (kind = ANY($1) AND tags @> $2)) ORDER BY position", [arr(tags)]
     if form == "join":
         return "text[]" + ", text" * n, f"SELECT {C} FROM evan_events WHERE (FALSE OR position = ANY(ARRAY(SELECT t0.position FROM {T} t0{joins(n)} WHERE t0.tag = $2 AND t0.kind = ANY($1)))) ORDER BY position", [lit(t) for t in tags]
@@ -60,7 +63,7 @@ def lookup(form, tags):
     """The lookup of a transactional subscription: the first event of the item after a place"""
     n = len(tags)
     def each_kind(place, body): return f"SELECT {C} FROM evan_events WHERE position > {place} AND (FALSE OR position = ANY(ARRAY(SELECT ({body} ORDER BY t0.position LIMIT 1) FROM unnest($1) AS kk))) ORDER BY position LIMIT 1"
-    if form == "today":
+    if form in ("today", "scan"):
         return "text[], text[], bigint", f"SELECT {C} FROM evan_events WHERE position > $3 AND (FALSE OR (kind = ANY($1) AND tags @> $2)) ORDER BY position LIMIT 1", [arr(tags)]
     if form == "join":
         p = f"${n + 2}"
@@ -76,7 +79,7 @@ def lookup(form, tags):
 def check(form, tags):
     """The check of an append: does the log hold an event of the item after a place"""
     n = len(tags)
-    if form == "today":
+    if form in ("today", "scan"):
         return "text[], text[], bigint", "SELECT EXISTS (SELECT 1 FROM evan_events WHERE position > $3 AND (FALSE OR (kind = ANY($1) AND tags @> $2)))", [arr(tags)]
     if form == "join":
         return "text[]" + ", text" * n + ", bigint", f"SELECT EXISTS (SELECT 1 FROM {T} t0{joins(n)} WHERE t0.tag = $2 AND t0.kind = ANY($1) AND t0.position > ${n + 2})", [lit(t) for t in tags]
@@ -119,6 +122,8 @@ os.makedirs("cases", exist_ok=True)
 # The cases of the two merged forms come last, so that the numbers of the other cases stay.
 RUNS = [(scenario, form) for scenario in SCENARIOS for form in ("today", "join", "filter", "rarest", "ranged")]
 RUNS += [(scenario, form) for form in ("merged", "merged-limit") for scenario in SCENARIOS if scenario[0] is lookup]
+FREQUENT = ({A, R2}, {R2, R3})
+RUNS += [(scenario, "scan") for scenario in SCENARIOS if set(scenario[2][0]) in FREQUENT]
 i = 0
 for (statement, kinds, orders, place), form in RUNS:
     for tags in orders if form in ORDERED else orders[:1]:
