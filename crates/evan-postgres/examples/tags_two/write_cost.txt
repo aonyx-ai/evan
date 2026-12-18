@@ -1,0 +1,3 @@
+GIN index only, as today: 158.6 s, 109 MB of WAL
+table of tags only: 125.5 s, 165 MB of WAL
+GIN index and table of tags: 119.1 s, 191 MB of WAL
