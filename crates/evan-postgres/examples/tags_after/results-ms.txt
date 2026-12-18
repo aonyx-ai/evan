@@ -323,6 +323,150 @@ check all+region:2+account:none after 0 | merge-free      0.31      0.06      0.
 
 check all+region:2+account:none after top-100000 | merge-free      0.08      0.07      0.07      0.07      0.10      0.18      0.06      0.09         -         -         -
 
+lookup all+account:42 after 0 | window                    1.06      1.54      0.39      0.47      0.44      0.68      0.63      0.65         -         -         -
+
+lookup all+account:42 after 42 | window                   5.09      6.36      8.99      6.24      6.07      6.36      5.37      5.97         -         -         -
+
+lookup all+account:42 after last | window                 4.72      2.33      2.63      2.36      2.46      2.57      2.38      3.62         -         -         -
+
+lookup all+account:42 after top-100000 | window           0.32      0.32      0.32      0.48      0.31      0.32      0.34      0.80         -         -         -
+
+lookup all+account:none after 0 | window                137.76    136.25    157.10    241.23    209.32    156.39    147.46    146.49         -         -         -
+
+lookup all+account:none after top-100000 | window        25.05     24.92     28.61     25.71     23.53     45.04     32.41     23.92         -         -         -
+
+lookup all+region:2 after 0 | window                      0.37      0.39      0.69      0.33      0.54      0.50      0.37      0.33         -         -         -
+
+lookup all+region:2 after last | window                   0.07      0.10      0.08      0.15      0.09      0.07      0.07      0.07         -         -         -
+
+lookup region:2+region:3 after 0 | window                15.61     15.46     24.34     18.58     20.96     14.60     14.63     17.43         -         -         -
+
+lookup region:2+region:3 after top-100000 | window        3.03      3.57      5.06      2.79      3.33      2.96      3.25      3.16         -         -         -
+
+lookup account:42+team:1 after 0 | window                 0.05      0.12      0.04      0.05      0.05      0.06      0.05      0.04         -         -         -
+
+lookup account:42+team:1 after last | window              0.09      0.08      0.21      0.07      0.09      0.31      0.07      0.10         -         -         -
+
+lookup account:43+team:1 after 0 | window                 0.15      0.15      0.13      0.17      0.32      0.15      0.21      0.13         -         -         -
+
+lookup account:43+team:1 after top-100000 | window        0.12      0.15      0.10      0.13      0.16      0.13      0.12      0.12         -         -         -
+
+lookup all+region:2+account:42 after 0 | window           0.44      0.42      0.33      0.35      0.33      0.40      0.40      0.40         -         -         -
+
+lookup all+region:2+account:42 after last | window        2.80      3.03      2.69      2.56      2.71      3.09      2.52      2.65         -         -         -
+
+lookup all+region:2+account:none after 0 | window       144.79    150.40    150.57    204.13    208.34    133.08    133.40    128.99         -         -         -
+
+lookup all+region:2+account:none after top-100000 | window     27.15     27.04     26.24     25.12     24.29     24.39     24.14     23.05         -         -         -
+
+check all+account:42 after 0 | window                     0.35      0.32      0.32      0.30      0.35      0.39      0.41      0.28         -         -         -
+
+check all+account:42 after 42 | window                    5.80      5.41      5.31      5.28      5.35      5.12      5.08      4.95         -         -         -
+
+check all+account:42 after last | window                  2.55      2.60      3.11      2.58      2.62      2.41      2.67      2.62         -         -         -
+
+check all+account:42 after top-100000 | window            0.35      0.38      0.32      0.34      0.35      0.33      0.34      0.35         -         -         -
+
+check all+account:none after 0 | window                 130.38    134.53    122.11    185.97    218.95    124.77    123.35    122.38         -         -         -
+
+check all+account:none after top-100000 | window         25.70     24.89     24.24     25.82     23.80     23.42     23.66     25.65         -         -         -
+
+check all+region:2 after 0 | window                       0.42      0.41      0.30      0.37      0.33      0.40      0.41      0.30         -         -         -
+
+check all+region:2 after last | window                    0.15      0.06      0.06      0.06      0.07      0.06      0.06      0.10         -         -         -
+
+check region:2+region:3 after 0 | window                 12.48     12.41     12.15     20.69     17.39     12.41     12.79     13.76         -         -         -
+
+check region:2+region:3 after top-100000 | window         3.01      3.00      3.05      3.24      2.95      3.08      2.76      2.83         -         -         -
+
+check account:42+team:1 after 0 | window                  0.05      0.06      0.04      0.04      0.04      0.09      0.11      0.09         -         -         -
+
+check account:42+team:1 after last | window               0.08      0.08      0.09      0.07      0.07      0.10      0.10      0.20         -         -         -
+
+check account:43+team:1 after 0 | window                  0.23      0.21      0.16      0.25      0.20      0.32      0.16      0.29         -         -         -
+
+check account:43+team:1 after top-100000 | window         0.13      0.12      0.11      0.12      0.14      0.13      0.13      0.14         -         -         -
+
+check all+region:2+account:42 after 0 | window            0.41      1.20      0.36      0.32      0.34      0.35      0.33      0.44         -         -         -
+
+check all+region:2+account:42 after last | window         3.10      2.56      2.92      3.15      2.83      2.93      2.78      2.75         -         -         -
+
+check all+region:2+account:none after 0 | window        162.14    133.22    130.31    192.22    214.78    147.29    163.49    133.15         -         -         -
+
+check all+region:2+account:none after top-100000 | window     26.04     28.79     23.65     24.59     24.75     24.98     27.84     25.89         -         -         -
+
+lookup all+account:42 after 0 | window-seek               0.36      0.32      0.38      0.33      0.41      0.52      0.38      0.45         -         -         -
+
+lookup all+account:42 after 42 | window-seek              1.31      1.40      1.71      1.69      1.47      1.49      1.59      1.48         -         -         -
+
+lookup all+account:42 after last | window-seek            0.40      0.84      0.76      0.73      0.38      0.53      0.35      0.46         -         -         -
+
+lookup all+account:42 after top-100000 | window-seek      0.49      0.38      0.37      0.36      0.43      0.30      0.36      0.38         -         -         -
+
+lookup all+account:none after 0 | window-seek             0.35      0.41      0.32      1.15      0.97      0.63      0.47      0.49         -         -         -
+
+lookup all+account:none after top-100000 | window-seek      0.41      0.55      0.34      0.39      0.48      0.73      0.73      0.42         -         -         -
+
+lookup all+region:2 after 0 | window-seek                 0.35      0.34      0.38      0.39      0.42      0.52      0.33      1.61         -         -         -
+
+lookup all+region:2 after last | window-seek              0.15      0.68      0.09      0.14      0.39      0.12      0.11      0.10         -         -         -
+
+lookup region:2+region:3 after 0 | window-seek           15.15     13.20     16.71     20.34     29.37     15.23     16.86     19.24         -         -         -
+
+lookup region:2+region:3 after top-100000 | window-seek      3.42      3.08      2.85      3.97      3.62      3.86      4.27      2.69         -         -         -
+
+lookup account:42+team:1 after 0 | window-seek            0.07      0.06      0.05      0.05      0.05      0.07      0.10      0.05         -         -         -
+
+lookup account:42+team:1 after last | window-seek         0.12      0.14      0.07      0.08      0.09      0.07      0.17      0.06         -         -         -
+
+lookup account:43+team:1 after 0 | window-seek            0.32      0.64      0.40      0.46      0.40      0.62      0.33      0.31         -         -         -
+
+lookup account:43+team:1 after top-100000 | window-seek      0.24      0.23      0.24      0.35      0.20      0.22      0.24      0.17         -         -         -
+
+lookup all+region:2+account:42 after 0 | window-seek      0.31      0.43      0.73      0.37      0.77      0.39      0.33      0.41         -         -         -
+
+lookup all+region:2+account:42 after last | window-seek      0.45      0.70      0.56      0.57      0.55      0.42      0.47      0.41         -         -         -
+
+lookup all+region:2+account:none after 0 | window-seek      0.43      0.57      0.46      0.42      0.47      0.45      0.42      0.37         -         -         -
+
+lookup all+region:2+account:none after top-100000 | window-seek      0.68      0.55      0.37      0.40      0.53      0.39      0.40      0.40         -         -         -
+
+check all+account:42 after 0 | window-seek                0.49      0.34      0.31      0.49      0.31      0.33      0.35      0.30         -         -         -
+
+check all+account:42 after 42 | window-seek               1.39      1.44      1.25      1.35      2.04      1.28      1.33      1.30         -         -         -
+
+check all+account:42 after last | window-seek             0.40      0.75      0.44      0.42      0.66      0.43      0.38      0.53         -         -         -
+
+check all+account:42 after top-100000 | window-seek       0.37      0.34      0.32      0.43      0.46      0.30      0.28      0.28         -         -         -
+
+check all+account:none after 0 | window-seek              0.49      0.38      0.33      0.37      0.40      0.36      0.42      0.44         -         -         -
+
+check all+account:none after top-100000 | window-seek      0.46      0.53      0.36      0.50      0.48      0.48      0.35      0.36         -         -         -
+
+check all+region:2 after 0 | window-seek                  0.63      0.37      0.29      0.42      0.43      0.37      0.31      0.45         -         -         -
+
+check all+region:2 after last | window-seek               0.17      0.17      0.14      0.16      0.10      0.13      0.14      0.12         -         -         -
+
+check region:2+region:3 after 0 | window-seek            15.85     16.40     12.21     18.94     20.57     14.37     15.80     12.37         -         -         -
+
+check region:2+region:3 after top-100000 | window-seek      3.04      3.51      2.96      3.41      2.96      3.29      3.15      2.86         -         -         -
+
+check account:42+team:1 after 0 | window-seek             0.07      0.09      0.04      0.06      0.09      0.08      0.09      0.04         -         -         -
+
+check account:42+team:1 after last | window-seek          0.11      0.15      0.08      0.09      0.10      0.12      0.10      0.10         -         -         -
+
+check account:43+team:1 after 0 | window-seek             0.33      0.37      0.32      0.38      0.69      0.33      0.34      0.40         -         -         -
+
+check account:43+team:1 after top-100000 | window-seek      0.22      0.29      0.18      0.21      0.23      0.20      0.26      0.28         -         -         -
+
+check all+region:2+account:42 after 0 | window-seek       0.37      0.46      0.34      0.41      0.44      0.38      0.34      0.36         -         -         -
+
+check all+region:2+account:42 after last | window-seek      0.53      0.65      0.36      0.48      0.65      0.42      0.58      0.56         -         -         -
+
+check all+region:2+account:none after 0 | window-seek      0.45      0.53      0.54      0.46      0.42      0.40      0.59      0.47         -         -         -
+
+check all+region:2+account:none after top-100000 | window-seek      0.47      0.45      0.44      0.43      0.38      0.43      0.40      0.60         -         -         -
+
 lookup all+account:42 after 0 | step-sql                     -      0.08      0.10         -         -         -         -         -         -         -         -
 lookup all+account:42 after 0 | merge-kind                   -      1.66      1.26         -         -         -         -         -         -         -         -
 
@@ -562,5 +706,53 @@ check band:3+group:7 after top-100000 | merge-free           -         -        
 check group:7+group:9 after 0 | merge-free                   -         -         -         -         -         -         -         -    980.76    773.84   1603.97
 
 check group:7+group:9 after top-100000 | merge-free          -         -         -         -         -         -         -         -     57.05     34.42     33.05
+
+lookup band:3+group:7 after 0 | window                       -         -         -         -         -         -         -         -      0.12      0.18      0.07
+
+lookup band:3+group:7 after 407 | window                     -         -         -         -         -         -         -         -      0.39      0.54      0.29
+
+lookup band:3+group:7 after last | window                    -         -         -         -         -         -         -         -      0.14      0.18      0.10
+
+lookup band:3+group:7 after top-100000 | window              -         -         -         -         -         -         -         -      0.16      0.10      0.28
+
+lookup group:7+group:9 after 0 | window                      -         -         -         -         -         -         -         -      3.01      2.92      4.30
+
+lookup group:7+group:9 after top-100000 | window             -         -         -         -         -         -         -         -      0.88      0.81      1.01
+
+check band:3+group:7 after 0 | window                        -         -         -         -         -         -         -         -      0.08      0.08      0.11
+
+check band:3+group:7 after 407 | window                      -         -         -         -         -         -         -         -      0.57      0.21      0.34
+
+check band:3+group:7 after last | window                     -         -         -         -         -         -         -         -      0.24      0.10      0.17
+
+check band:3+group:7 after top-100000 | window               -         -         -         -         -         -         -         -      0.12      0.13      0.27
+
+check group:7+group:9 after 0 | window                       -         -         -         -         -         -         -         -      2.92      2.98      3.69
+
+check group:7+group:9 after top-100000 | window              -         -         -         -         -         -         -         -      0.95      0.61      0.81
+
+lookup band:3+group:7 after 0 | window-seek                  -         -         -         -         -         -         -         -      0.19      0.14      0.21
+
+lookup band:3+group:7 after 407 | window-seek                -         -         -         -         -         -         -         -      0.45      0.50      0.37
+
+lookup band:3+group:7 after last | window-seek               -         -         -         -         -         -         -         -      0.24      0.27      0.35
+
+lookup band:3+group:7 after top-100000 | window-seek         -         -         -         -         -         -         -         -      0.32      0.51      0.85
+
+lookup group:7+group:9 after 0 | window-seek                 -         -         -         -         -         -         -         -      3.56      2.91      4.71
+
+lookup group:7+group:9 after top-100000 | window-seek         -         -         -         -         -         -         -         -      2.49      0.87      1.08
+
+check band:3+group:7 after 0 | window-seek                   -         -         -         -         -         -         -         -      0.14      0.06      0.11
+
+check band:3+group:7 after 407 | window-seek                 -         -         -         -         -         -         -         -      1.01      0.37      0.47
+
+check band:3+group:7 after last | window-seek                -         -         -         -         -         -         -         -      0.28      0.20      0.22
+
+check band:3+group:7 after top-100000 | window-seek          -         -         -         -         -         -         -         -      0.32      0.20      0.47
+
+check group:7+group:9 after 0 | window-seek                  -         -         -         -         -         -         -         -      3.83      2.63      5.05
+
+check group:7+group:9 after top-100000 | window-seek         -         -         -         -         -         -         -         -      1.34      0.79      0.94
 
 324 cases in a state, 0 with different answers, 0 failed

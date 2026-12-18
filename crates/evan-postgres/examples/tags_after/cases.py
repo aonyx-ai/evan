@@ -37,6 +37,32 @@ The forms:
             store, without a function and thus without the settings. It runs
             as a set of cases of its own, with the prefixes `x` and `y`.
 
+  window    a merge in windows of positions, as one statement of the store
+            without a function and without settings. A recursive query
+            reads the rows of the tags in one window, groups them by
+            position, and keeps a position that each tag has. A window
+            without such a position gives the next window, which is four
+            times as wide. The first window has 1,024 positions, and the
+            last one ends after the highest position of the log. Each plan
+            that PostgreSQL can choose reads only the rows of the tags in
+            the window. It runs as a set of cases of its own, with the
+            prefixes `w` and `v`.
+  window-seek  the same windows with a seek before each window but the
+            first. The seek reads the next position of each tag after the
+            last window, with one probe for each kind. The next window
+            starts at the highest of these positions, because no earlier
+            position has each tag. If a tag has no next position, the item
+            has no later event, and the query stops. Thus the query passes
+            the rows of a frequent tag that are before the next row of a
+            rare tag, and it needs no highest position of the log. It runs
+            with the prefixes `s` and `u`.
+  pairs     an index of pairs of tags: `evan_event_tag_pairs` of pairs.sql
+            holds one row for each two tags of an event. An item with two
+            tags reads the first row of its pair for each kind. An item with
+            three tags walks the rows of its first pair and looks for the
+            second pair at each position. It runs in states of its own,
+            which pairs.sh builds, with the prefixes `p` and `q`.
+
 The GIN index stays in each case, because aonyx-ai/evan#99 kept it in the
 design.
 """
@@ -57,7 +83,36 @@ STEP = f"""WITH RECURSIVE s(c, i, agreed) AS (
       SELECT x.position AS p FROM {T} x WHERE x.tag = ($2)[s.i % cardinality($2) + 1] AND x.kind = k.kind AND x.position >= s.c
       ORDER BY x.position LIMIT 1) y) n
   WHERE s.agreed < cardinality($2) AND n.p IS NOT NULL)"""
+WINDOW = f"""WITH RECURSIVE w(lo, hi, top, found) AS (
+  SELECT $3, $3 + 1024, (SELECT max(position) FROM evan_events), NULL::bigint
+  UNION ALL
+  SELECT w.hi, w.hi + (w.hi - w.lo) * 4, w.top, m.position
+  FROM w CROSS JOIN LATERAL (SELECT min(g.position) AS position FROM (
+      SELECT t.position FROM {T} t WHERE t.tag = ANY($2) AND t.kind = ANY($1) AND t.position > w.lo AND t.position <= w.hi
+      GROUP BY t.position HAVING count(*) = cardinality($2)) g) m
+  WHERE w.found IS NULL AND w.lo < w.top)"""
+SEEK = f"""(SELECT CASE WHEN count(n.p) = cardinality($2) THEN max(n.p) - 1 END FROM unnest($2) AS g(tag) CROSS JOIN LATERAL (
+      SELECT min(y.p) AS p FROM unnest($1) AS k(kind) CROSS JOIN LATERAL (
+        SELECT x.position AS p FROM {T} x WHERE x.tag = g.tag AND x.kind = k.kind AND x.position > w.lo ORDER BY x.position LIMIT 1) y) n)"""
+WINDOW_SEEK = f"""WITH RECURSIVE w(i, lo, size, found, done) AS (
+  SELECT 0, $3, 1024::bigint, NULL::bigint, FALSE
+  UNION ALL
+  SELECT w.i + 1, s.start + w.size, w.size * 4, m.position, s.start IS NULL
+  FROM w CROSS JOIN LATERAL (SELECT CASE WHEN w.i = 0 THEN w.lo ELSE {SEEK} END AS start OFFSET 0) s
+  CROSS JOIN LATERAL (SELECT min(c.position) AS position FROM (
+      SELECT t.position FROM {T} t WHERE t.tag = ANY($2) AND t.kind = ANY($1) AND t.position > s.start AND t.position <= s.start + w.size
+      GROUP BY t.position HAVING count(*) = cardinality($2)) c) m
+  WHERE w.found IS NULL AND NOT w.done)"""
+PAIRS = "evan_event_tag_pairs"
+def pair(statement, count):
+    """The statement of the form `pairs` for an item with two or three tags"""
+    third = f" AND EXISTS (SELECT 1 FROM {PAIRS} z WHERE z.tag_a = ($2)[1] AND z.tag_b = ($2)[3] AND z.kind = x.kind AND z.position = x.position)" if count == 3 else ""
+    rows = f"FROM {PAIRS} x WHERE x.tag_a = ($2)[1] AND x.tag_b = ($2)[2] AND x.position > $3{third}"
+    if statement == "check": return f"SELECT EXISTS (SELECT 1 {rows} AND x.kind = ANY($1))"
+    return f"SELECT {C} FROM evan_events WHERE position = (SELECT min(y.p) FROM unnest($1) AS k(kind), LATERAL (SELECT x.position AS p {rows} AND x.kind = k.kind ORDER BY x.position LIMIT 1) y)"
 FIRST = {
+ "window": f"({WINDOW} SELECT found FROM w WHERE found IS NOT NULL)",
+ "window-seek": f"({WINDOW_SEEK} SELECT found FROM w WHERE found IS NOT NULL)",
  "walk": "(SELECT evan_walk($1, $2, $3))",
  "step": "(SELECT evan_step($1, $2, $3))",
  "merge": "(SELECT evan_merge($1, $2, $3))",
@@ -66,6 +121,8 @@ FIRST = {
  "gin": f"(SELECT min(g.position) FROM {GIN} WHERE g.position > $3)",
 }
 EXISTS = {
+ "window": f"SELECT EXISTS ({WINDOW} SELECT 1 FROM w WHERE found IS NOT NULL)",
+ "window-seek": f"SELECT EXISTS ({WINDOW_SEEK} SELECT 1 FROM w WHERE found IS NOT NULL)",
  "walk": "SELECT evan_walk($1, $2, $3) IS NOT NULL",
  "step": "SELECT evan_step($1, $2, $3) IS NOT NULL",
  "merge": "SELECT evan_merge($1, $2, $3) IS NOT NULL",
@@ -88,6 +145,8 @@ def lookup(form):
         return f"SELECT {C} FROM evan_events WHERE position > $3 AND (FALSE OR position = ANY(ARRAY(SELECT (SELECT t0.position FROM {T} t0 WHERE t0.tag = {PICK} AND t0.kind = kk AND t0.position > $3 AND {MATCHES} ORDER BY t0.position LIMIT 1) FROM unnest($1) AS kk))) ORDER BY position LIMIT 1"
     if form.startswith("merge-free"):
         return f"SELECT {C} FROM evan_events WHERE position = ({free(int(form[-1]))})"
+    if form.startswith("pairs"):
+        return pair("lookup", int(form[-1]))
     return f"SELECT {C} FROM evan_events WHERE position = {FIRST[form]}"
 
 def check(form):
@@ -98,6 +157,8 @@ def check(form):
         return f"SELECT EXISTS (SELECT 1 FROM {T} t0 WHERE t0.tag = {PICK} AND t0.kind = ANY($1) AND t0.position > $3 AND {MATCHES})"
     if form.startswith("merge-free"):
         return f"SELECT EXISTS ({free(int(form[-1]))})"
+    if form.startswith("pairs"):
+        return pair("check", int(form[-1]))
     return EXISTS[form]
 
 def last(remainder, period): return f"((:top - {remainder}) / {period} * {period} + {remainder})"
@@ -122,17 +183,23 @@ MEDIUM_LOG = [
  ([B, G7], [("0", "0"), ("407", "407"), ("last", last(407, 10100)), FAR]),
  ([G7, G9], [("0", "0"), FAR]),
 ]
-RELS = "('evan_events','evan_events_pkey','evan_events_tags_idx','evan_events_kind_position_idx','evan_event_tags','evan_event_tags_pkey')"
+# The form `pairs` puts the tags of an item in the order of the text, so a
+# tag that sorts last is the third tag. `zz:none` is a tag of no event. With
+# it, the first pair of the item is `all` and `region:2`, a frequent pair.
+PAIR_LOG = FIRST_LOG + [([A, R2, "zz:none"], [("0", "0")])]
+RELS = "('evan_events','evan_events_pkey','evan_events_tags_idx','evan_events_kind_position_idx','evan_event_tags','evan_event_tags_pkey','evan_event_tag_pairs','evan_event_tag_pairs_pkey')"
 STAT = f"SELECT 'REL ' || c.relname || '=' || pg_stat_get_xact_blocks_fetched(c.oid) FROM pg_class c WHERE c.relname IN {RELS} ORDER BY c.relname;"
 os.makedirs("cases", exist_ok=True)
-for prefix, log, forms in (("c", FIRST_LOG, FORMS), ("m", MEDIUM_LOG, FORMS), ("x", FIRST_LOG, ("merge-free",)), ("y", MEDIUM_LOG, ("merge-free",))):
+SETS = (("c", FIRST_LOG, FORMS), ("m", MEDIUM_LOG, FORMS), ("x", FIRST_LOG, ("merge-free",)), ("y", MEDIUM_LOG, ("merge-free",)),
+        ("w", FIRST_LOG, ("window",)), ("v", MEDIUM_LOG, ("window",)), ("s", FIRST_LOG, ("window-seek",)), ("u", MEDIUM_LOG, ("window-seek",)), ("p", PAIR_LOG, ("today", "pairs")), ("q", MEDIUM_LOG, ("today", "pairs")))
+for prefix, log, forms in SETS:
     i = 0
     for statement in (lookup, check):
         for tags, places in log:
             item = "'{" + ",".join(sorted(tags)) + "}'"
             for name, place in places:
                 for form in forms:
-                    text = statement(form + str(len(tags)) if form == "merge-free" else form)
+                    text = statement(form + str(len(tags)) if form in ("merge-free", "pairs") else form)
                     call = f"({ALL}, {item}, {place})"
                     label = f"{statement.__name__} {'+'.join(tags)} after {name} | {form}"
                     answer = f"SELECT 'ANS ' || coalesce((SELECT z.position::text FROM ({text}) z), 'none')" if statement is lookup else f"SELECT 'ANS ' || (SELECT z.v::text FROM ({text}) z(v))"

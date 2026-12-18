@@ -10,7 +10,7 @@ takes the second run. `stats` leaves out the state without statistics, st1.
 """
 import re, sys
 STATES = ["st1", "st2", "st3", "st4", "st5", "mg1", "mg2", "mg3", "md2", "md3", "md4"]
-FORMS = ["today", "ranged", "walk", "step", "merge", "merge-kind", "merge-free", "gin"]
+FORMS = ["today", "ranged", "walk", "step", "merge", "merge-kind", "merge-free", "window", "window-seek", "gin"]
 run = 0 if (sys.argv[1] if len(sys.argv) > 1 else "second") == "first" else 1
 states = [s for s in STATES if s != "st1"] if (sys.argv[2] if len(sys.argv) > 2 else "stats") == "stats" else STATES
 pages = {}; answers = {}; order = []

@@ -323,6 +323,150 @@ check all+region:2+account:none after 0 | merge-free        24        24        
 
 check all+region:2+account:none after top-100000 | merge-free        24        24        24        24        24        24        24        24         -         -         -
 
+lookup all+account:42 after 0 | window                      53        53        53        53        53        53        53        53         -         -         -
+
+lookup all+account:42 after 42 | window                    339       339       339       339       339       339       339       339         -         -         -
+
+lookup all+account:42 after last | window                  180       180       179       180       180       180       180       179         -         -         -
+
+lookup all+account:42 after top-100000 | window             50        50        50        50        50        50        50        50         -         -         -
+
+lookup all+account:none after 0 | window                 5206+     5206+     5205+     6976+     6976+     5206+     5206+     5205+         -         -         -
+
+lookup all+account:none after top-100000 | window         1037      1037      1036      1037      1037      1037      1037      1036         -         -         -
+
+lookup all+region:2 after 0 | window                        71        71        71        71        71        71        71        71         -         -         -
+
+lookup all+region:2 after last | window                     41        41        41        42        42        41        41        41         -         -         -
+
+lookup region:2+region:3 after 0 | window                  823       823       822      1039      1039       823       823       822         -         -         -
+
+lookup region:2+region:3 after top-100000 | window         315       315       314       312       312       315       315       314         -         -         -
+
+lookup account:42+team:1 after 0 | window                   15        15        15        15        15        15        15        15         -         -         -
+
+lookup account:42+team:1 after last | window                23        23        23        23        23        23        23        23         -         -         -
+
+lookup account:43+team:1 after 0 | window                   53        53        53        53        53        53        53        53         -         -         -
+
+lookup account:43+team:1 after top-100000 | window          45        45        45        45        45        45        45        45         -         -         -
+
+lookup all+region:2+account:42 after 0 | window             74        74        74        74        74        74        74        74         -         -         -
+
+lookup all+region:2+account:42 after last | window         235       235       234       234       234       235       235       234         -         -         -
+
+lookup all+region:2+account:none after 0 | window        5629+     5629+     5628+     7508+     7508+     5629+     5629+     5628+         -         -         -
+
+lookup all+region:2+account:none after top-100000 | window      1199      1199      1198      1199      1199      1199      1199      1198         -         -         -
+
+check all+account:42 after 0 | window                       49        49        49        49        49        49        49        49         -         -         -
+
+check all+account:42 after 42 | window                     335       335       335       335       335       335       335       335         -         -         -
+
+check all+account:42 after last | window                   180       180       179       180       180       180       180       179         -         -         -
+
+check all+account:42 after top-100000 | window              46        46        46        46        46        46        46        46         -         -         -
+
+check all+account:none after 0 | window                  5206+     5206+     5205+     6976+     6976+     5206+     5206+     5205+         -         -         -
+
+check all+account:none after top-100000 | window          1037      1037      1036      1037      1037      1037      1037      1036         -         -         -
+
+check all+region:2 after 0 | window                         67        67        67        67        67        67        67        67         -         -         -
+
+check all+region:2 after last | window                      41        41        41        42        42        41        41        41         -         -         -
+
+check region:2+region:3 after 0 | window                   823       823       822      1039      1039       823       823       822         -         -         -
+
+check region:2+region:3 after top-100000 | window          315       315       314       312       312       315       315       314         -         -         -
+
+check account:42+team:1 after 0 | window                    11        11        11        11        11        11        11        11         -         -         -
+
+check account:42+team:1 after last | window                 23        23        23        23        23        23        23        23         -         -         -
+
+check account:43+team:1 after 0 | window                    53        53        53        53        53        53        53        53         -         -         -
+
+check account:43+team:1 after top-100000 | window           45        45        45        45        45        45        45        45         -         -         -
+
+check all+region:2+account:42 after 0 | window              70        70        70        70        70        70        70        70         -         -         -
+
+check all+region:2+account:42 after last | window          235       235       234       234       234       235       235       234         -         -         -
+
+check all+region:2+account:none after 0 | window         5629+     5629+     5628+     7508+     7508+     5629+     5629+     5628+         -         -         -
+
+check all+region:2+account:none after top-100000 | window      1199      1199      1198      1199      1199      1199      1199      1198         -         -         -
+
+lookup all+account:42 after 0 | window-seek                 49        49        49        49        49        49        49        49         -         -         -
+
+lookup all+account:42 after 42 | window-seek               174       174       174       174       174       174       174       174         -         -         -
+
+lookup all+account:42 after last | window-seek              90        90        90        90        90        90        90        90         -         -         -
+
+lookup all+account:42 after top-100000 | window-seek        46        46        46        46        46        46        46        46         -         -         -
+
+lookup all+account:none after 0 | window-seek               91        91        91        91        91        91        91        91         -         -         -
+
+lookup all+account:none after top-100000 | window-seek        91        91        91        91        91        91        91        91         -         -         -
+
+lookup all+region:2 after 0 | window-seek                   67        67        67        67        67        67        67        67         -         -         -
+
+lookup all+region:2 after last | window-seek                85        85        85        86        86        85        85        85         -         -         -
+
+lookup region:2+region:3 after 0 | window-seek            1108      1108      1107      1324      1324      1108      1108      1107         -         -         -
+
+lookup region:2+region:3 after top-100000 | window-seek       552       552       551       549       549       552       552       551         -         -         -
+
+lookup account:42+team:1 after 0 | window-seek              11        11        11        11        11        11        11        11         -         -         -
+
+lookup account:42+team:1 after last | window-seek           55        55        55        55        55        55        55        55         -         -         -
+
+lookup account:43+team:1 after 0 | window-seek             338       338       338       338       338       338       338       338         -         -         -
+
+lookup account:43+team:1 after top-100000 | window-seek       226       226       226       226       226       226       226       226         -         -         -
+
+lookup all+region:2+account:42 after 0 | window-seek        70        70        70        70        70        70        70        70         -         -         -
+
+lookup all+region:2+account:42 after last | window-seek       137       137       137       134       134       137       137       137         -         -         -
+
+lookup all+region:2+account:none after 0 | window-seek       136       136       136       136       136       136       136       136         -         -         -
+
+lookup all+region:2+account:none after top-100000 | window-seek       138       138       138       138       138       138       138       138         -         -         -
+
+check all+account:42 after 0 | window-seek                  45        45        45        45        45        45        45        45         -         -         -
+
+check all+account:42 after 42 | window-seek                170       170       170       170       170       170       170       170         -         -         -
+
+check all+account:42 after last | window-seek               90        90        90        90        90        90        90        90         -         -         -
+
+check all+account:42 after top-100000 | window-seek         42        42        42        42        42        42        42        42         -         -         -
+
+check all+account:none after 0 | window-seek                91        91        91        91        91        91        91        91         -         -         -
+
+check all+account:none after top-100000 | window-seek        91        91        91        91        91        91        91        91         -         -         -
+
+check all+region:2 after 0 | window-seek                    63        63        63        63        63        63        63        63         -         -         -
+
+check all+region:2 after last | window-seek                 85        85        85        86        86        85        85        85         -         -         -
+
+check region:2+region:3 after 0 | window-seek             1108      1108      1107      1324      1324      1108      1108      1107         -         -         -
+
+check region:2+region:3 after top-100000 | window-seek       552       552       551       549       549       552       552       551         -         -         -
+
+check account:42+team:1 after 0 | window-seek                7         7         7         7         7         7         7         7         -         -         -
+
+check account:42+team:1 after last | window-seek            55        55        55        55        55        55        55        55         -         -         -
+
+check account:43+team:1 after 0 | window-seek              338       338       338       338       338       338       338       338         -         -         -
+
+check account:43+team:1 after top-100000 | window-seek       226       226       226       226       226       226       226       226         -         -         -
+
+check all+region:2+account:42 after 0 | window-seek         66        66        66        66        66        66        66        66         -         -         -
+
+check all+region:2+account:42 after last | window-seek       137       137       137       134       134       137       137       137         -         -         -
+
+check all+region:2+account:none after 0 | window-seek       136       136       136       136       136       136       136       136         -         -         -
+
+check all+region:2+account:none after top-100000 | window-seek       138       138       138       138       138       138       138       138         -         -         -
+
 lookup all+account:42 after 0 | step-sql                     -        53        53         -         -         -         -         -         -         -         -
 lookup all+account:42 after 0 | merge-kind                   -        92        92         -         -         -         -         -         -         -         -
 
@@ -562,5 +706,53 @@ check band:3+group:7 after top-100000 | merge-free           -         -        
 check group:7+group:9 after 0 | merge-free                   -         -         -         -         -         -         -         -     10157       165       224
 
 check group:7+group:9 after top-100000 | merge-free          -         -         -         -         -         -         -         -      2065        71        88
+
+lookup band:3+group:7 after 0 | window                       -         -         -         -         -         -         -         -        53        52        65
+
+lookup band:3+group:7 after 407 | window                     -         -         -         -         -         -         -         -       147       146       185
+
+lookup band:3+group:7 after last | window                    -         -         -         -         -         -         -         -        91        91       115
+
+lookup band:3+group:7 after top-100000 | window              -         -         -         -         -         -         -         -       104       103       193
+
+lookup group:7+group:9 after 0 | window                      -         -         -         -         -         -         -         -       342       342       448
+
+lookup group:7+group:9 after top-100000 | window             -         -         -         -         -         -         -         -       228       228       292
+
+check band:3+group:7 after 0 | window                        -         -         -         -         -         -         -         -        48        48        61
+
+check band:3+group:7 after 407 | window                      -         -         -         -         -         -         -         -       142       142       181
+
+check band:3+group:7 after last | window                     -         -         -         -         -         -         -         -        91        91       115
+
+check band:3+group:7 after top-100000 | window               -         -         -         -         -         -         -         -        99        99       189
+
+check group:7+group:9 after 0 | window                       -         -         -         -         -         -         -         -       342       342       448
+
+check group:7+group:9 after top-100000 | window              -         -         -         -         -         -         -         -       228       228       292
+
+lookup band:3+group:7 after 0 | window-seek                  -         -         -         -         -         -         -         -        48        48        61
+
+lookup band:3+group:7 after 407 | window-seek                -         -         -         -         -         -         -         -       239       239       310
+
+lookup band:3+group:7 after last | window-seek               -         -         -         -         -         -         -         -       184       184       240
+
+lookup band:3+group:7 after top-100000 | window-seek         -         -         -         -         -         -         -         -       148       148       318
+
+lookup group:7+group:9 after 0 | window-seek                 -         -         -         -         -         -         -         -       627       627       829
+
+lookup group:7+group:9 after top-100000 | window-seek         -         -         -         -         -         -         -         -       465       465       609
+
+check band:3+group:7 after 0 | window-seek                   -         -         -         -         -         -         -         -        44        44        57
+
+check band:3+group:7 after 407 | window-seek                 -         -         -         -         -         -         -         -       235       235       306
+
+check band:3+group:7 after last | window-seek                -         -         -         -         -         -         -         -       184       184       240
+
+check band:3+group:7 after top-100000 | window-seek          -         -         -         -         -         -         -         -       144       144       314
+
+check group:7+group:9 after 0 | window-seek                  -         -         -         -         -         -         -         -       627       627       829
+
+check group:7+group:9 after top-100000 | window-seek         -         -         -         -         -         -         -         -       465       465       609
 
 324 cases in a state, 0 with different answers, 0 failed

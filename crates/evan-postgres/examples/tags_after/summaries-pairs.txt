@@ -1,0 +1,291 @@
+#### pr1
+ evan_event_tags |    11369 |         11369 | 1.5001e+06
+ evan_events     |    25000 |         25000 |     500000
+lookup all+account:42 after 0 | today                           0.03 ms  pages 6/6/6                      ans=42       hf=0/0/0                                 [ev=3 ev_pk=3 gin=1]  Index:ev_pk
+lookup all+account:42 after 0 | pairs                           0.04 ms  pages 29/29/29                   ans=42       hf=0/0/0                                 [pr=1 pr_pk=25 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+account:42 after 42 | today                          3.83 ms  pages 531/531/531                ans=10042    hf=0/0/0                                 [ev=501 ev_pk=30 gin=1]  Index:ev_pk
+lookup all+account:42 after 42 | pairs                          0.09 ms  pages 29/29/29                   ans=10042    hf=0/0/0                                 [pr=1 pr_pk=25 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+account:42 after last | today                        2.91 ms  pages 529/529/529                ans=none     hf=0/0/0                                 [ev=498 ev_pk=31 gin=1]  Index:ev_pk
+lookup all+account:42 after last | pairs                        0.03 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+account:42 after top-100000 | today                  0.04 ms  pages 7/7/7                      ans=400042   hf=0/0/0                                 [ev=3 ev_pk=4 gin=1]  Index:ev_pk
+lookup all+account:42 after top-100000 | pairs                  0.05 ms  pages 29/29/29                   ans=400042   hf=0/0/0                                 [pr=1 pr_pk=25 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+account:none after 0 | today                       271.49 ms  pages 26369/26369/26369          ans=none     hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+lookup all+account:none after 0 | pairs                         0.02 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+account:none after top-100000 | today               42.84 ms  pages 5277/5277/5277             ans=none     hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+lookup all+account:none after top-100000 | pairs                0.03 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+region:2 after 0 | today                             0.05 ms  pages 4/4/4                      ans=2        hf=0/0/0                                 [ev=1 ev_pk=3 gin=1]  Index:ev_pk
+lookup all+region:2 after 0 | pairs                             0.05 ms  pages 29/29/29                   ans=2        hf=0/0/0                                 [pr=1 pr_pk=25 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+region:2 after last | today                          0.03 ms  pages 4/4/4                      ans=none     hf=0/0/0                                 [ev=1 ev_pk=3 gin=1]  Index:ev_pk
+lookup all+region:2 after last | pairs                          0.03 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup region:2+region:3 after 0 | today                      203.53 ms  pages 26369/26369/26369          ans=none     hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+lookup region:2+region:3 after 0 | pairs                        0.03 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup region:2+region:3 after top-100000 | today              41.20 ms  pages 5277/5277/5277             ans=none     hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+lookup region:2+region:3 after top-100000 | pairs               0.04 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup account:42+team:1 after 0 | today                        0.02 ms  pages 6/6/6                      ans=42       hf=0/0/0                                 [ev=3 ev_pk=3 gin=1]  Index:ev_pk
+lookup account:42+team:1 after 0 | pairs                        0.04 ms  pages 29/29/29                   ans=42       hf=0/0/0                                 [pr=1 pr_pk=25 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup account:42+team:1 after last | today                     3.14 ms  pages 529/529/529                ans=none     hf=0/0/0                                 [ev=498 ev_pk=31 gin=1]  Index:ev_pk
+lookup account:42+team:1 after last | pairs                     0.03 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup account:43+team:1 after 0 | today                      225.31 ms  pages 26369/26369/26369          ans=none     hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+lookup account:43+team:1 after 0 | pairs                        0.04 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup account:43+team:1 after top-100000 | today              25.56 ms  pages 5277/5277/5277             ans=none     hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+lookup account:43+team:1 after top-100000 | pairs               0.04 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+region:2+account:42 after 0 | today                  0.02 ms  pages 6/6/6                      ans=42       hf=0/0/0                                 [ev=3 ev_pk=3 gin=1]  Index:ev_pk
+lookup all+region:2+account:42 after 0 | pairs                  0.09 ms  pages 42/42/42                   ans=42       hf=0/0/0                                 [pr=2 pr_pk=37 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+region:2+account:42 after last | today               2.75 ms  pages 529/529/529                ans=none     hf=0/0/0                                 [ev=498 ev_pk=31 gin=1]  Index:ev_pk
+lookup all+region:2+account:42 after last | pairs               0.04 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+region:2+account:none after 0 | today              265.63 ms  pages 26369/26369/26369          ans=none     hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+lookup all+region:2+account:none after 0 | pairs                0.45 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+region:2+account:none after top-100000 | today      41.02 ms  pages 5277/5277/5277             ans=none     hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+lookup all+region:2+account:none after top-100000 | pairs       0.06 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+region:2+zz:none after 0 | today                   225.03 ms  pages 26369/26369/26369          ans=none     hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+lookup all+region:2+zz:none after 0 | pairs                    31.06 ms  pages 75322/75322/75322          ans=none     hf=0/0/0                                 [pr=1 pr_pk=75322]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+check all+account:42 after 0 | today                            0.03 ms  pages 6/6/6                      ans=true     hf=0/0/0                                 [ev=3 ev_pk=3 gin=1]  Index:ev_pk
+check all+account:42 after 0 | pairs                            0.02 ms  pages 4/4/4                      ans=true     hf=0/0/0                                 [pr=1 pr_pk=4]  IdxOnly:pr_pk
+check all+account:42 after 42 | today                           1.52 ms  pages 531/531/531                ans=true     hf=0/0/0                                 [ev=501 ev_pk=30 gin=1]  Index:ev_pk
+check all+account:42 after 42 | pairs                           0.02 ms  pages 4/4/4                      ans=true     hf=0/0/0                                 [pr=1 pr_pk=4]  IdxOnly:pr_pk
+check all+account:42 after last | today                         1.93 ms  pages 529/529/529                ans=false    hf=0/0/0                                 [ev=498 ev_pk=31 gin=1]  Index:ev_pk
+check all+account:42 after last | pairs                         0.02 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  IdxOnly:pr_pk
+check all+account:42 after top-100000 | today                   0.03 ms  pages 7/7/7                      ans=true     hf=0/0/0                                 [ev=3 ev_pk=4 gin=1]  Index:ev_pk
+check all+account:42 after top-100000 | pairs                   0.04 ms  pages 4/4/4                      ans=true     hf=0/0/0                                 [pr=1 pr_pk=4]  IdxOnly:pr_pk
+check all+account:none after 0 | today                        134.91 ms  pages 26369/26369/26369          ans=false    hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+check all+account:none after 0 | pairs                          0.01 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  IdxOnly:pr_pk
+check all+account:none after top-100000 | today                27.82 ms  pages 5277/5277/5277             ans=false    hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+check all+account:none after top-100000 | pairs                 0.01 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  IdxOnly:pr_pk
+check all+region:2 after 0 | today                              0.03 ms  pages 4/4/4                      ans=true     hf=0/0/0                                 [ev=1 ev_pk=3 gin=1]  Index:ev_pk
+check all+region:2 after 0 | pairs                              0.04 ms  pages 4/4/4                      ans=true     hf=0/0/0                                 [pr=1 pr_pk=4]  IdxOnly:pr_pk
+check all+region:2 after last | today                           0.02 ms  pages 4/4/4                      ans=false    hf=0/0/0                                 [ev=1 ev_pk=3 gin=1]  Index:ev_pk
+check all+region:2 after last | pairs                           0.02 ms  pages 13/13/13                   ans=false    hf=0/0/0                                 [pr_pk=14]  IdxOnly:pr_pk
+check region:2+region:3 after 0 | today                       203.96 ms  pages 26369/26369/26369          ans=false    hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+check region:2+region:3 after 0 | pairs                         0.01 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  IdxOnly:pr_pk
+check region:2+region:3 after top-100000 | today               31.18 ms  pages 5277/5277/5277             ans=false    hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+check region:2+region:3 after top-100000 | pairs                0.01 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  IdxOnly:pr_pk
+check account:42+team:1 after 0 | today                         0.03 ms  pages 6/6/6                      ans=true     hf=0/0/0                                 [ev=3 ev_pk=3 gin=1]  Index:ev_pk
+check account:42+team:1 after 0 | pairs                         0.01 ms  pages 4/4/4                      ans=true     hf=0/0/0                                 [pr=1 pr_pk=4]  IdxOnly:pr_pk
+check account:42+team:1 after last | today                      1.81 ms  pages 529/529/529                ans=false    hf=0/0/0                                 [ev=498 ev_pk=31 gin=1]  Index:ev_pk
+check account:42+team:1 after last | pairs                      0.02 ms  pages 4/4/4                      ans=false    hf=0/0/0                                 [pr_pk=5]  IdxOnly:pr_pk
+check account:43+team:1 after 0 | today                       152.44 ms  pages 26369/26369/26369          ans=false    hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+check account:43+team:1 after 0 | pairs                         0.01 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  IdxOnly:pr_pk
+check account:43+team:1 after top-100000 | today               30.94 ms  pages 5277/5277/5277             ans=false    hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+check account:43+team:1 after top-100000 | pairs                0.02 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  IdxOnly:pr_pk
+check all+region:2+account:42 after 0 | today                   0.03 ms  pages 6/6/6                      ans=true     hf=0/0/0                                 [ev=3 ev_pk=3 gin=1]  Index:ev_pk
+check all+region:2+account:42 after 0 | pairs                   0.03 ms  pages 8/8/8                      ans=true     hf=0/0/0                                 [pr=2 pr_pk=7]  Nested Loop IdxOnly:pr_pk
+check all+region:2+account:42 after last | today                1.84 ms  pages 529/529/529                ans=false    hf=0/0/0                                 [ev=498 ev_pk=31 gin=1]  Index:ev_pk
+check all+region:2+account:42 after last | pairs                0.03 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  Nested Loop IdxOnly:pr_pk
+check all+region:2+account:none after 0 | today               156.72 ms  pages 26369/26369/26369          ans=false    hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+check all+region:2+account:none after 0 | pairs                 0.02 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  Nested Loop IdxOnly:pr_pk
+check all+region:2+account:none after top-100000 | today       29.53 ms  pages 5277/5277/5277             ans=false    hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+check all+region:2+account:none after top-100000 | pairs        0.01 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  Nested Loop IdxOnly:pr_pk
+check all+region:2+zz:none after 0 | today                    206.51 ms  pages 26369/26369/26369          ans=false    hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+check all+region:2+zz:none after 0 | pairs                     32.30 ms  pages 75302/75302/75302          ans=false    hf=0/0/0                                 [pr=1 pr_pk=75302]  Nested Loop IdxOnly:pr_pk
+#### pr2
+ evan_event_tags |    11369 |         11369 | 1.5001e+06
+ evan_events     |    25000 |         25000 |     500000
+lookup all+account:42 after 0 | today                           0.04 ms  pages 6/6/6                      ans=42       hf=0/0/0                                 [ev=3 ev_pk=3 gin=1]  Index:ev_pk
+lookup all+account:42 after 0 | pairs                           0.27 ms  pages 37/29/29                   ans=42       hf=4/0/0                                 [pr=9 pr_pk=25 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+account:42 after 42 | today                          3.37 ms  pages 531/531/531                ans=10042    hf=0/0/0                                 [ev=501 ev_pk=30 gin=1]  Index:ev_pk
+lookup all+account:42 after 42 | pairs                          0.04 ms  pages 37/29/29                   ans=10042    hf=4/0/0                                 [pr=9 pr_pk=25 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+account:42 after last | today                        3.09 ms  pages 529/529/529                ans=none     hf=0/0/0                                 [ev=498 ev_pk=31 gin=1]  Index:ev_pk
+lookup all+account:42 after last | pairs                        0.03 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+account:42 after top-100000 | today                  0.03 ms  pages 7/7/7                      ans=400042   hf=0/0/0                                 [ev=3 ev_pk=4 gin=1]  Index:ev_pk
+lookup all+account:42 after top-100000 | pairs                  0.09 ms  pages 35/29/29                   ans=400042   hf=3/0/0                                 [pr=7 pr_pk=25 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+account:none after 0 | today                       235.19 ms  pages 26369/26369/26369          ans=none     hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+lookup all+account:none after 0 | pairs                         0.02 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+account:none after top-100000 | today               38.69 ms  pages 5277/5277/5277             ans=none     hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+lookup all+account:none after top-100000 | pairs                0.03 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+region:2 after 0 | today                             0.02 ms  pages 4/4/4                      ans=2        hf=0/0/0                                 [ev=1 ev_pk=3 gin=1]  Index:ev_pk
+lookup all+region:2 after 0 | pairs                             0.07 ms  pages 35/29/29                   ans=2        hf=3/0/0                                 [pr=7 pr_pk=25 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+region:2 after last | today                          0.01 ms  pages 4/4/4                      ans=none     hf=0/0/0                                 [ev=1 ev_pk=3 gin=1]  Index:ev_pk
+lookup all+region:2 after last | pairs                          0.03 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup region:2+region:3 after 0 | today                      237.72 ms  pages 26369/26369/26369          ans=none     hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+lookup region:2+region:3 after 0 | pairs                        0.04 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup region:2+region:3 after top-100000 | today              44.43 ms  pages 5277/5277/5277             ans=none     hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+lookup region:2+region:3 after top-100000 | pairs               0.03 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup account:42+team:1 after 0 | today                        0.02 ms  pages 6/6/6                      ans=42       hf=0/0/0                                 [ev=3 ev_pk=3 gin=1]  Index:ev_pk
+lookup account:42+team:1 after 0 | pairs                        0.05 ms  pages 37/29/29                   ans=42       hf=4/0/0                                 [pr=9 pr_pk=25 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup account:42+team:1 after last | today                     2.85 ms  pages 529/529/529                ans=none     hf=0/0/0                                 [ev=498 ev_pk=31 gin=1]  Index:ev_pk
+lookup account:42+team:1 after last | pairs                     0.03 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup account:43+team:1 after 0 | today                      196.66 ms  pages 26369/26369/26369          ans=none     hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+lookup account:43+team:1 after 0 | pairs                        0.03 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup account:43+team:1 after top-100000 | today              45.06 ms  pages 5277/5277/5277             ans=none     hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+lookup account:43+team:1 after top-100000 | pairs               0.03 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+region:2+account:42 after 0 | today                  0.02 ms  pages 6/6/6                      ans=42       hf=0/0/0                                 [ev=3 ev_pk=3 gin=1]  Index:ev_pk
+lookup all+region:2+account:42 after 0 | pairs                  0.06 ms  pages 53/42/42                   ans=42       hf=5/0/0                                 [pr=13 pr_pk=37 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+region:2+account:42 after last | today               2.45 ms  pages 529/529/529                ans=none     hf=0/0/0                                 [ev=498 ev_pk=31 gin=1]  Index:ev_pk
+lookup all+region:2+account:42 after last | pairs               0.05 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+region:2+account:none after 0 | today              211.44 ms  pages 26369/26369/26369          ans=none     hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+lookup all+region:2+account:none after 0 | pairs                0.03 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+region:2+account:none after top-100000 | today      38.53 ms  pages 5277/5277/5277             ans=none     hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+lookup all+region:2+account:none after top-100000 | pairs       0.03 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+region:2+zz:none after 0 | today                   234.22 ms  pages 26369/26369/26369          ans=none     hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+lookup all+region:2+zz:none after 0 | pairs                    34.72 ms  pages 102188/75322/75322         ans=none     hf=13433/0/0                             [pr=26867 pr_pk=75322]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+check all+account:42 after 0 | today                            0.02 ms  pages 6/6/6                      ans=true     hf=0/0/0                                 [ev=3 ev_pk=3 gin=1]  Index:ev_pk
+check all+account:42 after 0 | pairs                            0.02 ms  pages 5/4/4                      ans=true     hf=1/0/0                                 [pr=2 pr_pk=4]  IdxOnly:pr_pk
+check all+account:42 after 42 | today                           2.35 ms  pages 531/531/531                ans=true     hf=0/0/0                                 [ev=501 ev_pk=30 gin=1]  Index:ev_pk
+check all+account:42 after 42 | pairs                           0.02 ms  pages 5/4/4                      ans=true     hf=1/0/0                                 [pr=2 pr_pk=4]  IdxOnly:pr_pk
+check all+account:42 after last | today                         2.01 ms  pages 529/529/529                ans=false    hf=0/0/0                                 [ev=498 ev_pk=31 gin=1]  Index:ev_pk
+check all+account:42 after last | pairs                         0.02 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  IdxOnly:pr_pk
+check all+account:42 after top-100000 | today                   0.02 ms  pages 7/7/7                      ans=true     hf=0/0/0                                 [ev=3 ev_pk=4 gin=1]  Index:ev_pk
+check all+account:42 after top-100000 | pairs                   0.02 ms  pages 5/4/4                      ans=true     hf=1/0/0                                 [pr=2 pr_pk=4]  IdxOnly:pr_pk
+check all+account:none after 0 | today                        135.60 ms  pages 26369/26369/26369          ans=false    hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+check all+account:none after 0 | pairs                          0.02 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  IdxOnly:pr_pk
+check all+account:none after top-100000 | today                27.06 ms  pages 5277/5277/5277             ans=false    hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+check all+account:none after top-100000 | pairs                 0.03 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  IdxOnly:pr_pk
+check all+region:2 after 0 | today                              0.02 ms  pages 4/4/4                      ans=true     hf=0/0/0                                 [ev=1 ev_pk=3 gin=1]  Index:ev_pk
+check all+region:2 after 0 | pairs                              0.03 ms  pages 5/4/4                      ans=true     hf=1/0/0                                 [pr=2 pr_pk=4]  IdxOnly:pr_pk
+check all+region:2 after last | today                           0.02 ms  pages 4/4/4                      ans=false    hf=0/0/0                                 [ev=1 ev_pk=3 gin=1]  Index:ev_pk
+check all+region:2 after last | pairs                           0.02 ms  pages 13/13/13                   ans=false    hf=0/0/0                                 [pr_pk=14]  IdxOnly:pr_pk
+check region:2+region:3 after 0 | today                       203.65 ms  pages 26369/26369/26369          ans=false    hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+check region:2+region:3 after 0 | pairs                         0.02 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  IdxOnly:pr_pk
+check region:2+region:3 after top-100000 | today               43.21 ms  pages 5277/5277/5277             ans=false    hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+check region:2+region:3 after top-100000 | pairs                0.01 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  IdxOnly:pr_pk
+check account:42+team:1 after 0 | today                         0.04 ms  pages 6/6/6                      ans=true     hf=0/0/0                                 [ev=3 ev_pk=3 gin=1]  Index:ev_pk
+check account:42+team:1 after 0 | pairs                         0.02 ms  pages 5/4/4                      ans=true     hf=1/0/0                                 [pr=2 pr_pk=4]  IdxOnly:pr_pk
+check account:42+team:1 after last | today                      1.78 ms  pages 529/529/529                ans=false    hf=0/0/0                                 [ev=498 ev_pk=31 gin=1]  Index:ev_pk
+check account:42+team:1 after last | pairs                      0.01 ms  pages 4/4/4                      ans=false    hf=0/0/0                                 [pr_pk=5]  IdxOnly:pr_pk
+check account:43+team:1 after 0 | today                       161.52 ms  pages 26369/26369/26369          ans=false    hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+check account:43+team:1 after 0 | pairs                         0.01 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  IdxOnly:pr_pk
+check account:43+team:1 after top-100000 | today               38.88 ms  pages 5277/5277/5277             ans=false    hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+check account:43+team:1 after top-100000 | pairs                0.01 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  IdxOnly:pr_pk
+check all+region:2+account:42 after 0 | today                   0.03 ms  pages 6/6/6                      ans=true     hf=0/0/0                                 [ev=3 ev_pk=3 gin=1]  Index:ev_pk
+check all+region:2+account:42 after 0 | pairs                   0.03 ms  pages 12/8/8                     ans=true     hf=2/0/0                                 [pr=6 pr_pk=7]  Nested Loop IdxOnly:pr_pk
+check all+region:2+account:42 after last | today                1.91 ms  pages 529/529/529                ans=false    hf=0/0/0                                 [ev=498 ev_pk=31 gin=1]  Index:ev_pk
+check all+region:2+account:42 after last | pairs                0.02 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  Nested Loop IdxOnly:pr_pk
+check all+region:2+account:none after 0 | today               159.27 ms  pages 26369/26369/26369          ans=false    hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+check all+region:2+account:none after 0 | pairs                 0.01 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  Nested Loop IdxOnly:pr_pk
+check all+region:2+account:none after top-100000 | today       30.89 ms  pages 5277/5277/5277             ans=false    hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+check all+region:2+account:none after top-100000 | pairs        0.01 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  Nested Loop IdxOnly:pr_pk
+check all+region:2+zz:none after 0 | today                    219.38 ms  pages 26369/26369/26369          ans=false    hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+check all+region:2+zz:none after 0 | pairs                     39.12 ms  pages 102168/75302/75302         ans=false    hf=13433/0/0                             [pr=26867 pr_pk=75302]  Nested Loop IdxOnly:pr_pk
+#### pr3
+ evan_event_tags |    11369 |         11369 | 1.5001e+06
+ evan_events     |    25000 |         25000 |     500000
+lookup all+account:42 after 0 | today                           0.10 ms  pages 6/6/6                      ans=42       hf=0/0/0                                 [ev=3 ev_pk=3 gin=1]  Index:ev_pk
+lookup all+account:42 after 0 | pairs                           0.07 ms  pages 29/29/29                   ans=42       hf=0/0/0                                 [pr=1 pr_pk=25 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+account:42 after 42 | today                          4.47 ms  pages 531/531/531                ans=10042    hf=0/0/0                                 [ev=501 ev_pk=30 gin=1]  Index:ev_pk
+lookup all+account:42 after 42 | pairs                          0.06 ms  pages 29/29/29                   ans=10042    hf=0/0/0                                 [pr=1 pr_pk=25 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+account:42 after last | today                        3.60 ms  pages 529/529/529                ans=none     hf=0/0/0                                 [ev=498 ev_pk=31 gin=1]  Index:ev_pk
+lookup all+account:42 after last | pairs                        0.03 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+account:42 after top-100000 | today                  0.03 ms  pages 7/7/7                      ans=400042   hf=0/0/0                                 [ev=3 ev_pk=4 gin=1]  Index:ev_pk
+lookup all+account:42 after top-100000 | pairs                  0.03 ms  pages 29/29/29                   ans=400042   hf=0/0/0                                 [pr=1 pr_pk=25 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+account:none after 0 | today                       387.93 ms  pages 26369/26369/26369          ans=none     hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+lookup all+account:none after 0 | pairs                         0.06 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+account:none after top-100000 | today               41.43 ms  pages 5277/5277/5277             ans=none     hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+lookup all+account:none after top-100000 | pairs                0.06 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+region:2 after 0 | today                             0.02 ms  pages 4/4/4                      ans=2        hf=0/0/0                                 [ev=1 ev_pk=3 gin=1]  Index:ev_pk
+lookup all+region:2 after 0 | pairs                             0.07 ms  pages 29/29/29                   ans=2        hf=0/0/0                                 [pr=1 pr_pk=25 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+region:2 after last | today                          0.05 ms  pages 4/4/4                      ans=none     hf=0/0/0                                 [ev=1 ev_pk=3 gin=1]  Index:ev_pk
+lookup all+region:2 after last | pairs                          0.03 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup region:2+region:3 after 0 | today                      153.40 ms  pages 26369/26369/26369          ans=none     hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+lookup region:2+region:3 after 0 | pairs                        0.04 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup region:2+region:3 after top-100000 | today              29.55 ms  pages 5277/5277/5277             ans=none     hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+lookup region:2+region:3 after top-100000 | pairs               0.02 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup account:42+team:1 after 0 | today                        0.02 ms  pages 6/6/6                      ans=42       hf=0/0/0                                 [ev=3 ev_pk=3 gin=1]  Index:ev_pk
+lookup account:42+team:1 after 0 | pairs                        0.20 ms  pages 29/29/29                   ans=42       hf=0/0/0                                 [pr=1 pr_pk=25 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup account:42+team:1 after last | today                     3.99 ms  pages 529/529/529                ans=none     hf=0/0/0                                 [ev=498 ev_pk=31 gin=1]  Index:ev_pk
+lookup account:42+team:1 after last | pairs                     0.03 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup account:43+team:1 after 0 | today                      173.16 ms  pages 26369/26369/26369          ans=none     hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+lookup account:43+team:1 after 0 | pairs                        0.11 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup account:43+team:1 after top-100000 | today              32.62 ms  pages 5277/5277/5277             ans=none     hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+lookup account:43+team:1 after top-100000 | pairs               0.07 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+region:2+account:42 after 0 | today                  0.04 ms  pages 6/6/6                      ans=42       hf=0/0/0                                 [ev=3 ev_pk=3 gin=1]  Index:ev_pk
+lookup all+region:2+account:42 after 0 | pairs                  0.17 ms  pages 42/42/42                   ans=42       hf=0/0/0                                 [pr=2 pr_pk=37 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+region:2+account:42 after last | today               2.71 ms  pages 529/529/529                ans=none     hf=0/0/0                                 [ev=498 ev_pk=31 gin=1]  Index:ev_pk
+lookup all+region:2+account:42 after last | pairs               0.05 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+region:2+account:none after 0 | today              173.03 ms  pages 26369/26369/26369          ans=none     hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+lookup all+region:2+account:none after 0 | pairs                0.03 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+region:2+account:none after top-100000 | today      29.66 ms  pages 5277/5277/5277             ans=none     hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+lookup all+region:2+account:none after top-100000 | pairs       0.04 ms  pages 24/24/24                   ans=none     hf=0/0/0                                 [pr_pk=25]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup all+region:2+zz:none after 0 | today                   185.60 ms  pages 26369/26369/26369          ans=none     hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+lookup all+region:2+zz:none after 0 | pairs                    40.22 ms  pages 75322/75322/75322          ans=none     hf=0/0/0                                 [pr=1 pr_pk=75322]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+check all+account:42 after 0 | today                            0.02 ms  pages 6/6/6                      ans=true     hf=0/0/0                                 [ev=3 ev_pk=3 gin=1]  Index:ev_pk
+check all+account:42 after 0 | pairs                            0.01 ms  pages 4/4/4                      ans=true     hf=0/0/0                                 [pr=1 pr_pk=4]  IdxOnly:pr_pk
+check all+account:42 after 42 | today                           2.20 ms  pages 531/531/531                ans=true     hf=0/0/0                                 [ev=501 ev_pk=30 gin=1]  Index:ev_pk
+check all+account:42 after 42 | pairs                           0.01 ms  pages 4/4/4                      ans=true     hf=0/0/0                                 [pr=1 pr_pk=4]  IdxOnly:pr_pk
+check all+account:42 after last | today                         5.60 ms  pages 529/529/529                ans=false    hf=0/0/0                                 [ev=498 ev_pk=31 gin=1]  Index:ev_pk
+check all+account:42 after last | pairs                         0.01 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  IdxOnly:pr_pk
+check all+account:42 after top-100000 | today                   0.02 ms  pages 7/7/7                      ans=true     hf=0/0/0                                 [ev=3 ev_pk=4 gin=1]  Index:ev_pk
+check all+account:42 after top-100000 | pairs                   0.05 ms  pages 4/4/4                      ans=true     hf=0/0/0                                 [pr=1 pr_pk=4]  IdxOnly:pr_pk
+check all+account:none after 0 | today                        255.21 ms  pages 26369/26369/26369          ans=false    hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+check all+account:none after 0 | pairs                          0.02 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  IdxOnly:pr_pk
+check all+account:none after top-100000 | today                39.11 ms  pages 5277/5277/5277             ans=false    hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+check all+account:none after top-100000 | pairs                 0.01 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  IdxOnly:pr_pk
+check all+region:2 after 0 | today                              0.02 ms  pages 4/4/4                      ans=true     hf=0/0/0                                 [ev=1 ev_pk=3 gin=1]  Index:ev_pk
+check all+region:2 after 0 | pairs                              0.02 ms  pages 4/4/4                      ans=true     hf=0/0/0                                 [pr=1 pr_pk=4]  IdxOnly:pr_pk
+check all+region:2 after last | today                           0.01 ms  pages 4/4/4                      ans=false    hf=0/0/0                                 [ev=1 ev_pk=3 gin=1]  Index:ev_pk
+check all+region:2 after last | pairs                           0.03 ms  pages 13/13/13                   ans=false    hf=0/0/0                                 [pr_pk=14]  IdxOnly:pr_pk
+check region:2+region:3 after 0 | today                       162.43 ms  pages 26369/26369/26369          ans=false    hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+check region:2+region:3 after 0 | pairs                         0.03 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  IdxOnly:pr_pk
+check region:2+region:3 after top-100000 | today               43.77 ms  pages 5277/5277/5277             ans=false    hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+check region:2+region:3 after top-100000 | pairs                0.01 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  IdxOnly:pr_pk
+check account:42+team:1 after 0 | today                         0.02 ms  pages 6/6/6                      ans=true     hf=0/0/0                                 [ev=3 ev_pk=3 gin=1]  Index:ev_pk
+check account:42+team:1 after 0 | pairs                         0.03 ms  pages 4/4/4                      ans=true     hf=0/0/0                                 [pr=1 pr_pk=4]  IdxOnly:pr_pk
+check account:42+team:1 after last | today                      1.84 ms  pages 529/529/529                ans=false    hf=0/0/0                                 [ev=498 ev_pk=31 gin=1]  Index:ev_pk
+check account:42+team:1 after last | pairs                      0.01 ms  pages 4/4/4                      ans=false    hf=0/0/0                                 [pr_pk=5]  IdxOnly:pr_pk
+check account:43+team:1 after 0 | today                       140.17 ms  pages 26369/26369/26369          ans=false    hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+check account:43+team:1 after 0 | pairs                         0.01 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  IdxOnly:pr_pk
+check account:43+team:1 after top-100000 | today               27.33 ms  pages 5277/5277/5277             ans=false    hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+check account:43+team:1 after top-100000 | pairs                0.01 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  IdxOnly:pr_pk
+check all+region:2+account:42 after 0 | today                   0.03 ms  pages 6/6/6                      ans=true     hf=0/0/0                                 [ev=3 ev_pk=3 gin=1]  Index:ev_pk
+check all+region:2+account:42 after 0 | pairs                   0.03 ms  pages 8/8/8                      ans=true     hf=0/0/0                                 [pr=2 pr_pk=7]  Merge Join IdxOnly:pr_pk
+check all+region:2+account:42 after last | today                1.58 ms  pages 529/529/529                ans=false    hf=0/0/0                                 [ev=498 ev_pk=31 gin=1]  Index:ev_pk
+check all+region:2+account:42 after last | pairs                0.02 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  Merge Join IdxOnly:pr_pk
+check all+region:2+account:none after 0 | today               147.38 ms  pages 26369/26369/26369          ans=false    hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+check all+region:2+account:none after 0 | pairs                 0.01 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  Merge Join IdxOnly:pr_pk
+check all+region:2+account:none after top-100000 | today       38.58 ms  pages 5277/5277/5277             ans=false    hf=0/0/0                                 [ev=5000 ev_pk=277 gin=1]  Index:ev_pk
+check all+region:2+account:none after top-100000 | pairs        0.01 ms  pages 3/3/3                      ans=false    hf=0/0/0                                 [pr_pk=4]  Merge Join IdxOnly:pr_pk
+check all+region:2+zz:none after 0 | today                    182.96 ms  pages 26369/26369/26369          ans=false    hf=0/0/0                                 [ev=25000 ev_pk=1369 gin=1]  Index:ev_pk
+check all+region:2+zz:none after 0 | pairs                      0.05 ms  pages 7/7/7                      ans=false    hf=0/0/0                                 [pr=1 pr_pk=7]  Merge Join IdxOnly:pr_pk
+#### pq2
+ evan_event_tags |    19136 |         19136 | 2.5001e+06
+ evan_events     |    27187 |         27187 |     500000
+lookup band:3+group:7 after 0 | today                           0.10 ms  pages 29/29/29                   ans=407      hf=0/0/0                                 [ev=25 ev_pk=4 gin=1]  Index:ev_pk
+lookup band:3+group:7 after 0 | pairs                           0.04 ms  pages 37/37/37                   ans=407      hf=0/0/0                                 [pr=1 pr_pk=33 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup band:3+group:7 after 407 | today                         2.90 ms  pages 592/592/592                ans=10507    hf=0/0/0                                 [ev=562 ev_pk=30 gin=1]  Index:ev_pk
+lookup band:3+group:7 after 407 | pairs                         0.08 ms  pages 37/37/37                   ans=10507    hf=0/0/0                                 [pr=1 pr_pk=33 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup band:3+group:7 after last | today                        1.86 ms  pages 264/264/264                ans=none     hf=0/0/0                                 [ev=248 ev_pk=16 gin=1]  Index:ev_pk
+lookup band:3+group:7 after last | pairs                        0.03 ms  pages 32/32/32                   ans=none     hf=0/0/0                                 [pr_pk=33]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup band:3+group:7 after top-100000 | today                  1.99 ms  pages 248/248/248                ans=404407   hf=0/0/0                                 [ev=233 ev_pk=15 gin=1]  Index:ev_pk
+lookup band:3+group:7 after top-100000 | pairs                  0.14 ms  pages 37/37/37                   ans=404407   hf=0/0/0                                 [pr=1 pr_pk=33 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup group:7+group:9 after 0 | today                        235.16 ms  pages 28675/28675/28675          ans=none     hf=0/0/0                                 [ev=27306 ev_pk=1369 gin=1]  Index:ev_pk
+lookup group:7+group:9 after 0 | pairs                          0.04 ms  pages 32/32/32                   ans=none     hf=0/0/0                                 [pr_pk=33]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup group:7+group:9 after top-100000 | today                54.69 ms  pages 5541/5541/5541             ans=none     hf=0/0/0                                 [ev=5264 ev_pk=277 gin=1]  Index:ev_pk
+lookup group:7+group:9 after top-100000 | pairs                 0.05 ms  pages 32/32/32                   ans=none     hf=0/0/0                                 [pr_pk=33]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+check band:3+group:7 after 0 | today                            0.13 ms  pages 29/29/29                   ans=true     hf=0/0/0                                 [ev=25 ev_pk=4 gin=1]  Index:ev_pk
+check band:3+group:7 after 0 | pairs                            0.02 ms  pages 5/5/5                      ans=true     hf=0/0/0                                 [pr=1 pr_pk=5]  IdxOnly:pr_pk
+check band:3+group:7 after 407 | today                          3.55 ms  pages 592/592/592                ans=true     hf=0/0/0                                 [ev=562 ev_pk=30 gin=1]  Index:ev_pk
+check band:3+group:7 after 407 | pairs                          0.10 ms  pages 5/5/5                      ans=true     hf=0/0/0                                 [pr=1 pr_pk=5]  IdxOnly:pr_pk
+check band:3+group:7 after last | today                         1.09 ms  pages 264/264/264                ans=false    hf=0/0/0                                 [ev=248 ev_pk=16 gin=1]  Index:ev_pk
+check band:3+group:7 after last | pairs                         0.02 ms  pages 4/4/4                      ans=false    hf=0/0/0                                 [pr_pk=5]  IdxOnly:pr_pk
+check band:3+group:7 after top-100000 | today                   1.00 ms  pages 248/248/248                ans=true     hf=0/0/0                                 [ev=233 ev_pk=15 gin=1]  Index:ev_pk
+check band:3+group:7 after top-100000 | pairs                   0.04 ms  pages 5/5/5                      ans=true     hf=0/0/0                                 [pr=1 pr_pk=5]  IdxOnly:pr_pk
+check group:7+group:9 after 0 | today                         216.28 ms  pages 28675/28675/28675          ans=false    hf=0/0/0                                 [ev=27306 ev_pk=1369 gin=1]  Index:ev_pk
+check group:7+group:9 after 0 | pairs                           0.02 ms  pages 4/4/4                      ans=false    hf=0/0/0                                 [pr_pk=5]  IdxOnly:pr_pk
+check group:7+group:9 after top-100000 | today                 33.89 ms  pages 5541/5541/5541             ans=false    hf=0/0/0                                 [ev=5264 ev_pk=277 gin=1]  Index:ev_pk
+check group:7+group:9 after top-100000 | pairs                  0.01 ms  pages 4/4/4                      ans=false    hf=0/0/0                                 [pr_pk=5]  IdxOnly:pr_pk
+#### pq3
+ evan_event_tags |    19136 |         19136 | 2.5001e+06
+ evan_events     |    27187 |         27187 |     500000
+lookup band:3+group:7 after 0 | today                           0.32 ms  pages 29/29/29                   ans=407      hf=0/0/0                                 [ev=25 ev_pk=4 gin=1]  Index:ev_pk
+lookup band:3+group:7 after 0 | pairs                           0.06 ms  pages 37/37/37                   ans=407      hf=0/0/0                                 [pr=1 pr_pk=33 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup band:3+group:7 after 407 | today                         6.29 ms  pages 592/592/592                ans=10507    hf=0/0/0                                 [ev=562 ev_pk=30 gin=1]  Index:ev_pk
+lookup band:3+group:7 after 407 | pairs                         0.15 ms  pages 37/37/37                   ans=10507    hf=0/0/0                                 [pr=1 pr_pk=33 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup band:3+group:7 after last | today                        2.24 ms  pages 264/264/264                ans=none     hf=0/0/0                                 [ev=248 ev_pk=16 gin=1]  Index:ev_pk
+lookup band:3+group:7 after last | pairs                        0.06 ms  pages 32/32/32                   ans=none     hf=0/0/0                                 [pr_pk=33]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup band:3+group:7 after top-100000 | today                  1.49 ms  pages 248/248/248                ans=404407   hf=0/0/0                                 [ev=233 ev_pk=15 gin=1]  Index:ev_pk
+lookup band:3+group:7 after top-100000 | pairs                  0.09 ms  pages 37/37/37                   ans=404407   hf=0/0/0                                 [pr=1 pr_pk=33 ev=1 ev_pk=3]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup group:7+group:9 after 0 | today                        400.97 ms  pages 28675/28675/28675          ans=none     hf=0/0/0                                 [ev=27306 ev_pk=1369 gin=1]  Index:ev_pk
+lookup group:7+group:9 after 0 | pairs                          0.03 ms  pages 32/32/32                   ans=none     hf=0/0/0                                 [pr_pk=33]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+lookup group:7+group:9 after top-100000 | today                38.54 ms  pages 5541/5541/5541             ans=none     hf=0/0/0                                 [ev=5264 ev_pk=277 gin=1]  Index:ev_pk
+lookup group:7+group:9 after top-100000 | pairs                 0.04 ms  pages 32/32/32                   ans=none     hf=0/0/0                                 [pr_pk=33]  Index:ev_pk Nested Loop Function:unnest IdxOnly:pr_pk
+check band:3+group:7 after 0 | today                            0.07 ms  pages 29/29/29                   ans=true     hf=0/0/0                                 [ev=25 ev_pk=4 gin=1]  Index:ev_pk
+check band:3+group:7 after 0 | pairs                            0.03 ms  pages 5/5/5                      ans=true     hf=0/0/0                                 [pr=1 pr_pk=5]  IdxOnly:pr_pk
+check band:3+group:7 after 407 | today                          3.33 ms  pages 592/592/592                ans=true     hf=0/0/0                                 [ev=562 ev_pk=30 gin=1]  Index:ev_pk
+check band:3+group:7 after 407 | pairs                          0.03 ms  pages 5/5/5                      ans=true     hf=0/0/0                                 [pr=1 pr_pk=5]  IdxOnly:pr_pk
+check band:3+group:7 after last | today                         0.80 ms  pages 264/264/264                ans=false    hf=0/0/0                                 [ev=248 ev_pk=16 gin=1]  Index:ev_pk
+check band:3+group:7 after last | pairs                         0.02 ms  pages 4/4/4                      ans=false    hf=0/0/0                                 [pr_pk=5]  IdxOnly:pr_pk
+check band:3+group:7 after top-100000 | today                   0.68 ms  pages 248/248/248                ans=true     hf=0/0/0                                 [ev=233 ev_pk=15 gin=1]  Index:ev_pk
+check band:3+group:7 after top-100000 | pairs                   0.04 ms  pages 5/5/5                      ans=true     hf=0/0/0                                 [pr=1 pr_pk=5]  IdxOnly:pr_pk
+check group:7+group:9 after 0 | today                         190.85 ms  pages 28675/28675/28675          ans=false    hf=0/0/0                                 [ev=27306 ev_pk=1369 gin=1]  Index:ev_pk
+check group:7+group:9 after 0 | pairs                           0.01 ms  pages 4/4/4                      ans=false    hf=0/0/0                                 [pr_pk=5]  IdxOnly:pr_pk
+check group:7+group:9 after top-100000 | today                 40.76 ms  pages 5541/5541/5541             ans=false    hf=0/0/0                                 [ev=5264 ev_pk=277 gin=1]  Index:ev_pk
+check group:7+group:9 after top-100000 | pairs                  0.02 ms  pages 4/4/4                      ans=false    hf=0/0/0                                 [pr_pk=5]  IdxOnly:pr_pk

@@ -5,7 +5,8 @@
 #
 #   docker run -d --name evan-read-101 -e POSTGRES_HOST_AUTH_METHOD=trust \
 #       postgres:19.0 -c shared_buffers=1GB -c autovacuum=off
-#   python3 cases.py && ./states.sh && ./run.sh main && ./run.sh free
+#   python3 cases.py && ./states.sh && ./run.sh main && ./run.sh free \
+#       && ./run.sh window && ./run.sh seek && ./pairs.sh && ./pairs.sh run
 #
 # st1 to st5 are the five states with rows that the trigger wrote into the
 # table of tags. mg1 to mg3 are a log that a migration gave its table of

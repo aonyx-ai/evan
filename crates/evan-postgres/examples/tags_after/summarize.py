@@ -7,7 +7,7 @@ the first run, and the scans of the plan. A function hides its plan, so its
 line shows only the scan of the outer statement.
 """
 import re, sys
-SHORT = {"evan_events": "ev", "evan_events_pkey": "ev_pk", "evan_events_tags_idx": "gin", "evan_events_kind_position_idx": "ev_kind", "evan_event_tags": "tg", "evan_event_tags_pkey": "tg_pk"}
+SHORT = {"evan_events": "ev", "evan_events_pkey": "ev_pk", "evan_events_tags_idx": "gin", "evan_events_kind_position_idx": "ev_kind", "evan_event_tags": "tg", "evan_event_tags_pkey": "tg_pk", "evan_event_tag_pairs": "pr", "evan_event_tag_pairs_pkey": "pr_pk"}
 runs = {}; order = []; answers = {}; cur = None; label = None
 for line in open(sys.argv[1]):
     if line.startswith("== "):

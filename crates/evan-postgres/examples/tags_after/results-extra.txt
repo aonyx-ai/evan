@@ -1,0 +1,26 @@
+The extra cases of extra.py, in one copy of st3 after a vacuum of the table of tags.
+Each line gives the shared pages and the time of two runs of the lookup.
+half:0 and half:1 have 250,000 events each and no common event.
+rare:odd has 50 events in the whole log, and none of them has half:0.
+
+lookup half:0+half:1 after 0 | merge                    5889 pages 61.495 ms  5889 pages 60.482 ms
+lookup half:0+half:1 after 0 | window                   6147 pages 134.069 ms  6147 pages 130.088 ms
+lookup half:0+half:1 after 0 | window-seek              6528 pages 126.496 ms  6528 pages 126.851 ms
+lookup half:0+half:1 after top-100000 | merge           1156 pages 12.85 ms  1156 pages 13.312 ms
+lookup half:0+half:1 after top-100000 | window          1365 pages 24.491 ms  1365 pages 24.517 ms
+lookup half:0+half:1 after top-100000 | window-seek     1682 pages 23.922 ms  1682 pages 23.501 ms
+lookup half:0+rare:odd after 0 | merge                  2953 pages 22.47 ms  2953 pages 21.658 ms
+lookup half:0+rare:odd after 0 | window                 3120 pages 58.029 ms  3120 pages 57.878 ms
+lookup half:0+rare:odd after 0 | window-seek            3350 pages 53.785 ms  3350 pages 55.532 ms
+lookup region:2+region:3 after top-100 | today          9 pages 0.207 ms  9 pages 0.034 ms
+lookup region:2+region:3 after top-100 | merge          70 pages 0.648 ms  70 pages 0.415 ms
+lookup region:2+region:3 after top-100 | window         39 pages 0.072 ms  39 pages 0.036 ms
+lookup region:2+region:3 after top-100 | window-seek    99 pages 0.079 ms  99 pages 0.067 ms
+lookup region:2+region:3 after top-1000 | today         56 pages 0.407 ms  56 pages 0.144 ms
+lookup region:2+region:3 after top-1000 | merge         70 pages 0.533 ms  70 pages 0.377 ms
+lookup region:2+region:3 after top-1000 | window        39 pages 0.074 ms  39 pages 0.064 ms
+lookup region:2+region:3 after top-1000 | window-seek   99 pages 0.097 ms  99 pages 0.09 ms
+lookup region:2+region:3 after top-10000 | today        531 pages 4.072 ms  531 pages 2.374 ms
+lookup region:2+region:3 after top-10000 | merge        76 pages 0.831 ms  76 pages 0.549 ms
+lookup region:2+region:3 after top-10000 | window       137 pages 0.474 ms  137 pages 0.384 ms
+lookup region:2+region:3 after top-10000 | window-seek  326 pages 0.502 ms  326 pages 0.487 ms

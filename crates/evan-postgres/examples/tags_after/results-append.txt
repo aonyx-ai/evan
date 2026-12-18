@@ -1,0 +1,18 @@
+The output of append.sql in a copy of st3, on 2026-12-18. Each statement
+inserts 20,000 events in one transaction, two times for each count of tags.
+One other container of another session ran at the same time.
+
+tags on each event   trigger of the tags only   both triggers        rows of pairs for each event
+ 2                   480 ms, 531 ms             926 ms, 711 ms        1
+ 3                   745 ms, 541 ms             919 ms, 1,018 ms      3
+ 5                   959 ms, 867 ms             1,848 ms, 1,976 ms   10
+10                   1,222 ms, 1,246 ms         4,968 ms, 6,078 ms   45
+
+The size of the tables after the fill of pairs.sh:
+
+first log, 500,000 events with 3 tags (20 of them with 4):
+  evan_event_tag_pairs 105 MB, its primary key 128 MB, 1,500,300 rows, filled in 5.7 s
+  evan_event_tags       89 MB, its primary key 118 MB, 1,500,300 rows
+second log, 500,000 events with 5 tags (20 of them with 6):
+  evan_event_tag_pairs 342 MB, its primary key 431 MB, 5,000,500 rows, filled in 29.1 s
+  evan_event_tags      150 MB, its primary key 205 MB, 2,500,100 rows
