@@ -1,284 +1,314 @@
-case | form                                                    st1       st2       st3       st4       st5       mg1       mg2       mg3
-read all+account:42 | today                                   4456       202       155       539       539       155       155       155
-read all+account:42 | join                                 1516601    16653+      5088      6939      6939   1516601    16653+      5088
+case | form                                                    st1       st2       st3       st4       st5       mg1       mg2       mg3       md2       md3       md4
+read all+account:42 | today                                   4456       202       155       539       539       155       155       155         -         -         -
+read all+account:42 | join                                 1516601    16653+      5088      6939      6939   1516601    16653+      5088         -         -         -
 
-read account:42+all | join                                     404     16653      5088      6939      6939       404     16653      5088
+read account:42+all | join                                     404     16653      5088      6939      6939       404     16653      5088         -         -         -
 
-read all+account:42 | filter                                 42769     42769     31401     43718     43718     42769     42769     31401
+read all+account:42 | filter                                 42769     42769     31401     43718     43718     42769     42769     31401         -         -         -
 
-read account:42+all | filter                                   253       253       204       284       284       253       253       204
+read account:42+all | filter                                   253       253       204       284       284       253       253       204         -         -         -
 
-read all+account:42 | rarest                                  5362      5362       220       300       300      5362      5362       220
-read all+account:42 | ranged                                   269       269       220       300       300       269       269       220
+read all+account:42 | rarest                                  5362      5362       220       300       300      5362      5362       220         -         -         -
+read all+account:42 | ranged                                   269       269       220       300       300       269       269       220         -         -         -
 
-read all+region:2 | today                                    10002     25192     25147    35526+    35526+     25147     25147     25147
-read all+region:2 | join                                    525339    36941+     14043     19677     19677    525334    36941+     14043
+read all+region:2 | today                                    10002     25192     25147    35526+    35526+     25147     25147     25147         -         -         -
+read all+region:2 | join                                    525339    36941+     14043     19677     19677    525334    36941+     14043         -         -         -
 
-read region:2+all | join                                     45866     37262     14301     20194     20194     45866     37262     14301
+read region:2+all | join                                     45866     37262     14301     20194     20194     45866     37262     14301         -         -         -
 
-read all+region:2 | filter                                   39215     39215     27847     38984     38984     39215     39215     27847
+read all+region:2 | filter                                   39215     39215     27847     38984     38984     39215     39215     27847         -         -         -
 
-read region:2+all | filter                                   20862     20862     12529     17536     17536     20862     20862     12529
+read region:2+all | filter                                   20862     20862     12529     17536     17536     20862     20862     12529         -         -         -
 
-read all+region:2 | rarest                                   45282     45153     27873     39010     39010     45089     45162     27873
-read all+region:2 | ranged                                   39241     39241     27873     39010     39010     39241     39241     27873
+read all+region:2 | rarest                                   45282     45153     27873     39010     39010     45089     45162     27873         -         -         -
+read all+region:2 | ranged                                   39241     39241     27873     39010     39010     39241     39241     27873         -         -         -
 
-read account:42+team:1 | today                                4356       102        55       405       405        55        55        55
-read account:42+team:1 | join                                  404       356       208       288       288       404       356       208
+read account:42+team:1 | today                                4356       102        55       405       405        55        55        55         -         -         -
+read account:42+team:1 | join                                  404       356       208       288       288       404       356       208         -         -         -
 
-read team:1+account:42 | join                                  604       356       208       288       288       604       356       208
+read team:1+account:42 | join                                  604       356       208       288       288       604       356       208         -         -         -
 
-read account:42+team:1 | filter                                253       253       204       284       284       253       253       204
+read account:42+team:1 | filter                                253       253       204       284       284       253       253       204         -         -         -
 
-read team:1+account:42 | filter                                503       503       404       564       564       503       503       404
+read team:1+account:42 | filter                                503       503       404       564       564       503       503       404         -         -         -
 
-read account:42+team:1 | rarest                                409       409       211       291       291       409       409       211
-read account:42+team:1 | ranged                                260       260       211       291       291       260       260       211
+read account:42+team:1 | rarest                                409       409       211       291       291       409       409       211         -         -         -
+read account:42+team:1 | ranged                                260       260       211       291       291       260       260       211         -         -         -
 
-read account:43+team:1 | today                                  52        52         5       335       335         5         5         5
-read account:43+team:1 | join                                  204       157         9         9         9       204       157         9
+read account:43+team:1 | today                                  52        52         5       335       335         5         5         5         -         -         -
+read account:43+team:1 | join                                  204       157         9         9         9       204       157         9         -         -         -
 
-read team:1+account:43 | join                                  403       157         9         9         9       403       157         9
+read team:1+account:43 | join                                  403       157         9         9         9       403       157         9         -         -         -
 
-read account:43+team:1 | filter                                254       254       205       285       285       254       254       205
+read account:43+team:1 | filter                                254       254       205       285       285       254       254       205         -         -         -
 
-read team:1+account:43 | filter                                503       503       404       564       564       503       503       404
+read team:1+account:43 | filter                                503       503       404       564       564       503       503       404         -         -         -
 
-read account:43+team:1 | rarest                                411       411       213       293       293       411       411       213
-read account:43+team:1 | ranged                                262       262       213       293       293       262       262       213
+read account:43+team:1 | rarest                                411       411       213       293       293       411       411       213         -         -         -
+read account:43+team:1 | ranged                                262       262       213       293       293       262       262       213         -         -         -
 
-read account:42+all+region:2 | today                          4474       220       173       564       564       173       173       173
-read account:42+all+region:2 | join                            555     12064       640      7150       889       555     12064       640
+read account:42+all+region:2 | today                          4474       220       173       564       564       173       173       173         -         -         -
+read account:42+all+region:2 | join                            555     12064       640      7150       889       555     12064       640         -         -         -
 
-read all+region:2+account:42 | join                        1591782    16804+      5239    112485      7150   1591785    16804+      5239
+read all+region:2+account:42 | join                        1591782    16804+      5239    112485      7150   1591785    16804+      5239         -         -         -
 
-read account:42+all+region:2 | filter                          253       253       204       284       284       253       253       204
+read account:42+all+region:2 | filter                          253       253       204       284       284       253       253       204         -         -         -
 
-read all+region:2+account:42 | filter                        42769     42769     31401     43718     43718     42769     42769     31401
+read all+region:2+account:42 | filter                        42769     42769     31401     43718     43718     42769     42769     31401         -         -         -
 
-read account:42+all+region:2 | rarest                         6130      6130       233       313       313      6130      6130       233
-read account:42+all+region:2 | ranged                          282       282       233       313       313       282       282       233
+read account:42+all+region:2 | rarest                         6130      6130       233       313       313      6130      6130       233         -         -         -
+read account:42+all+region:2 | ranged                          282       282       233       313       313       282       282       233         -         -         -
 
-read region:2+region:3 | today                                  77        77        30       369       369        30        30        30
-read region:2+region:3 | join                                33429     20088       188       260       260     33429     20088       188
-read region:2+region:3 | filter                              20862     20862     12529     17536     17536     20862     20862     12529
-read region:2+region:3 | rarest                              22399     22399     12557     17564     17564     22399     22399     12557
-read region:2+region:3 | ranged                              20890     20890     12557     17564     17564     20890     20890     12557
+read region:2+region:3 | today                                  77        77        30       369       369        30        30        30         -         -         -
+read region:2+region:3 | join                                33429     20088       188       260       260     33429     20088       188         -         -         -
+read region:2+region:3 | filter                              20862     20862     12529     17536     17536     20862     20862     12529         -         -         -
+read region:2+region:3 | rarest                              22399     22399     12557     17564     17564     22399     22399     12557         -         -         -
+read region:2+region:3 | ranged                              20890     20890     12557     17564     17564     20890     20890     12557         -         -         -
 
-lookup all+account:42 after 0 | today                         4456         6         6         6         6         6         6         6
-lookup all+account:42 after 0 | join                        616951    616951        98        98        98    616951    616951        98
+lookup all+account:42 after 0 | today                         4456         6         6         6         6         6         6         6         -         -         -
+lookup all+account:42 after 0 | join                        616951    616951        98        98        98    616951    616951        98         -         -         -
 
-lookup account:42+all after 0 | join                            42        42        86        86        86        42        42        86
+lookup account:42+all after 0 | join                            42        42        86        86        86        42        42        86         -         -         -
 
-lookup all+account:42 after 0 | filter                      678463    678463    678462   1009348   1009348    678463    678463    678462
+lookup all+account:42 after 0 | filter                      678463    678463    678462   1009348   1009348    678463    678463    678462         -         -         -
 
-lookup account:42+all after 0 | filter                          45        45        45        45        45        45        45        45
+lookup account:42+all after 0 | filter                          45        45        45        45        45        45        45        45         -         -         -
 
-lookup all+account:42 after 0 | rarest                        5154      5154        61        61        61      5154      5154        61
-lookup all+account:42 after 0 | ranged                          61        61        61        61        61        61        61        61
-lookup all+account:42 after top-100 | today                    176         9         9         8         8         9         9         9
-lookup all+account:42 after top-100 | join                     326       326        44        44        44       326       326        44
+lookup all+account:42 after 0 | rarest                        5154      5154        61        61        61      5154      5154        61         -         -         -
+lookup all+account:42 after 0 | ranged                          61        61        61        61        61        61        61        61         -         -         -
+lookup all+account:42 after top-100 | today                    176         9         9         8         8         9         9         9         -         -         -
+lookup all+account:42 after top-100 | join                     326       326        44        44        44       326       326        44         -         -         -
 
-lookup account:42+all after top-100 | join                      24        24        24        24        24        24        24        24
+lookup account:42+all after top-100 | join                      24        24        24        24        24        24        24        24         -         -         -
 
-lookup all+account:42 after top-100 | filter                   356       356       355       356       356       356       356       355
+lookup all+account:42 after top-100 | filter                   356       356       355       356       356       356       356       355         -         -         -
 
-lookup account:42+all after top-100 | filter                    24        24        24        24        24        24        24        24
+lookup account:42+all after top-100 | filter                    24        24        24        24        24        24        24        24         -         -         -
 
-lookup all+account:42 after top-100 | rarest                  5133      5133        40        40        40      5133      5133        40
-lookup all+account:42 after top-100 | ranged                    40        40        40        40        40        40        40        40
+lookup all+account:42 after top-100 | rarest                  5133      5133        40        40        40      5133      5133        40         -         -         -
+lookup all+account:42 after top-100 | ranged                    40        40        40        40        40        40        40        40         -         -         -
 
-lookup all+account:none after 0 | today                         54     26369     26369     36915     36915     26369     26369     26369
-lookup all+account:none after 0 | join                     1505053   1505053        49        49        49   1505053   1505053        49
+lookup all+account:none after 0 | today                         54     26369     26369     36915     36915     26369     26369     26369         -         -         -
+lookup all+account:none after 0 | join                     1505053   1505053        49        49        49   1505053   1505053        49         -         -         -
 
-lookup account:none+all after 0 | join                          24        24        24        24        24        24        24        24
+lookup account:none+all after 0 | join                          24        24        24        24        24        24        24        24         -         -         -
 
-lookup all+account:none after 0 | filter                   1640054   1640054   1640053   2301824   2301824   1640054   1640054   1640053
+lookup all+account:none after 0 | filter                   1640054   1640054   1640053   2301824   2301824   1640054   1640054   1640053         -         -         -
 
-lookup account:none+all after 0 | filter                        24        24        24        24        24        24        24        24
+lookup account:none+all after 0 | filter                        24        24        24        24        24        24        24        24         -         -         -
 
-lookup all+account:none after 0 | rarest                      5083      5083        40        40        40      5083      5083        40
-lookup all+account:none after 0 | ranged                        40        40        40        40        40        40        40        40
+lookup all+account:none after 0 | rarest                      5083      5083        40        40        40      5083      5083        40         -         -         -
+lookup all+account:none after 0 | ranged                        40        40        40        40        40        40        40        40         -         -         -
 
-lookup all+region:2 after 0 | today                          29446         4         4         4         4         4         4         4
-lookup all+region:2 after 0 | join                          601880    601880        54        54        54    601880    601880        54
+lookup all+region:2 after 0 | today                          29446         4         4         4         4         4         4         4         -         -         -
+lookup all+region:2 after 0 | join                          601880    601880        54        54        54    601880    601880        54         -         -         -
 
-lookup region:2+all after 0 | join                              42        42        42        42        42        42        42        42
+lookup region:2+all after 0 | join                              42        42        42        42        42        42        42        42         -         -         -
 
-lookup all+region:2 after 0 | filter                        661889    661889    661888    992774    992774    661889    661889    661888
+lookup all+region:2 after 0 | filter                        661889    661889    661888    992774    992774    661889    661889    661888         -         -         -
 
-lookup region:2+all after 0 | filter                            45        45        45        45        45        45        45        45
+lookup region:2+all after 0 | filter                            45        45        45        45        45        45        45        45         -         -         -
 
-lookup all+region:2 after 0 | rarest                        668199    667753    661914    992800    992800    668217    667943    661914
-lookup all+region:2 after 0 | ranged                        661915    661915    661914    992800    992800    661915    661915    661914
+lookup all+region:2 after 0 | rarest                        668199    667753    661914    992800    992800    668217    667943    661914         -         -         -
+lookup all+region:2 after 0 | ranged                        661915    661915    661914    992800    992800    661915    661915    661914         -         -         -
 
-lookup region:2+region:3 after 0 | today                        77     26369     26369     36915     36915     26369     26369     26369
-lookup region:2+region:3 after 0 | join                      75312     75312       184       184       184     75312     75312       184
-lookup region:2+region:3 after 0 | filter                   100312    100312    100311    140420    140420    100312    100312    100311
-lookup region:2+region:3 after 0 | rarest                   101851    101851    100339    140448    140448    101851    101851    100339
-lookup region:2+region:3 after 0 | ranged                   100340    100340    100339    140448    140448    100340    100340    100339
+lookup region:2+region:3 after 0 | today                        77     26369     26369     36915     36915     26369     26369     26369         -         -         -
+lookup region:2+region:3 after 0 | join                      75312     75312       184       184       184     75312     75312       184         -         -         -
+lookup region:2+region:3 after 0 | filter                   100312    100312    100311    140420    140420    100312    100312    100311         -         -         -
+lookup region:2+region:3 after 0 | rarest                   101851    101851    100339    140448    140448    101851    101851    100339         -         -         -
+lookup region:2+region:3 after 0 | ranged                   100340    100340    100339    140448    140448    100340    100340    100339         -         -         -
 
-lookup account:42+team:1 after 0 | today                      4356         6         6         6         6         6         6         6
-lookup account:42+team:1 after 0 | join                         42        42        42        42        42        42        42        42
+lookup account:42+team:1 after 0 | today                      4356         6         6         6         6         6         6         6         -         -         -
+lookup account:42+team:1 after 0 | join                         42        42        42        42        42        42        42        42         -         -         -
 
-lookup team:1+account:42 after 0 | join                         45        45        42        42        42        45        45        42
+lookup team:1+account:42 after 0 | join                         45        45        42        42        42        45        45        42         -         -         -
 
-lookup account:42+team:1 after 0 | filter                       45        45        45        45        45        45        45        45
+lookup account:42+team:1 after 0 | filter                       45        45        45        45        45        45        45        45         -         -         -
 
-lookup team:1+account:42 after 0 | filter                       49        49        49        49        49        49        49        49
+lookup team:1+account:42 after 0 | filter                       49        49        49        49        49        49        49        49         -         -         -
 
-lookup account:42+team:1 after 0 | rarest                      201       201        52        52        52       201       201        52
-lookup account:42+team:1 after 0 | ranged                       52        52        52        52        52        52        52        52
+lookup account:42+team:1 after 0 | rarest                      201       201        52        52        52       201       201        52         -         -         -
+lookup account:42+team:1 after 0 | ranged                       52        52        52        52        52        52        52        52         -         -         -
 
-lookup account:43+team:1 after 0 | today                        52     26369     26369     36915     36915     26369     26369     26369
-lookup account:43+team:1 after 0 | join                        175       175        38        38        38       175       175        38
+lookup account:43+team:1 after 0 | today                        52     26369     26369     36915     36915     26369     26369     26369         -         -         -
+lookup account:43+team:1 after 0 | join                        175       175        38        38        38       175       175        38         -         -         -
 
-lookup team:1+account:43 after 0 | join                        325       325        38        38        38       325       325        38
+lookup team:1+account:43 after 0 | join                        325       325        38        38        38       325       325        38         -         -         -
 
-lookup account:43+team:1 after 0 | filter                      225       225       225       305       305       225       225       225
+lookup account:43+team:1 after 0 | filter                      225       225       225       305       305       225       225       225         -         -         -
 
-lookup team:1+account:43 after 0 | filter                      425       425       425       585       585       425       425       425
+lookup team:1+account:43 after 0 | filter                      425       425       425       585       585       425       425       425         -         -         -
 
-lookup account:43+team:1 after 0 | rarest                      382       382       233       313       313       382       382       233
-lookup account:43+team:1 after 0 | ranged                      233       233       233       313       313       233       233       233
+lookup account:43+team:1 after 0 | rarest                      382       382       233       313       313       382       382       233         -         -         -
+lookup account:43+team:1 after 0 | ranged                      233       233       233       313       313       233       233       233         -         -         -
 
-lookup all+region:2+account:42 after 0 | today                4474         6         6         6         6         6         6         6
-lookup all+region:2+account:42 after 0 | join               618467    618467      1618       111       111    618467    618467      1618
+lookup all+region:2+account:42 after 0 | today                4474         6         6         6         6         6         6         6         -         -         -
+lookup all+region:2+account:42 after 0 | join               618467    618467      1618       111       111    618467    618467      1618         -         -         -
 
-lookup account:42+all+region:2 after 0 | join                   55        55        99        59        59        55        55        99
+lookup account:42+all+region:2 after 0 | join                   55        55        99        59        59        55        55        99         -         -         -
 
-lookup all+region:2+account:42 after 0 | filter             678463    678463    678462   1009348   1009348    678463    678463    678462
+lookup all+region:2+account:42 after 0 | filter             678463    678463    678462   1009348   1009348    678463    678463    678462         -         -         -
 
-lookup account:42+all+region:2 after 0 | filter                 45        45        45        45        45        45        45        45
+lookup account:42+all+region:2 after 0 | filter                 45        45        45        45        45        45        45        45         -         -         -
 
-lookup all+region:2+account:42 after 0 | rarest               5922      5922        74        74        74      5922      5922        74
-lookup all+region:2+account:42 after 0 | ranged                 74        74        74        74        74        74        74        74
+lookup all+region:2+account:42 after 0 | rarest               5922      5922        74        74        74      5922      5922        74         -         -         -
+lookup all+region:2+account:42 after 0 | ranged                 74        74        74        74        74        74        74        74         -         -         -
 
-lookup all+region:2+account:none after 0 | today                58     26369     26369     36915     36915     26369     26369     26369
-lookup all+region:2+account:none after 0 | join            1580055   1580055     78595        49        49   1580055   1580055     78595
-lookup all+region:2+account:none after 0 | filter          1640054   1640054   1640053   2301824   2301824   1640054   1640054   1640053
-lookup all+region:2+account:none after 0 | rarest             5851      5851        53        53        53      5851      5851        53
-lookup all+region:2+account:none after 0 | ranged               53        53        53        53        53        53        53        53
+lookup all+region:2+account:none after 0 | today                58     26369     26369     36915     36915     26369     26369     26369         -         -         -
+lookup all+region:2+account:none after 0 | join            1580055   1580055     78595        49        49   1580055   1580055     78595         -         -         -
+lookup all+region:2+account:none after 0 | filter          1640054   1640054   1640053   2301824   2301824   1640054   1640054   1640053         -         -         -
+lookup all+region:2+account:none after 0 | rarest             5851      5851        53        53        53      5851      5851        53         -         -         -
+lookup all+region:2+account:none after 0 | ranged               53        53        53        53        53        53        53        53         -         -         -
 
-check all+account:42 after top-100 | today                      54         9         9         8         8         9         9         9
-check all+account:42 after top-100 | join                      324       325        27        28        28       324       325        27
+check all+account:42 after top-100 | today                      54         9         9         8         8         9         9         9         -         -         -
+check all+account:42 after top-100 | join                      324       325        27        28        28       324       325        27         -         -         -
 
-check account:42+all after top-100 | join                        3         3         3         3         3         3         3         3
+check account:42+all after top-100 | join                        3         3         3         3         3         3         3         3         -         -         -
 
-check all+account:42 after top-100 | filter                    354       354       353       354       354       354       354       353
+check all+account:42 after top-100 | filter                    354       354       353       354       354       354       354       353         -         -         -
 
-check account:42+all after top-100 | filter                      3         3         3         3         3         3         3         3
+check account:42+all after top-100 | filter                      3         3         3         3         3         3         3         3         -         -         -
 
-check all+account:42 after top-100 | rarest                   5112      5112        19        19        19      5112      5112        19
-check all+account:42 after top-100 | ranged                     19        19        19        19        19        19        19        19
-check all+account:42 after top-100000 | today                 1036         7         7         6         6         7         7         7
-check all+account:42 after top-100000 | join                 10058      1038        38         8         8     10058      1038        38
+check all+account:42 after top-100 | rarest                   5112      5112        19        19        19      5112      5112        19         -         -         -
+check all+account:42 after top-100 | ranged                     19        19        19        19        19        19        19        19         -         -         -
+check all+account:42 after top-100000 | today                 1036         7         7         6         6         7         7         7         -         -         -
+check all+account:42 after top-100000 | join                 10058      1038        38         8         8     10058      1038        38         -         -         -
 
-check account:42+all after top-100000 | join                     8         9       185       450       450         8         9       185
+check account:42+all after top-100000 | join                     8         9       185       450       450         8         9       185         -         -         -
 
-check all+account:42 after top-100000 | filter               11060     11060     11060        28        28     11060     11060     11060
+check all+account:42 after top-100000 | filter               11060     11060     11060        28        28     11060     11060     11060         -         -         -
 
-check account:42+all after top-100000 | filter                   8         8         8         8         8         8         8         8
+check account:42+all after top-100000 | filter                   8         8         8         8         8         8         8         8         -         -         -
 
-check all+account:42 after top-100000 | rarest                5117      5117        24        24        24      5117      5117        24
-check all+account:42 after top-100000 | ranged                  24        24        24        24        24        24        24        24
+check all+account:42 after top-100000 | rarest                5117      5117        24        24        24      5117      5117        24         -         -         -
+check all+account:42 after top-100000 | ranged                  24        24        24        24        24        24        24        24         -         -         -
 
-check all+account:none after top-100000 | today              30909      5277      5277      5276      5276      5277      5277      5277
-check all+account:none after top-100000 | join              300910    303022         7         7         7    300910    303022         7
+check all+account:none after top-100000 | today              30909      5277      5277      5276      5276      5277      5277      5277         -         -         -
+check all+account:none after top-100000 | join              300910    303022         7         7         7    300910    303022         7         -         -         -
 
-check account:none+all after top-100000 | join                   3         3         3         3         3         3         3         3
+check account:none+all after top-100000 | join                   3         3         3         3         3         3         3         3         -         -         -
 
-check all+account:none after top-100000 | filter            330910    330910    330909    330910    330910    330910    330910    330909
+check all+account:none after top-100000 | filter            330910    330910    330909    330910    330910    330910    330910    330909         -         -         -
 
-check account:none+all after top-100000 | filter                 3         3         3         3         3         3         3         3
+check account:none+all after top-100000 | filter                 3         3         3         3         3         3         3         3         -         -         -
 
-check all+account:none after top-100000 | rarest              5062      5062        19        19        19      5062      5062        19
-check all+account:none after top-100000 | ranged                19        19        19        19        19        19        19        19
+check all+account:none after top-100000 | rarest              5062      5062        19        19        19      5062      5062        19         -         -         -
+check all+account:none after top-100000 | ranged                19        19        19        19        19        19        19        19         -         -         -
 
-check all+region:2 after top-100 | today                         4         4         4         4         4         4         4         4
-check all+region:2 after top-100 | join                          8        31        43        79        79         8        31        43
+check all+region:2 after top-100 | today                         4         4         4         4         4         4         4         4         -         -         -
+check all+region:2 after top-100 | join                          8        31        43        79        79         8        31        43         -         -         -
 
-check region:2+all after top-100 | join                          8        20       302       597       597         8        20       302
+check region:2+all after top-100 | join                          8        20       302       597       597         8        20       302         -         -         -
 
-check all+region:2 after top-100 | filter                        8         8         8        28        28         8         8         8
+check all+region:2 after top-100 | filter                        8         8         8        28        28         8         8         8         -         -         -
 
-check region:2+all after top-100 | filter                        8         8         8         8         8         8         8         8
+check region:2+all after top-100 | filter                        8         8         8         8         8         8         8         8         -         -         -
 
-check all+region:2 after top-100 | rarest                     5832      5832        34        54        54      5832      5832        34
-check all+region:2 after top-100 | ranged                       34        34        34        54        54        34        34        34
+check all+region:2 after top-100 | rarest                     5832      5832        34        54        54      5832      5832        34         -         -         -
+check all+region:2 after top-100 | ranged                       34        34        34        54        54        34        34        34         -         -         -
 
-check region:2+region:3 after top-100000 | today             30909      5277      5277      5276      5276      5277      5277      5277
-check region:2+region:3 after top-100000 | join              15068     17180       197       270       270     15068     17180       197
-check region:2+region:3 after top-100000 | filter            20068     20068     20067     20068     20068     20068     20068     20067
-check region:2+region:3 after top-100000 | rarest            21605     21605     20095     20096     20096     21605     21605     20095
-check region:2+region:3 after top-100000 | ranged            20096     20096     20095     20096     20096     20096     20096     20095
+check region:2+region:3 after top-100000 | today             30909      5277      5277      5276      5276      5277      5277      5277         -         -         -
+check region:2+region:3 after top-100000 | join              15068     17180       197       270       270     15068     17180       197         -         -         -
+check region:2+region:3 after top-100000 | filter            20068     20068     20067     20068     20068     20068     20068     20067         -         -         -
+check region:2+region:3 after top-100000 | rarest            21605     21605     20095     20096     20096     21605     21605     20095         -         -         -
+check region:2+region:3 after top-100000 | ranged            20096     20096     20095     20096     20096     20096     20096     20095         -         -         -
 
-check account:42+team:1 after top-100000 | today              1036         7         7         6         6         7         7         7
-check account:42+team:1 after top-100000 | join                  8         9         8         8         8         8         9         8
-check account:42+team:1 after top-100000 | filter                8         8         8         8         8         8         8         8
-check account:42+team:1 after top-100000 | rarest              164       164        15        15        15       164       164        15
-check account:42+team:1 after top-100000 | ranged               15        15        15        15        15        15        15        15
+check account:42+team:1 after top-100000 | today              1036         7         7         6         6         7         7         7         -         -         -
+check account:42+team:1 after top-100000 | join                  8         9         8         8         8         8         9         8         -         -         -
+check account:42+team:1 after top-100000 | filter                8         8         8         8         8         8         8         8         -         -         -
+check account:42+team:1 after top-100000 | rarest              164       164        15        15        15       164       164        15         -         -         -
+check account:42+team:1 after top-100000 | ranged               15        15        15        15        15        15        15        15         -         -         -
 
-check account:43+team:1 after top-100000 | today             30909      5277      5277      5276      5276      5277      5277      5277
-check account:43+team:1 after top-100000 | join                 35        44         9         9         9        35        44         9
+check account:43+team:1 after top-100000 | today             30909      5277      5277      5276      5276      5277      5277      5277         -         -         -
+check account:43+team:1 after top-100000 | join                 35        44         9         9         9        35        44         9         -         -         -
 
-check team:1+account:43 after top-100000 | join                 64        83         8         8         8        64        83         8
+check team:1+account:43 after top-100000 | join                 64        83         8         8         8        64        83         8         -         -         -
 
-check account:43+team:1 after top-100000 | filter               45        45        45        45        45        45        45        45
+check account:43+team:1 after top-100000 | filter               45        45        45        45        45        45        45        45         -         -         -
 
-check team:1+account:43 after top-100000 | filter               84        84        84        84        84        84        84        84
+check team:1+account:43 after top-100000 | filter               84        84        84        84        84        84        84        84         -         -         -
 
-check account:43+team:1 after top-100000 | rarest              202       202        53        53        53       202       202        53
-check account:43+team:1 after top-100000 | ranged               53        53        53        53        53        53        53        53
+check account:43+team:1 after top-100000 | rarest              202       202        53        53        53       202       202        53         -         -         -
+check account:43+team:1 after top-100000 | ranged               53        53        53        53        53        53        53        53         -         -         -
 
-check all+region:2+account:none after top-100000 | today     30909      5277      5277      5276      5276      5277      5277      5277
-check all+region:2+account:none after top-100000 | join     318062    303022         7         7         7    318060    303022         7
-check all+region:2+account:none after top-100000 | filter    330910    330910    330909    330910    330910    330910    330910    330909
-check all+region:2+account:none after top-100000 | rarest      5830      5830        32        32        32      5830      5830        32
-check all+region:2+account:none after top-100000 | ranged        32        32        32        32        32        32        32        32
+check all+region:2+account:none after top-100000 | today     30909      5277      5277      5276      5276      5277      5277      5277         -         -         -
+check all+region:2+account:none after top-100000 | join     318062    303022         7         7         7    318060    303022         7         -         -         -
+check all+region:2+account:none after top-100000 | filter    330910    330910    330909    330910    330910    330910    330910    330909         -         -         -
+check all+region:2+account:none after top-100000 | rarest      5830      5830        32        32        32      5830      5830        32         -         -         -
+check all+region:2+account:none after top-100000 | ranged        32        32        32        32        32        32        32        32         -         -         -
 
-lookup all+account:42 after 0 | merged                          98        52        52        52        52        98        52        52
-lookup all+account:42 after top-100 | merged                    40        40        40        40        40        40        40        40
+lookup all+account:42 after 0 | merged                          98        52        52        52        52        98        52        52         -         -         -
+lookup all+account:42 after top-100 | merged                    40        40        40        40        40        40        40        40         -         -         -
 
-lookup all+account:none after 0 | merged                        40        40        40        40        40        40        40        40
+lookup all+account:none after 0 | merged                        40        40        40        40        40        40        40        40         -         -         -
 
-lookup all+region:2 after 0 | merged                         66161        69        69        69        69     66161        69        69
+lookup all+region:2 after 0 | merged                         66161        69        69        69        69     66161        69        69         -         -         -
 
-lookup region:2+region:3 after 0 | merged                   125338    100343    100342    140451    140451    125338    100343    100342
+lookup region:2+region:3 after 0 | merged                   125338    100343    100342    140451    140451    125338    100343    100342         -         -         -
 
-lookup account:42+team:1 after 0 | merged                       89        43        43        43        43        89        43        43
+lookup account:42+team:1 after 0 | merged                       89        43        43        43        43        89        43        43         -         -         -
 
-lookup account:43+team:1 after 0 | merged                      282       236       236       316       316       282       236       236
+lookup account:43+team:1 after 0 | merged                      282       236       236       316       316       282       236       236         -         -         -
 
-lookup all+region:2+account:42 after 0 | merged                111        65        65        65        65       111        65        65
+lookup all+region:2+account:42 after 0 | merged                111        65        65        65        65       111        65        65         -         -         -
 
-lookup all+region:2+account:none after 0 | merged               53        53        53        53        53        53        53        53
+lookup all+region:2+account:none after 0 | merged               53        53        53        53        53        53        53        53         -         -         -
 
-lookup all+account:42 after 0 | merged-limit                    52        52        52        52        52        52        52        52
-lookup all+account:42 after top-100 | merged-limit              40        40        40        40        40        40        40        40
+lookup all+account:42 after 0 | merged-limit                    52        52        52        52        52        52        52        52         -         -         -
+lookup all+account:42 after top-100 | merged-limit              40        40        40        40        40        40        40        40         -         -         -
 
-lookup all+account:none after 0 | merged-limit                  40        40        40        40        40        40        40        40
+lookup all+account:none after 0 | merged-limit                  40        40        40        40        40        40        40        40         -         -         -
 
-lookup all+region:2 after 0 | merged-limit                      69        69     5096+        69        69        69        69     5096+
+lookup all+region:2 after 0 | merged-limit                      69        69     5096+        69        69        69        69     5096+         -         -         -
 
-lookup region:2+region:3 after 0 | merged-limit             100343    100343    100342    140451    140451    100343    100343    100342
+lookup region:2+region:3 after 0 | merged-limit             100343    100343    100342    140451    140451    100343    100343    100342         -         -         -
 
-lookup account:42+team:1 after 0 | merged-limit                 43        43        43        43        43        43        43        43
+lookup account:42+team:1 after 0 | merged-limit                 43        43        43        43        43        43        43        43         -         -         -
 
-lookup account:43+team:1 after 0 | merged-limit                236       236       236       316       316       236       236       236
+lookup account:43+team:1 after 0 | merged-limit                236       236       236       316       316       236       236       236         -         -         -
 
-lookup all+region:2+account:42 after 0 | merged-limit           65        65        65        65        65        65        65        65
+lookup all+region:2+account:42 after 0 | merged-limit           65        65        65        65        65        65        65        65         -         -         -
 
-lookup all+region:2+account:none after 0 | merged-limit         53        53        53        53        53        53        53        53
+lookup all+region:2+account:none after 0 | merged-limit         53        53        53        53        53        53        53        53         -         -         -
 
-read all+region:2 | scan                                     26476     25000     25000    35000+    35000+     25000     25000     25000
+read all+region:2 | scan                                     26476     25000     25000    35000+    35000+     25000     25000     25000         -         -         -
 
-read region:2+region:3 | scan                                26476     25000     25000     35000     35000     25000     25000     25000
+read region:2+region:3 | scan                                26476     25000     25000     35000     35000     25000     25000     25000         -         -         -
 
-lookup all+region:2 after 0 | scan                               4         4         4         4         4         4         4         4
+lookup all+region:2 after 0 | scan                               4         4         4         4         4         4         4         4         -         -         -
 
-lookup region:2+region:3 after 0 | scan                      26369     26369     26369     36915     36915     26369     26369     26369
+lookup region:2+region:3 after 0 | scan                      26369     26369     26369     36915     36915     26369     26369     26369         -         -         -
 
-check all+region:2 after top-100 | scan                          4         4         4         4         4         4         4         4
+check all+region:2 after top-100 | scan                          4         4         4         4         4         4         4         4         -         -         -
 
-check region:2+region:3 after top-100000 | scan              30909      5277      5277      5276      5276      5277      5277      5277
+check region:2+region:3 after top-100000 | scan              30909      5277      5277      5276      5276      5277      5277      5277         -         -         -
+
+read band:3+group:7 | today                                      -         -         -         -         -         -         -         -       478        64       558
+read band:3+group:7 | scan                                       -         -         -         -         -         -         -         -     27187     27187     37458
+read band:3+group:7 | join                                       -         -         -         -         -         -         -         -     10264       315       443
+read band:3+group:7 | ranged                                     -         -         -         -         -         -         -         -     11519      6569      9123
+
+read group:7+group:9 | today                                     -         -         -         -         -         -         -         -       428        14       488
+read group:7+group:9 | scan                                      -         -         -         -         -         -         -         -     27187     27187     37458
+read group:7+group:9 | join                                      -         -         -         -         -         -         -         -     10118       120       165
+read group:7+group:9 | ranged                                    -         -         -         -         -         -         -         -     11534      6535      9107
+
+lookup band:3+group:7 after 0 | today                            -         -         -         -         -         -         -         -        29        29        29
+lookup band:3+group:7 after 0 | scan                             -         -         -         -         -         -         -         -        29        29        29
+lookup band:3+group:7 after 0 | join                             -         -         -         -         -         -         -         -      6369        53        68
+lookup band:3+group:7 after 0 | ranged                           -         -         -         -         -         -         -         -      8502      8502     12484
+
+lookup group:7+group:9 after 0 | today                           -         -         -         -         -         -         -         -     28675     28675     44355
+lookup group:7+group:9 after 0 | scan                            -         -         -         -         -         -         -         -     28675     28675     44355
+lookup group:7+group:9 after 0 | join                            -         -         -         -         -         -         -         -     15078       147       202
+lookup group:7+group:9 after 0 | ranged                          -         -         -         -         -         -         -         -     20105     20105     28137
+
+check band:3+group:7 after top-100000 | today                    -         -         -         -         -         -         -         -       248       248       359
+check band:3+group:7 after top-100000 | scan                     -         -         -         -         -         -         -         -       248       248       359
+check band:3+group:7 after top-100000 | join                     -         -         -         -         -         -         -         -       209        27        39
+check band:3+group:7 after top-100000 | ranged                   -         -         -         -         -         -         -         -       728       728       813
+
+check group:7+group:9 after top-100000 | today                   -         -         -         -         -         -         -         -      5541      5541      5541
+check group:7+group:9 after top-100000 | scan                    -         -         -         -         -         -         -         -      5541      5541      5541
+check group:7+group:9 after top-100000 | join                    -         -         -         -         -         -         -         -      4026        73       101
+check group:7+group:9 after top-100000 | ranged                  -         -         -         -         -         -         -         -      4054      4054      4062

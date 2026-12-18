@@ -9,7 +9,7 @@ A `+` marks a run that also read pages of a temporary file.
 `first` prints the pages of the first run, and `plan` prints the scans.
 """
 import re, sys
-STATES = ["st1", "st2", "st3", "st4", "st5", "mg1", "mg2", "mg3"]
+STATES = ["st1", "st2", "st3", "st4", "st5", "mg1", "mg2", "mg3", "md2", "md3", "md4"]
 what = sys.argv[1] if len(sys.argv) > 1 else "second"
 rows = {}; order = []
 for st in STATES:
