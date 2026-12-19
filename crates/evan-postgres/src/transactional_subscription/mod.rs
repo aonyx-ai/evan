@@ -198,6 +198,19 @@ impl TransactionalSubscription {
     /// transaction started to read. Then roll the transaction back and
     /// repeat it.
     ///
+    /// # Cost
+    ///
+    /// If no item of the query has tags, the function looks for the next event
+    /// of each kind of the query in the index on the kind and the position.
+    /// Thus PostgreSQL does not have to read each event between the place and
+    /// the next event that the query selects. The cost of a call increases
+    /// with the number of kinds of the query.
+    ///
+    /// If an item of the query has tags, the function can read each event
+    /// after the place until it finds an event that the query selects. If no
+    /// such event follows, a call can read the log to its end, and each later
+    /// call does the same.
+    ///
     /// # Errors
     ///
     /// Returns [`AdvanceSubscriptionError::StoreUnavailable`] if the database
@@ -296,6 +309,11 @@ impl TransactionalSubscription {
 
     /// Returns the statement that reads the first event after a position
     /// that the query selects
+    ///
+    /// For each kind of an item without tags, the statement looks for the
+    /// first later position in the index on the kind and the position. Thus,
+    /// if no item of the query has tags, PostgreSQL does not have to read each
+    /// event after the position.
     fn select_next_event(&self, position: i64) -> QueryBuilder<Postgres> {
         let mut statement = QueryBuilder::new(concat!(
             "SELECT ",
@@ -303,7 +321,7 @@ impl TransactionalSubscription {
             " FROM evan_events WHERE position > "
         ));
         statement.push_bind(position).push(" AND ");
-        condition::push_selected(&mut statement, &self.query);
+        condition::push_first_selected_after(&mut statement, &self.query, position);
         statement.push(" ORDER BY position LIMIT 1");
 
         statement
@@ -377,6 +395,16 @@ mod tests {
     use crate::database;
     use crate::join::join;
     use crate::{Store, migrate};
+
+    /// The limit of pages for one lookup of a subscription with two kinds
+    ///
+    /// The lookup reads the index on the kind and the position one time for
+    /// each kind, from the root of the index to one leaf. Thus its count of
+    /// pages follows the depth of the index, and not the number of events
+    /// after the place. A lookup that walks the log of the test reads more
+    /// than 100 pages. A lookup reads one page or more, so a count of zero
+    /// shows that PostgreSQL does not count the pages.
+    const PAGE_LIMIT: i64 = 10;
 
     fn event(kind: &str) -> Event {
         Event::builder().kind(kind).payload(Vec::new()).build()
@@ -458,6 +486,26 @@ mod tests {
         log
     }
 
+    /// Fills the log with 10,000 events, of which only the first 1,000 have
+    /// the kind `account.opened`
+    ///
+    /// The statistics then tell the planner that each tenth event has this
+    /// kind. Thus the planner expects such an event soon after each position,
+    /// and it reads the events in the order of the log when a statement lets
+    /// it. With a smaller share of the kind, the planner can find a cheap
+    /// plan for a statement that reads the whole log in a larger log. The
+    /// events after position 1,000 fill more than 100 pages.
+    ///
+    /// The table gets no automatic vacuum, so each run of a test measures the
+    /// same state of the table.
+    async fn log_with_a_kind_that_stops(pool: &PgPool) {
+        log_with_events(pool, &[]).await;
+        stop_automatic_vacuum(pool).await;
+        record_many(pool, "account.opened", 1_000).await;
+        record_many(pool, "account.renamed", 9_000).await;
+        analyze_events(pool).await;
+    }
+
     async fn log_with_tagged_events(pool: &PgPool, events: Vec<Event>) -> Log {
         let log = log_with_events(pool, &[]).await;
 
@@ -466,6 +514,85 @@ mod tests {
         }
 
         log
+    }
+
+    /// Records a number of events of one kind with one statement
+    ///
+    /// A test that needs a log of many pages cannot append each event with a
+    /// statement of its own, because that takes too long.
+    async fn record_many(pool: &PgPool, kind: &str, count: i32) {
+        sqlx::query(indoc! {"
+            INSERT INTO evan_events (id, kind, tags, payload)
+            SELECT gen_random_uuid(), $1, '{}', ''
+            FROM generate_series(1, $2)
+        "})
+        .bind(kind)
+        .bind(count)
+        .execute(pool)
+        .await
+        .expect("the events should be recorded");
+    }
+
+    /// Stops the automatic vacuum and the automatic collection of statistics
+    /// for the table of events
+    ///
+    /// A vacuum marks pages of the table as all-visible, and the planner then
+    /// expects a lower cost for some plans. A lookup that walks the log in a
+    /// table without a vacuum can thus get a different plan after a vacuum.
+    /// PostgreSQL starts the automatic vacuum at a time that a test does not
+    /// control, so a test of the plan stops it before it fills the table.
+    async fn stop_automatic_vacuum(pool: &PgPool) {
+        sqlx::query("ALTER TABLE evan_events SET (autovacuum_enabled = false)")
+            .execute(pool)
+            .await
+            .expect("the automatic vacuum should stop");
+    }
+
+    /// Collects the statistics of the table of events, and does not vacuum
+    /// the table
+    ///
+    /// In this state, the statistics tell the planner the kinds of the log,
+    /// and they tell it that no page is all-visible.
+    async fn analyze_events(pool: &PgPool) {
+        sqlx::query("ANALYZE evan_events")
+            .execute(pool)
+            .await
+            .expect("the statistics should be collected");
+    }
+
+    /// Returns the number of pages of the table of events and of its indexes
+    /// that the transaction of a connection requested
+    ///
+    /// PostgreSQL counts each request of a page, also when the page is in
+    /// memory. The number can include requests from before the transaction,
+    /// so a test compares two numbers of one transaction.
+    async fn requested_pages(connection: &mut PgConnection) -> i64 {
+        sqlx::query_scalar::<_, i64>(indoc! {"
+            SELECT COALESCE(sum(pg_stat_get_xact_blocks_fetched(relation)), 0)::BIGINT
+            FROM (
+                SELECT 'evan_events'::REGCLASS::OID AS relation
+                UNION ALL
+                SELECT indexrelid FROM pg_index WHERE indrelid = 'evan_events'::REGCLASS
+            ) AS relations
+        "})
+        .fetch_one(connection)
+        .await
+        .expect("the count of pages should succeed")
+    }
+
+    /// Returns the number of pages of the table of events and of its indexes
+    /// that one call of `advance` reads
+    async fn pages_of_advance(
+        subscription: &TransactionalSubscription,
+        connection: &mut PgConnection,
+    ) -> i64 {
+        let before = requested_pages(connection).await;
+        subscription
+            .advance(connection)
+            .await
+            .expect("advance should succeed");
+
+        requested_pages(connection).await - before
     }
 
     async fn remaining_of(
@@ -532,6 +659,40 @@ mod tests {
             .execute(connection)
             .await
             .expect("the limit should be set");
+    }
+
+    /// Makes PostgreSQL use a generic plan for each statement in the
+    /// transaction of a connection
+    ///
+    /// PostgreSQL makes the first plans of a statement for the values of its
+    /// parameters. After some runs of the statement on one connection, it can
+    /// change to a generic plan, which it makes without these values. An
+    /// application advances a subscription many times, so its statements can
+    /// get this plan.
+    async fn force_generic_plan(connection: &mut PgConnection) {
+        sqlx::query("SET LOCAL plan_cache_mode = force_generic_plan")
+            .execute(connection)
+            .await
+            .expect("the mode of the plans should be set");
+    }
+
+    async fn move_to_last_event_of_kind(connection: &mut PgConnection, kind: &str) {
+        let position = sqlx::query_scalar::<_, i64>(indoc! {"
+            SELECT max(position)
+            FROM evan_events
+            WHERE kind = $1
+        "})
+        .bind(kind)
+        .fetch_one(&mut *connection)
+        .await
+        .expect("the log should hold an event of the kind");
+
+        lock_place(connection, &name())
+            .await
+            .expect("the lock should be taken");
+        move_place(connection, &name(), position)
+            .await
+            .expect("the place should move");
     }
 
     async fn move_to_second_event(connection: &mut PgConnection) {
@@ -813,6 +974,23 @@ mod tests {
     }
 
     #[sqlx::test(migrations = false)]
+    async fn advance_with_a_generic_plan_and_no_later_event_reads_fewer_pages_than_the_limit(
+        pool: PgPool,
+    ) {
+        log_with_a_kind_that_stops(&pool).await;
+        let mut transaction = begin(&pool).await;
+        move_to_last_event_of_kind(&mut transaction, "account.opened").await;
+        force_generic_plan(&mut transaction).await;
+
+        let pages = pages_of_advance(&subscription(), &mut transaction).await;
+
+        assert!(
+            (1..PAGE_LIMIT).contains(&pages),
+            "the lookup read {pages} pages"
+        );
+    }
+
+    #[sqlx::test(migrations = false)]
     async fn advance_with_a_kind_added_later_skips_its_events_before_the_place(pool: PgPool) {
         log_with_events(&pool, &["account.opened", "account.closed"]).await;
         let mut transaction = begin(&pool).await;
@@ -829,6 +1007,36 @@ mod tests {
             .expect("advance should succeed");
 
         assert_eq!(next, None);
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn advance_with_an_item_with_tags_and_an_item_without_tags_returns_the_events_of_both(
+        pool: PgPool,
+    ) {
+        let invited = tagged("user.invited", &["user:ada"]);
+        let opened = tagged("account.opened", &["account:123"]);
+        let invited_again = tagged("user.invited", &["user:grace"]);
+        let closed = tagged("account.closed", &[]);
+        let events = vec![
+            invited.clone(),
+            opened.clone(),
+            tagged("account.opened", &["account:456"]),
+            invited_again.clone(),
+            closed.clone(),
+        ];
+        log_with_tagged_events(&pool, events).await;
+        let subscription = TransactionalSubscription::builder()
+            .name(name())
+            .query(Query::any_of([
+                item(&["account.opened"], &["account:123"]),
+                item(&["user.invited", "account.closed"], &[]),
+            ]))
+            .build();
+        let mut transaction = begin(&pool).await;
+
+        let events = remaining_of(&subscription, &mut transaction).await;
+
+        assert_eq!(events, [invited, opened, invited_again, closed]);
     }
 
     #[sqlx::test(migrations = false)]
@@ -930,6 +1138,71 @@ mod tests {
         let events = remaining_of(&subscription, &mut transaction).await;
 
         assert_eq!(events, [opened, invited]);
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn advance_with_two_items_without_tags_and_no_later_event_reads_fewer_pages_than_the_limit(
+        pool: PgPool,
+    ) {
+        log_with_a_kind_that_stops(&pool).await;
+        let subscription = TransactionalSubscription::builder()
+            .name(name())
+            .query(Query::any_of([
+                item(&["account.opened"], &[]),
+                item(&["account.closed"], &[]),
+            ]))
+            .build();
+        let mut transaction = begin(&pool).await;
+        move_to_last_event_of_kind(&mut transaction, "account.opened").await;
+
+        let pages = pages_of_advance(&subscription, &mut transaction).await;
+
+        assert!(
+            (1..PAGE_LIMIT).contains(&pages),
+            "the lookup read {pages} pages"
+        );
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn advance_with_two_items_without_tags_returns_the_events_of_both(pool: PgPool) {
+        let recorded = [
+            "account.opened",
+            "account.renamed",
+            "account.closed",
+            "account.opened",
+        ];
+        log_with_events(&pool, &recorded).await;
+        let subscription = TransactionalSubscription::builder()
+            .name(name())
+            .query(Query::any_of([
+                item(&["account.opened"], &[]),
+                item(&["account.closed"], &[]),
+            ]))
+            .build();
+        let mut transaction = begin(&pool).await;
+
+        let events = remaining_of(&subscription, &mut transaction).await;
+
+        assert_eq!(
+            kinds(&events),
+            ["account.opened", "account.closed", "account.opened"]
+        );
+    }
+
+    #[sqlx::test(migrations = false)]
+    async fn advance_without_a_later_event_of_its_kinds_reads_fewer_pages_than_the_limit(
+        pool: PgPool,
+    ) {
+        log_with_a_kind_that_stops(&pool).await;
+        let mut transaction = begin(&pool).await;
+        move_to_last_event_of_kind(&mut transaction, "account.opened").await;
+
+        let pages = pages_of_advance(&subscription(), &mut transaction).await;
+
+        assert!(
+            (1..PAGE_LIMIT).contains(&pages),
+            "the lookup read {pages} pages"
+        );
     }
 
     #[sqlx::test(migrations = false)]
