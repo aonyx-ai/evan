@@ -1,0 +1,54 @@
+#### md2
+ evan_event_tags |    19136 |             0 | 2.5001e+06
+ evan_events     |    27187 |             0 |     500000
+team, 100 events/all-kinds | today     1.85 ms  pages 621/518/518            rows=    100 hf=0/0/0                                       [ev=200 ev_kind=1 ev_pk=1 gin=419]  Sort BmpHeap:ev BmpIdx:gin
+team, 100 events/all-kinds | design     0.38 ms  pages 703/503/503            rows=    100 hf=0/0/0                                       [tg=200 tg_pk=4 ev=200 ev_kind=1 ev_pk=301]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+group, 5,000 events/all-kinds | today    17.54 ms  pages 10424/5421/5421        rows=   5000 hf=0/0/0                                       [ev=10000 ev_kind=1 ev_pk=1 gin=422]  Sort BmpHeap:ev BmpIdx:gin
+group, 5,000 events/all-kinds | design    28.62 ms  pages 21507/11507/11507      rows=   5000 hf=0/0/0                                       [tg=10000 tg_pk=60 ev=10000 ev_kind=1 ev_pk=1449]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+group, 5,000 events/2-kinds | today    14.15 ms  pages 10424/5421/5421        rows=   1667 hf=0/0/0                                       [ev=10000 ev_kind=1 ev_pk=1 gin=422]  Sort BmpHeap:ev BmpIdx:gin
+group, 5,000 events/2-kinds | design     4.68 ms  pages 8136/4802/4802         rows=   1667 hf=0/0/0                                       [tg=3334 tg_pk=21 ev=3334 ev_kind=1 ev_pk=1449]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+group, 5,000 events/rare-kind | today     6.42 ms  pages 10424/5421/5421        rows=      1 hf=0/0/0                                       [ev=10000 ev_kind=1 ev_pk=1 gin=422]  Sort BmpHeap:ev BmpIdx:gin
+group, 5,000 events/rare-kind | design     0.04 ms  pages 10/8/8                 rows=      1 hf=0/0/0                                       [tg=2 tg_pk=4 ev=2 ev_kind=1 ev_pk=4]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+region, 25,000 events/all-kinds | today    34.76 ms  pages 50430/25427/25427      rows=  25000 hf=0/0/0                temp r=1241 w=1243     [ev=50000 ev_kind=1 ev_pk=1 gin=428]  Sort BmpHeap:ev BmpIdx:gin
+region, 25,000 events/all-kinds | design    44.29 ms  pages 92662/48527/48527      rows=  25000 hf=0/0/0                                       [tg=38270 tg_pk=292 ev=50000 ev_kind=1 ev_pk=4102]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+each-event/all-kinds | today     333.06 ms  pages 54862/27673/27673      rows= 500000 hf=0/0/0                temp r=49670 w=49723   [ev=54373 ev_kind=1 ev_pk=1 gin=487]  Sort BmpHeap:ev BmpIdx:gin
+each-event/all-kinds | design    313.91 ms  pages 99141/52820/52820      rows= 500000 hf=0/0/0                                       [tg=38271 tg_pk=5010 ev=54492 ev_kind=1 ev_pk=1370]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+each-event/2-kinds | today       163.33 ms  pages 54862/27673/27673      rows= 166667 hf=0/0/0                temp r=16397 w=16414   [ev=54373 ev_kind=1 ev_pk=1 gin=487]  Sort BmpHeap:ev BmpIdx:gin
+each-event/2-kinds | design      157.68 ms  pages 95531/49210/49210      rows= 166667 hf=0/0/0                                       [tg=38271 tg_pk=1478 ev=54414 ev_kind=1 ev_pk=1370]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+
+#### md3
+ evan_event_tags |    19136 |         19136 | 2.5001e+06
+ evan_events     |    27187 |         27187 |     500000
+team, 100 events/all-kinds | today     0.27 ms  pages 107/104/104            rows=    100 hf=0/0/0                                       [ev=100 ev_kind=1 ev_pk=1 gin=5]  Sort BmpHeap:ev BmpIdx:gin
+team, 100 events/all-kinds | design     0.17 ms  pages 404/404/404            rows=    100 hf=0/0/0                                       [tg=1 tg_pk=4 ev=100 ev_kind=1 ev_pk=301]  Index:ev_pk IdxOnly:tg_pk
+group, 5,000 events/all-kinds | today     6.17 ms  pages 5010/5007/5007         rows=   5000 hf=0/0/0                                       [ev=5000 ev_kind=1 ev_pk=1 gin=8]  Sort BmpHeap:ev BmpIdx:gin
+group, 5,000 events/all-kinds | design    12.72 ms  pages 6508/6508/6508         rows=   5000 hf=0/0/0                                       [tg=1 tg_pk=60 ev=5000 ev_kind=1 ev_pk=1449]  Index:ev_pk IdxOnly:tg_pk
+group, 5,000 events/2-kinds | today     6.65 ms  pages 5010/5007/5007         rows=   1667 hf=0/0/0                                       [ev=5000 ev_kind=1 ev_pk=1 gin=8]  Sort BmpHeap:ev BmpIdx:gin
+group, 5,000 events/2-kinds | design     4.66 ms  pages 3136/3136/3136         rows=   1667 hf=0/0/0                                       [tg=1 tg_pk=21 ev=1667 ev_kind=1 ev_pk=1449]  Index:ev_pk IdxOnly:tg_pk
+group, 5,000 events/rare-kind | today     5.61 ms  pages 5010/5007/5007         rows=      1 hf=0/0/0                                       [ev=5000 ev_kind=1 ev_pk=1 gin=8]  Sort BmpHeap:ev BmpIdx:gin
+group, 5,000 events/rare-kind | design     0.01 ms  pages 8/8/8                  rows=      1 hf=0/0/0                                       [tg=1 tg_pk=4 ev=1 ev_kind=1 ev_pk=4]  Index:ev_pk IdxOnly:tg_pk
+region, 25,000 events/all-kinds | today    38.34 ms  pages 25016/25013/25013      rows=  25000 hf=0/0/0                temp r=1241 w=1243     [ev=25000 ev_kind=1 ev_pk=1 gin=14]  Sort BmpHeap:ev BmpIdx:gin
+region, 25,000 events/all-kinds | design    34.11 ms  pages 29393/29393/29393      rows=  25000 hf=0/0/0                                       [tg=1 tg_pk=292 ev=25000 ev_kind=1 ev_pk=4102]  Index:ev_pk IdxOnly:tg_pk
+each-event/all-kinds | today     371.51 ms  pages 27266/27263/27263      rows= 500000 hf=0/0/0                temp r=49670 w=49723   [ev=27187 ev_kind=1 ev_pk=1 gin=77]  Sort BmpHeap:ev BmpIdx:gin
+each-event/all-kinds | design    211.98 ms  pages 33685/33685/33685      rows= 500000 hf=0/0/0                                       [tg=1 tg_pk=5010 ev=27306 ev_kind=1 ev_pk=1370]  Index:ev_pk IdxOnly:tg_pk
+each-event/2-kinds | today       159.00 ms  pages 27266/27263/27263      rows= 166667 hf=0/0/0                temp r=16397 w=16414   [ev=27187 ev_kind=1 ev_pk=1 gin=77]  Sort BmpHeap:ev BmpIdx:gin
+each-event/2-kinds | design       85.78 ms  pages 30075/30075/30075      rows= 166667 hf=0/0/0                                       [tg=1 tg_pk=1478 ev=27228 ev_kind=1 ev_pk=1370]  Index:ev_pk IdxOnly:tg_pk
+
+#### md4
+ evan_event_tags |    19136 |         19136 | 2.5001e+06
+ evan_events     |    27187 |         27187 |     500000
+team, 100 events/all-kinds | today     2.29 ms  pages 662/618/618            rows=    140 hf=0/0/0                                       [ev=181 ev_kind=1 ev_pk=1 gin=479]  Sort BmpHeap:ev BmpIdx:gin
+team, 100 events/all-kinds | design     0.21 ms  pages 687/565/565            rows=    140 hf=40/0/0                                      [tg=82 tg_pk=5 ev=181 ev_kind=1 ev_pk=421]  Index:ev_pk IdxOnly:tg_pk
+group, 5,000 events/all-kinds | today    11.76 ms  pages 10461/7481/7481        rows=   7000 hf=0/0/0                                       [ev=9977 ev_kind=1 ev_pk=1 gin=482]  Sort BmpHeap:ev BmpIdx:gin
+group, 5,000 events/all-kinds | design    11.57 ms  pages 16056/9078/9078        rows=   7000 hf=2000/0/0                                    [tg=4002 tg_pk=83 ev=9977 ev_kind=1 ev_pk=1996]  Index:ev_pk IdxOnly:tg_pk
+group, 5,000 events/2-kinds | today     9.21 ms  pages 10461/7481/7481        rows=   2334 hf=0/0/0                                       [ev=9977 ev_kind=1 ev_pk=1 gin=482]  Sort BmpHeap:ev BmpIdx:gin
+group, 5,000 events/2-kinds | design     5.78 ms  pages 6361/4358/4358         rows=   2334 hf=667/0/0                                     [tg=1336 tg_pk=29 ev=3002 ev_kind=1 ev_pk=1996]  Index:ev_pk IdxOnly:tg_pk
+group, 5,000 events/rare-kind | today     8.39 ms  pages 10461/7481/7481        rows=      1 hf=0/0/0                                       [ev=9977 ev_kind=1 ev_pk=1 gin=482]  Sort BmpHeap:ev BmpIdx:gin
+group, 5,000 events/rare-kind | design     0.04 ms  pages 9/9/9                  rows=      1 hf=0/0/0                                       [tg=1 tg_pk=5 ev=1 ev_kind=1 ev_pk=4]  Index:ev_pk IdxOnly:tg_pk
+region, 25,000 events/all-kinds | today    49.33 ms  pages 50354/35489/35489      rows=  35000 hf=0/0/0                temp r=1733 w=1736     [ev=49861 ev_kind=1 ev_pk=1 gin=491]  Sort BmpHeap:ev BmpIdx:gin
+region, 25,000 events/all-kinds | design    53.36 ms  pages 70386/41141/41141      rows=  35000 hf=7191/0/0                                    [tg=14384 tg_pk=402 ev=49862 ev_kind=1 ev_pk=5740]  Index:ev_pk IdxOnly:tg_pk
+each-event/all-kinds | today     640.67 ms  pages 53170/38033/38033      rows= 700000 hf=0/0/0                temp r=69338 w=69412   [ev=52592 ev_kind=1 ev_pk=1 gin=576]  Sort BmpHeap:ev BmpIdx:gin
+each-event/all-kinds | design    333.15 ms  pages 80654/51137/51137      rows= 700000 hf=7199/8/8                                    [tg=14385 tg_pk=6781 ev=57574 ev_kind=1 ev_pk=1916]  Index:ev_pk IdxOnly:tg_pk
+each-event/2-kinds | today       240.19 ms  pages 53170/38033/38033      rows= 233333 hf=0/0/0                temp r=22956 w=22980   [ev=52592 ev_kind=1 ev_pk=1 gin=576]  Sort BmpHeap:ev BmpIdx:gin
+each-event/2-kinds | design      127.94 ms  pages 72621/43104/43104      rows= 233333 hf=7193/2/2                                    [tg=14385 tg_pk=2069 ev=54253 ev_kind=1 ev_pk=1916]  Index:ev_pk IdxOnly:tg_pk
+

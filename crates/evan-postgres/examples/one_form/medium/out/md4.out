@@ -1,0 +1,1800 @@
+     relname     | relpages | relallvisible | reltuples  
+-----------------+----------+---------------+------------
+ evan_event_tags |    19136 |         19136 | 2.5001e+06
+ evan_events     |    27187 |         27187 |     500000
+(2 rows)
+
+Timing is off.
+SET
+SET
+PREPARE
+== team, 100 events/all-kinds | today
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=0
+ PRE evan_events_kind_position_idx=0
+ PRE evan_events_pkey=0
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                     QUERY PLAN                                     
+------------------------------------------------------------------------------------
+ Sort (actual rows=140.00 loops=1)
+   Sort Key: "position"
+   Sort Method: quicksort  Memory: 82kB
+   Buffers: shared hit=40 read=622 dirtied=42 written=1
+   ->  Bitmap Heap Scan on evan_events (actual rows=140.00 loops=1)
+         Recheck Cond: (tags @> $2)
+         Filter: (kind = ANY ($1))
+         Heap Blocks: exact=140
+         Buffers: shared hit=37 read=622 dirtied=42 written=1
+         ->  Bitmap Index Scan on evan_events_tags_idx (actual rows=140.00 loops=1)
+               Index Cond: (tags @> $2)
+               Index Searches: 1
+               Buffers: shared hit=1 read=477
+ Planning:
+   Buffers: shared hit=207 read=16 dirtied=2
+ Planning Time: 0.381 ms
+ Execution Time: 7.184 ms
+(17 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=0
+ REL evan_event_tags_pkey=0
+ REL evan_events=181
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1
+ REL evan_events_tags_idx=479
+(6 rows)
+
+ROLLBACK
+== team, 100 events/all-kinds | today
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=181
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=1
+ PRE evan_events_tags_idx=479
+(6 rows)
+
+                                     QUERY PLAN                                     
+------------------------------------------------------------------------------------
+ Sort (actual rows=140.00 loops=1)
+   Sort Key: "position"
+   Sort Method: quicksort  Memory: 82kB
+   Buffers: shared hit=618
+   ->  Bitmap Heap Scan on evan_events (actual rows=140.00 loops=1)
+         Recheck Cond: (tags @> $2)
+         Filter: (kind = ANY ($1))
+         Heap Blocks: exact=140
+         Buffers: shared hit=618
+         ->  Bitmap Index Scan on evan_events_tags_idx (actual rows=140.00 loops=1)
+               Index Cond: (tags @> $2)
+               Index Searches: 1
+               Buffers: shared hit=478
+ Planning Time: 0.011 ms
+ Execution Time: 2.214 ms
+(15 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=0
+ REL evan_event_tags_pkey=0
+ REL evan_events=321
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1
+ REL evan_events_tags_idx=957
+(6 rows)
+
+ROLLBACK
+== team, 100 events/all-kinds | today
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=321
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=1
+ PRE evan_events_tags_idx=957
+(6 rows)
+
+                                     QUERY PLAN                                     
+------------------------------------------------------------------------------------
+ Sort (actual rows=140.00 loops=1)
+   Sort Key: "position"
+   Sort Method: quicksort  Memory: 82kB
+   Buffers: shared hit=618
+   ->  Bitmap Heap Scan on evan_events (actual rows=140.00 loops=1)
+         Recheck Cond: (tags @> $2)
+         Filter: (kind = ANY ($1))
+         Heap Blocks: exact=140
+         Buffers: shared hit=618
+         ->  Bitmap Index Scan on evan_events_tags_idx (actual rows=140.00 loops=1)
+               Index Cond: (tags @> $2)
+               Index Searches: 1
+               Buffers: shared hit=478
+ Planning Time: 0.006 ms
+ Execution Time: 2.292 ms
+(15 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=0
+ REL evan_event_tags_pkey=0
+ REL evan_events=461
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1
+ REL evan_events_tags_idx=1435
+(6 rows)
+
+ROLLBACK
+Timing is off.
+SET
+SET
+PREPARE
+== team, 100 events/all-kinds | design
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=0
+ PRE evan_events_kind_position_idx=0
+ PRE evan_events_pkey=0
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                              QUERY PLAN                                               
+-------------------------------------------------------------------------------------------------------
+ Index Scan using evan_events_pkey on evan_events (actual rows=140.00 loops=1)
+   Index Cond: ("position" = ANY ((InitPlan array_1).col1))
+   Index Searches: 140
+   Buffers: shared hit=346 read=341 dirtied=83 written=1
+   InitPlan array_1
+     ->  Index Only Scan using evan_event_tags_pkey on evan_event_tags t0 (actual rows=140.00 loops=1)
+           Index Cond: ((tag = $2) AND (kind = ANY ($1)))
+           Heap Fetches: 40
+           Index Searches: 1
+           Buffers: shared hit=38 read=48 dirtied=41
+ Planning:
+   Buffers: shared hit=230 read=17 dirtied=2
+ Planning Time: 0.387 ms
+ Execution Time: 2.895 ms
+(14 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=82
+ REL evan_event_tags_pkey=5
+ REL evan_events=181
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=421
+ REL evan_events_tags_idx=0
+(6 rows)
+
+ROLLBACK
+== team, 100 events/all-kinds | design
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=82
+ PRE evan_event_tags_pkey=5
+ PRE evan_events=181
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=421
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                              QUERY PLAN                                               
+-------------------------------------------------------------------------------------------------------
+ Index Scan using evan_events_pkey on evan_events (actual rows=140.00 loops=1)
+   Index Cond: ("position" = ANY ((InitPlan array_1).col1))
+   Index Searches: 140
+   Buffers: shared hit=565
+   InitPlan array_1
+     ->  Index Only Scan using evan_event_tags_pkey on evan_event_tags t0 (actual rows=140.00 loops=1)
+           Index Cond: ((tag = $2) AND (kind = ANY ($1)))
+           Heap Fetches: 0
+           Index Searches: 1
+           Buffers: shared hit=5
+ Planning Time: 0.006 ms
+ Execution Time: 0.208 ms
+(12 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=83
+ REL evan_event_tags_pkey=9
+ REL evan_events=321
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=841
+ REL evan_events_tags_idx=0
+(6 rows)
+
+ROLLBACK
+== team, 100 events/all-kinds | design
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=83
+ PRE evan_event_tags_pkey=9
+ PRE evan_events=321
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=841
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                              QUERY PLAN                                               
+-------------------------------------------------------------------------------------------------------
+ Index Scan using evan_events_pkey on evan_events (actual rows=140.00 loops=1)
+   Index Cond: ("position" = ANY ((InitPlan array_1).col1))
+   Index Searches: 140
+   Buffers: shared hit=565
+   InitPlan array_1
+     ->  Index Only Scan using evan_event_tags_pkey on evan_event_tags t0 (actual rows=140.00 loops=1)
+           Index Cond: ((tag = $2) AND (kind = ANY ($1)))
+           Heap Fetches: 0
+           Index Searches: 1
+           Buffers: shared hit=5
+ Planning Time: 0.004 ms
+ Execution Time: 0.156 ms
+(12 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=84
+ REL evan_event_tags_pkey=13
+ REL evan_events=461
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1261
+ REL evan_events_tags_idx=0
+(6 rows)
+
+ROLLBACK
+Timing is off.
+SET
+SET
+PREPARE
+== group, 5,000 events/all-kinds | today
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=0
+ PRE evan_events_kind_position_idx=0
+ PRE evan_events_pkey=0
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                     QUERY PLAN                                      
+-------------------------------------------------------------------------------------
+ Sort (actual rows=7000.00 loops=1)
+   Sort Key: "position"
+   Sort Method: quicksort  Memory: 2997kB
+   Buffers: shared hit=2972 read=7489 dirtied=2978 written=1
+   ->  Bitmap Heap Scan on evan_events (actual rows=7000.00 loops=1)
+         Recheck Cond: (tags @> $2)
+         Filter: (kind = ANY ($1))
+         Heap Blocks: exact=7000
+         Buffers: shared hit=2969 read=7489 dirtied=2978 written=1
+         ->  Bitmap Index Scan on evan_events_tags_idx (actual rows=7000.00 loops=1)
+               Index Cond: (tags @> $2)
+               Index Searches: 1
+               Buffers: shared hit=1 read=480
+ Planning:
+   Buffers: shared hit=207 read=16 dirtied=2
+ Planning Time: 0.584 ms
+ Execution Time: 75.626 ms
+(17 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=0
+ REL evan_event_tags_pkey=0
+ REL evan_events=9977
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1
+ REL evan_events_tags_idx=482
+(6 rows)
+
+ROLLBACK
+== group, 5,000 events/all-kinds | today
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=9977
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=1
+ PRE evan_events_tags_idx=482
+(6 rows)
+
+                                     QUERY PLAN                                      
+-------------------------------------------------------------------------------------
+ Sort (actual rows=7000.00 loops=1)
+   Sort Key: "position"
+   Sort Method: quicksort  Memory: 2997kB
+   Buffers: shared hit=7481
+   ->  Bitmap Heap Scan on evan_events (actual rows=7000.00 loops=1)
+         Recheck Cond: (tags @> $2)
+         Filter: (kind = ANY ($1))
+         Heap Blocks: exact=7000
+         Buffers: shared hit=7481
+         ->  Bitmap Index Scan on evan_events_tags_idx (actual rows=7000.00 loops=1)
+               Index Cond: (tags @> $2)
+               Index Searches: 1
+               Buffers: shared hit=481
+ Planning Time: 0.018 ms
+ Execution Time: 11.756 ms
+(15 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=0
+ REL evan_event_tags_pkey=0
+ REL evan_events=16977
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1
+ REL evan_events_tags_idx=963
+(6 rows)
+
+ROLLBACK
+== group, 5,000 events/all-kinds | today
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=16977
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=1
+ PRE evan_events_tags_idx=963
+(6 rows)
+
+                                     QUERY PLAN                                      
+-------------------------------------------------------------------------------------
+ Sort (actual rows=7000.00 loops=1)
+   Sort Key: "position"
+   Sort Method: quicksort  Memory: 2997kB
+   Buffers: shared hit=7481
+   ->  Bitmap Heap Scan on evan_events (actual rows=7000.00 loops=1)
+         Recheck Cond: (tags @> $2)
+         Filter: (kind = ANY ($1))
+         Heap Blocks: exact=7000
+         Buffers: shared hit=7481
+         ->  Bitmap Index Scan on evan_events_tags_idx (actual rows=7000.00 loops=1)
+               Index Cond: (tags @> $2)
+               Index Searches: 1
+               Buffers: shared hit=481
+ Planning Time: 0.008 ms
+ Execution Time: 10.032 ms
+(15 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=0
+ REL evan_event_tags_pkey=0
+ REL evan_events=23977
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1
+ REL evan_events_tags_idx=1444
+(6 rows)
+
+ROLLBACK
+Timing is off.
+SET
+SET
+PREPARE
+== group, 5,000 events/all-kinds | design
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=0
+ PRE evan_events_kind_position_idx=0
+ PRE evan_events_pkey=0
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                               QUERY PLAN                                               
+--------------------------------------------------------------------------------------------------------
+ Index Scan using evan_events_pkey on evan_events (actual rows=7000.00 loops=1)
+   Index Cond: ("position" = ANY ((InitPlan array_1).col1))
+   Index Searches: 41
+   Buffers: shared hit=5046 read=11010 dirtied=4979 written=1
+   InitPlan array_1
+     ->  Index Only Scan using evan_event_tags_pkey on evan_event_tags t0 (actual rows=7000.00 loops=1)
+           Index Cond: ((tag = $2) AND (kind = ANY ($1)))
+           Heap Fetches: 2000
+           Index Searches: 1
+           Buffers: shared hit=1998 read=2086 dirtied=2001
+ Planning:
+   Buffers: shared hit=230 read=17 dirtied=2
+ Planning Time: 0.538 ms
+ Execution Time: 103.995 ms
+(14 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=4002
+ REL evan_event_tags_pkey=83
+ REL evan_events=9977
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1996
+ REL evan_events_tags_idx=0
+(6 rows)
+
+ROLLBACK
+== group, 5,000 events/all-kinds | design
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=4002
+ PRE evan_event_tags_pkey=83
+ PRE evan_events=9977
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=1996
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                               QUERY PLAN                                               
+--------------------------------------------------------------------------------------------------------
+ Index Scan using evan_events_pkey on evan_events (actual rows=7000.00 loops=1)
+   Index Cond: ("position" = ANY ((InitPlan array_1).col1))
+   Index Searches: 41
+   Buffers: shared hit=9078
+   InitPlan array_1
+     ->  Index Only Scan using evan_event_tags_pkey on evan_event_tags t0 (actual rows=7000.00 loops=1)
+           Index Cond: ((tag = $2) AND (kind = ANY ($1)))
+           Heap Fetches: 0
+           Index Searches: 1
+           Buffers: shared hit=83
+ Planning Time: 0.009 ms
+ Execution Time: 11.570 ms
+(12 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=4003
+ REL evan_event_tags_pkey=165
+ REL evan_events=16977
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=3991
+ REL evan_events_tags_idx=0
+(6 rows)
+
+ROLLBACK
+== group, 5,000 events/all-kinds | design
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=4003
+ PRE evan_event_tags_pkey=165
+ PRE evan_events=16977
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=3991
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                               QUERY PLAN                                               
+--------------------------------------------------------------------------------------------------------
+ Index Scan using evan_events_pkey on evan_events (actual rows=7000.00 loops=1)
+   Index Cond: ("position" = ANY ((InitPlan array_1).col1))
+   Index Searches: 41
+   Buffers: shared hit=9078
+   InitPlan array_1
+     ->  Index Only Scan using evan_event_tags_pkey on evan_event_tags t0 (actual rows=7000.00 loops=1)
+           Index Cond: ((tag = $2) AND (kind = ANY ($1)))
+           Heap Fetches: 0
+           Index Searches: 1
+           Buffers: shared hit=83
+ Planning Time: 0.008 ms
+ Execution Time: 10.764 ms
+(12 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=4004
+ REL evan_event_tags_pkey=247
+ REL evan_events=23977
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=5986
+ REL evan_events_tags_idx=0
+(6 rows)
+
+ROLLBACK
+Timing is off.
+SET
+SET
+PREPARE
+== group, 5,000 events/2-kinds | today
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=0
+ PRE evan_events_kind_position_idx=0
+ PRE evan_events_pkey=0
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                     QUERY PLAN                                      
+-------------------------------------------------------------------------------------
+ Sort (actual rows=2334.00 loops=1)
+   Sort Key: "position"
+   Sort Method: quicksort  Memory: 1026kB
+   Buffers: shared hit=2972 read=7489 dirtied=2978 written=1
+   ->  Bitmap Heap Scan on evan_events (actual rows=2334.00 loops=1)
+         Recheck Cond: (tags @> $2)
+         Filter: (kind = ANY ($1))
+         Rows Removed by Filter: 4666
+         Heap Blocks: exact=7000
+         Buffers: shared hit=2969 read=7489 dirtied=2978 written=1
+         ->  Bitmap Index Scan on evan_events_tags_idx (actual rows=7000.00 loops=1)
+               Index Cond: (tags @> $2)
+               Index Searches: 1
+               Buffers: shared hit=1 read=480
+ Planning:
+   Buffers: shared hit=207 read=16 dirtied=2
+ Planning Time: 0.347 ms
+ Execution Time: 58.723 ms
+(18 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=0
+ REL evan_event_tags_pkey=0
+ REL evan_events=9977
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1
+ REL evan_events_tags_idx=482
+(6 rows)
+
+ROLLBACK
+== group, 5,000 events/2-kinds | today
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=9977
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=1
+ PRE evan_events_tags_idx=482
+(6 rows)
+
+                                     QUERY PLAN                                      
+-------------------------------------------------------------------------------------
+ Sort (actual rows=2334.00 loops=1)
+   Sort Key: "position"
+   Sort Method: quicksort  Memory: 1026kB
+   Buffers: shared hit=7481
+   ->  Bitmap Heap Scan on evan_events (actual rows=2334.00 loops=1)
+         Recheck Cond: (tags @> $2)
+         Filter: (kind = ANY ($1))
+         Rows Removed by Filter: 4666
+         Heap Blocks: exact=7000
+         Buffers: shared hit=7481
+         ->  Bitmap Index Scan on evan_events_tags_idx (actual rows=7000.00 loops=1)
+               Index Cond: (tags @> $2)
+               Index Searches: 1
+               Buffers: shared hit=481
+ Planning Time: 0.007 ms
+ Execution Time: 9.215 ms
+(16 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=0
+ REL evan_event_tags_pkey=0
+ REL evan_events=16977
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1
+ REL evan_events_tags_idx=963
+(6 rows)
+
+ROLLBACK
+== group, 5,000 events/2-kinds | today
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=16977
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=1
+ PRE evan_events_tags_idx=963
+(6 rows)
+
+                                     QUERY PLAN                                      
+-------------------------------------------------------------------------------------
+ Sort (actual rows=2334.00 loops=1)
+   Sort Key: "position"
+   Sort Method: quicksort  Memory: 1026kB
+   Buffers: shared hit=7481
+   ->  Bitmap Heap Scan on evan_events (actual rows=2334.00 loops=1)
+         Recheck Cond: (tags @> $2)
+         Filter: (kind = ANY ($1))
+         Rows Removed by Filter: 4666
+         Heap Blocks: exact=7000
+         Buffers: shared hit=7481
+         ->  Bitmap Index Scan on evan_events_tags_idx (actual rows=7000.00 loops=1)
+               Index Cond: (tags @> $2)
+               Index Searches: 1
+               Buffers: shared hit=481
+ Planning Time: 0.014 ms
+ Execution Time: 7.946 ms
+(16 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=0
+ REL evan_event_tags_pkey=0
+ REL evan_events=23977
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1
+ REL evan_events_tags_idx=1444
+(6 rows)
+
+ROLLBACK
+Timing is off.
+SET
+SET
+PREPARE
+== group, 5,000 events/2-kinds | design
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=0
+ PRE evan_events_kind_position_idx=0
+ PRE evan_events_pkey=0
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                               QUERY PLAN                                               
+--------------------------------------------------------------------------------------------------------
+ Index Scan using evan_events_pkey on evan_events (actual rows=2334.00 loops=1)
+   Index Cond: ("position" = ANY ((InitPlan array_1).col1))
+   Index Searches: 41
+   Buffers: shared hit=1408 read=4953 dirtied=1337 written=1
+   InitPlan array_1
+     ->  Index Only Scan using evan_event_tags_pkey on evan_event_tags t0 (actual rows=2334.00 loops=1)
+           Index Cond: ((tag = $2) AND (kind = ANY ($1)))
+           Heap Fetches: 667
+           Index Searches: 1
+           Buffers: shared hit=665 read=699 dirtied=668
+ Planning:
+   Buffers: shared hit=230 read=17 dirtied=2
+ Planning Time: 0.349 ms
+ Execution Time: 28.448 ms
+(14 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=1336
+ REL evan_event_tags_pkey=29
+ REL evan_events=3002
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1996
+ REL evan_events_tags_idx=0
+(6 rows)
+
+ROLLBACK
+== group, 5,000 events/2-kinds | design
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=1336
+ PRE evan_event_tags_pkey=29
+ PRE evan_events=3002
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=1996
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                               QUERY PLAN                                               
+--------------------------------------------------------------------------------------------------------
+ Index Scan using evan_events_pkey on evan_events (actual rows=2334.00 loops=1)
+   Index Cond: ("position" = ANY ((InitPlan array_1).col1))
+   Index Searches: 41
+   Buffers: shared hit=4358
+   InitPlan array_1
+     ->  Index Only Scan using evan_event_tags_pkey on evan_event_tags t0 (actual rows=2334.00 loops=1)
+           Index Cond: ((tag = $2) AND (kind = ANY ($1)))
+           Heap Fetches: 0
+           Index Searches: 1
+           Buffers: shared hit=29
+ Planning Time: 0.018 ms
+ Execution Time: 5.780 ms
+(12 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=1337
+ REL evan_event_tags_pkey=57
+ REL evan_events=5336
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=3991
+ REL evan_events_tags_idx=0
+(6 rows)
+
+ROLLBACK
+== group, 5,000 events/2-kinds | design
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=1337
+ PRE evan_event_tags_pkey=57
+ PRE evan_events=5336
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=3991
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                               QUERY PLAN                                               
+--------------------------------------------------------------------------------------------------------
+ Index Scan using evan_events_pkey on evan_events (actual rows=2334.00 loops=1)
+   Index Cond: ("position" = ANY ((InitPlan array_1).col1))
+   Index Searches: 41
+   Buffers: shared hit=4358
+   InitPlan array_1
+     ->  Index Only Scan using evan_event_tags_pkey on evan_event_tags t0 (actual rows=2334.00 loops=1)
+           Index Cond: ((tag = $2) AND (kind = ANY ($1)))
+           Heap Fetches: 0
+           Index Searches: 1
+           Buffers: shared hit=29
+ Planning Time: 0.005 ms
+ Execution Time: 4.597 ms
+(12 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=1338
+ REL evan_event_tags_pkey=85
+ REL evan_events=7670
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=5986
+ REL evan_events_tags_idx=0
+(6 rows)
+
+ROLLBACK
+Timing is off.
+SET
+SET
+PREPARE
+== group, 5,000 events/rare-kind | today
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=0
+ PRE evan_events_kind_position_idx=0
+ PRE evan_events_pkey=0
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                     QUERY PLAN                                      
+-------------------------------------------------------------------------------------
+ Sort (actual rows=1.00 loops=1)
+   Sort Key: "position"
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=2972 read=7489 dirtied=2978 written=1
+   ->  Bitmap Heap Scan on evan_events (actual rows=1.00 loops=1)
+         Recheck Cond: (tags @> $2)
+         Filter: (kind = ANY ($1))
+         Rows Removed by Filter: 6999
+         Heap Blocks: exact=7000
+         Buffers: shared hit=2969 read=7489 dirtied=2978 written=1
+         ->  Bitmap Index Scan on evan_events_tags_idx (actual rows=7000.00 loops=1)
+               Index Cond: (tags @> $2)
+               Index Searches: 1
+               Buffers: shared hit=1 read=480
+ Planning:
+   Buffers: shared hit=207 read=16 dirtied=2
+ Planning Time: 0.401 ms
+ Execution Time: 54.251 ms
+(18 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=0
+ REL evan_event_tags_pkey=0
+ REL evan_events=9977
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1
+ REL evan_events_tags_idx=482
+(6 rows)
+
+ROLLBACK
+== group, 5,000 events/rare-kind | today
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=9977
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=1
+ PRE evan_events_tags_idx=482
+(6 rows)
+
+                                     QUERY PLAN                                      
+-------------------------------------------------------------------------------------
+ Sort (actual rows=1.00 loops=1)
+   Sort Key: "position"
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=7481
+   ->  Bitmap Heap Scan on evan_events (actual rows=1.00 loops=1)
+         Recheck Cond: (tags @> $2)
+         Filter: (kind = ANY ($1))
+         Rows Removed by Filter: 6999
+         Heap Blocks: exact=7000
+         Buffers: shared hit=7481
+         ->  Bitmap Index Scan on evan_events_tags_idx (actual rows=7000.00 loops=1)
+               Index Cond: (tags @> $2)
+               Index Searches: 1
+               Buffers: shared hit=481
+ Planning Time: 0.008 ms
+ Execution Time: 8.364 ms
+(16 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=0
+ REL evan_event_tags_pkey=0
+ REL evan_events=16977
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1
+ REL evan_events_tags_idx=963
+(6 rows)
+
+ROLLBACK
+== group, 5,000 events/rare-kind | today
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=16977
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=1
+ PRE evan_events_tags_idx=963
+(6 rows)
+
+                                     QUERY PLAN                                      
+-------------------------------------------------------------------------------------
+ Sort (actual rows=1.00 loops=1)
+   Sort Key: "position"
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=7481
+   ->  Bitmap Heap Scan on evan_events (actual rows=1.00 loops=1)
+         Recheck Cond: (tags @> $2)
+         Filter: (kind = ANY ($1))
+         Rows Removed by Filter: 6999
+         Heap Blocks: exact=7000
+         Buffers: shared hit=7481
+         ->  Bitmap Index Scan on evan_events_tags_idx (actual rows=7000.00 loops=1)
+               Index Cond: (tags @> $2)
+               Index Searches: 1
+               Buffers: shared hit=481
+ Planning Time: 0.009 ms
+ Execution Time: 8.392 ms
+(16 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=0
+ REL evan_event_tags_pkey=0
+ REL evan_events=23977
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1
+ REL evan_events_tags_idx=1444
+(6 rows)
+
+ROLLBACK
+Timing is off.
+SET
+SET
+PREPARE
+== group, 5,000 events/rare-kind | design
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=0
+ PRE evan_events_kind_position_idx=0
+ PRE evan_events_pkey=0
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                             QUERY PLAN                                              
+-----------------------------------------------------------------------------------------------------
+ Index Scan using evan_events_pkey on evan_events (actual rows=1.00 loops=1)
+   Index Cond: ("position" = ANY ((InitPlan array_1).col1))
+   Index Searches: 1
+   Buffers: shared read=9
+   InitPlan array_1
+     ->  Index Only Scan using evan_event_tags_pkey on evan_event_tags t0 (actual rows=1.00 loops=1)
+           Index Cond: ((tag = $2) AND (kind = ANY ($1)))
+           Heap Fetches: 0
+           Index Searches: 1
+           Buffers: shared read=5
+ Planning:
+   Buffers: shared hit=230 read=17 dirtied=2
+ Planning Time: 0.310 ms
+ Execution Time: 0.071 ms
+(14 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=1
+ REL evan_event_tags_pkey=5
+ REL evan_events=1
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=4
+ REL evan_events_tags_idx=0
+(6 rows)
+
+ROLLBACK
+== group, 5,000 events/rare-kind | design
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=1
+ PRE evan_event_tags_pkey=5
+ PRE evan_events=1
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=4
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                             QUERY PLAN                                              
+-----------------------------------------------------------------------------------------------------
+ Index Scan using evan_events_pkey on evan_events (actual rows=1.00 loops=1)
+   Index Cond: ("position" = ANY ((InitPlan array_1).col1))
+   Index Searches: 1
+   Buffers: shared hit=9
+   InitPlan array_1
+     ->  Index Only Scan using evan_event_tags_pkey on evan_event_tags t0 (actual rows=1.00 loops=1)
+           Index Cond: ((tag = $2) AND (kind = ANY ($1)))
+           Heap Fetches: 0
+           Index Searches: 1
+           Buffers: shared hit=5
+ Planning Time: 0.003 ms
+ Execution Time: 0.012 ms
+(12 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=2
+ REL evan_event_tags_pkey=9
+ REL evan_events=2
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=7
+ REL evan_events_tags_idx=0
+(6 rows)
+
+ROLLBACK
+== group, 5,000 events/rare-kind | design
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=2
+ PRE evan_event_tags_pkey=9
+ PRE evan_events=2
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=7
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                             QUERY PLAN                                              
+-----------------------------------------------------------------------------------------------------
+ Index Scan using evan_events_pkey on evan_events (actual rows=1.00 loops=1)
+   Index Cond: ("position" = ANY ((InitPlan array_1).col1))
+   Index Searches: 1
+   Buffers: shared hit=9
+   InitPlan array_1
+     ->  Index Only Scan using evan_event_tags_pkey on evan_event_tags t0 (actual rows=1.00 loops=1)
+           Index Cond: ((tag = $2) AND (kind = ANY ($1)))
+           Heap Fetches: 0
+           Index Searches: 1
+           Buffers: shared hit=5
+ Planning Time: 0.003 ms
+ Execution Time: 0.044 ms
+(12 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=3
+ REL evan_event_tags_pkey=13
+ REL evan_events=3
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=10
+ REL evan_events_tags_idx=0
+(6 rows)
+
+ROLLBACK
+Timing is off.
+SET
+SET
+PREPARE
+== region, 25,000 events/all-kinds | today
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=0
+ PRE evan_events_kind_position_idx=0
+ PRE evan_events_pkey=0
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                         QUERY PLAN                                          
+---------------------------------------------------------------------------------------------
+ Sort (actual rows=35000.00 loops=1)
+   Sort Key: "position"
+   Sort Method: external merge  Disk: 13864kB
+   Buffers: shared hit=14857 read=35497 dirtied=14863 written=1, temp read=1733 written=1736
+   ->  Bitmap Heap Scan on evan_events (actual rows=35000.00 loops=1)
+         Recheck Cond: (tags @> $2)
+         Filter: (kind = ANY ($1))
+         Heap Blocks: exact=34999
+         Buffers: shared hit=14854 read=35497 dirtied=14863 written=1
+         ->  Bitmap Index Scan on evan_events_tags_idx (actual rows=35000.00 loops=1)
+               Index Cond: (tags @> $2)
+               Index Searches: 1
+               Buffers: shared hit=1 read=489
+ Planning:
+   Buffers: shared hit=207 read=16 dirtied=2
+ Planning Time: 0.286 ms
+ Execution Time: 245.396 ms
+(17 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=0
+ REL evan_event_tags_pkey=0
+ REL evan_events=49861
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1
+ REL evan_events_tags_idx=491
+(6 rows)
+
+ROLLBACK
+== region, 25,000 events/all-kinds | today
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=49861
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=1
+ PRE evan_events_tags_idx=491
+(6 rows)
+
+                                      QUERY PLAN                                      
+--------------------------------------------------------------------------------------
+ Sort (actual rows=35000.00 loops=1)
+   Sort Key: "position"
+   Sort Method: external merge  Disk: 13864kB
+   Buffers: shared hit=35489, temp read=1733 written=1736
+   ->  Bitmap Heap Scan on evan_events (actual rows=35000.00 loops=1)
+         Recheck Cond: (tags @> $2)
+         Filter: (kind = ANY ($1))
+         Heap Blocks: exact=34999
+         Buffers: shared hit=35489
+         ->  Bitmap Index Scan on evan_events_tags_idx (actual rows=35000.00 loops=1)
+               Index Cond: (tags @> $2)
+               Index Searches: 1
+               Buffers: shared hit=490
+ Planning Time: 0.017 ms
+ Execution Time: 49.326 ms
+(15 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=0
+ REL evan_event_tags_pkey=0
+ REL evan_events=84860
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1
+ REL evan_events_tags_idx=981
+(6 rows)
+
+ROLLBACK
+== region, 25,000 events/all-kinds | today
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=84860
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=1
+ PRE evan_events_tags_idx=981
+(6 rows)
+
+                                      QUERY PLAN                                      
+--------------------------------------------------------------------------------------
+ Sort (actual rows=35000.00 loops=1)
+   Sort Key: "position"
+   Sort Method: external merge  Disk: 13864kB
+   Buffers: shared hit=35489, temp read=1733 written=1736
+   ->  Bitmap Heap Scan on evan_events (actual rows=35000.00 loops=1)
+         Recheck Cond: (tags @> $2)
+         Filter: (kind = ANY ($1))
+         Heap Blocks: exact=34999
+         Buffers: shared hit=35489
+         ->  Bitmap Index Scan on evan_events_tags_idx (actual rows=35000.00 loops=1)
+               Index Cond: (tags @> $2)
+               Index Searches: 1
+               Buffers: shared hit=490
+ Planning Time: 0.007 ms
+ Execution Time: 45.704 ms
+(15 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=0
+ REL evan_event_tags_pkey=0
+ REL evan_events=119859
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1
+ REL evan_events_tags_idx=1471
+(6 rows)
+
+ROLLBACK
+Timing is off.
+SET
+SET
+PREPARE
+== region, 25,000 events/all-kinds | design
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=0
+ PRE evan_events_kind_position_idx=0
+ PRE evan_events_pkey=0
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                               QUERY PLAN                                                
+---------------------------------------------------------------------------------------------------------
+ Index Scan using evan_events_pkey on evan_events (actual rows=35000.00 loops=1)
+   Index Cond: ("position" = ANY ((InitPlan array_1).col1))
+   Index Searches: 1913
+   Buffers: shared hit=25861 read=44525 dirtied=22055 written=1
+   InitPlan array_1
+     ->  Index Only Scan using evan_event_tags_pkey on evan_event_tags t0 (actual rows=35000.00 loops=1)
+           Index Cond: ((tag = $2) AND (kind = ANY ($1)))
+           Heap Fetches: 7191
+           Index Searches: 1
+           Buffers: shared hit=7189 read=7596 dirtied=7192
+ Planning:
+   Buffers: shared hit=230 read=17 dirtied=2
+ Planning Time: 0.317 ms
+ Execution Time: 458.976 ms
+(14 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=14384
+ REL evan_event_tags_pkey=402
+ REL evan_events=49862
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=5740
+ REL evan_events_tags_idx=0
+(6 rows)
+
+ROLLBACK
+== region, 25,000 events/all-kinds | design
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=14384
+ PRE evan_event_tags_pkey=402
+ PRE evan_events=49862
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=5740
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                               QUERY PLAN                                                
+---------------------------------------------------------------------------------------------------------
+ Index Scan using evan_events_pkey on evan_events (actual rows=35000.00 loops=1)
+   Index Cond: ("position" = ANY ((InitPlan array_1).col1))
+   Index Searches: 1913
+   Buffers: shared hit=41141
+   InitPlan array_1
+     ->  Index Only Scan using evan_event_tags_pkey on evan_event_tags t0 (actual rows=35000.00 loops=1)
+           Index Cond: ((tag = $2) AND (kind = ANY ($1)))
+           Heap Fetches: 0
+           Index Searches: 1
+           Buffers: shared hit=402
+ Planning Time: 0.019 ms
+ Execution Time: 43.593 ms
+(12 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=14385
+ REL evan_event_tags_pkey=803
+ REL evan_events=84862
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=11479
+ REL evan_events_tags_idx=0
+(6 rows)
+
+ROLLBACK
+== region, 25,000 events/all-kinds | design
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=14385
+ PRE evan_event_tags_pkey=803
+ PRE evan_events=84862
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=11479
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                               QUERY PLAN                                                
+---------------------------------------------------------------------------------------------------------
+ Index Scan using evan_events_pkey on evan_events (actual rows=35000.00 loops=1)
+   Index Cond: ("position" = ANY ((InitPlan array_1).col1))
+   Index Searches: 1913
+   Buffers: shared hit=41141
+   InitPlan array_1
+     ->  Index Only Scan using evan_event_tags_pkey on evan_event_tags t0 (actual rows=35000.00 loops=1)
+           Index Cond: ((tag = $2) AND (kind = ANY ($1)))
+           Heap Fetches: 0
+           Index Searches: 1
+           Buffers: shared hit=402
+ Planning Time: 0.009 ms
+ Execution Time: 53.363 ms
+(12 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=14386
+ REL evan_event_tags_pkey=1204
+ REL evan_events=119862
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=17218
+ REL evan_events_tags_idx=0
+(6 rows)
+
+ROLLBACK
+Timing is off.
+SET
+SET
+PREPARE
+== each-event/all-kinds | today
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=0
+ PRE evan_events_kind_position_idx=0
+ PRE evan_events_pkey=0
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                          QUERY PLAN                                           
+-----------------------------------------------------------------------------------------------
+ Sort (actual rows=700000.00 loops=1)
+   Sort Key: "position"
+   Sort Method: external merge  Disk: 277384kB
+   Buffers: shared hit=15129 read=38041 dirtied=15136 written=1, temp read=69338 written=69412
+   ->  Bitmap Heap Scan on evan_events (actual rows=700000.00 loops=1)
+         Recheck Cond: (tags @> $2)
+         Filter: (kind = ANY ($1))
+         Heap Blocks: exact=37458
+         Buffers: shared hit=15126 read=38041 dirtied=15136 written=1
+         ->  Bitmap Index Scan on evan_events_tags_idx (actual rows=700000.00 loops=1)
+               Index Cond: (tags @> $2)
+               Index Searches: 1
+               Buffers: shared hit=1 read=574
+ Planning:
+   Buffers: shared hit=207 read=16 dirtied=2
+ Planning Time: 0.305 ms
+ Execution Time: 1761.966 ms
+(17 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=0
+ REL evan_event_tags_pkey=0
+ REL evan_events=52592
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1
+ REL evan_events_tags_idx=576
+(6 rows)
+
+ROLLBACK
+== each-event/all-kinds | today
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=0
+ PRE evan_events_kind_position_idx=0
+ PRE evan_events_pkey=0
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                      QUERY PLAN                                       
+---------------------------------------------------------------------------------------
+ Sort (actual rows=700000.00 loops=1)
+   Sort Key: "position"
+   Sort Method: external merge  Disk: 277384kB
+   Buffers: shared hit=38033, temp read=69338 written=69412
+   ->  Bitmap Heap Scan on evan_events (actual rows=700000.00 loops=1)
+         Recheck Cond: (tags @> $2)
+         Filter: (kind = ANY ($1))
+         Heap Blocks: exact=37458
+         Buffers: shared hit=38033
+         ->  Bitmap Index Scan on evan_events_tags_idx (actual rows=700000.00 loops=1)
+               Index Cond: (tags @> $2)
+               Index Searches: 1
+               Buffers: shared hit=575
+ Planning Time: 0.013 ms
+ Execution Time: 640.674 ms
+(15 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=0
+ REL evan_event_tags_pkey=0
+ REL evan_events=37458
+ REL evan_events_kind_position_idx=0
+ REL evan_events_pkey=0
+ REL evan_events_tags_idx=575
+(6 rows)
+
+ROLLBACK
+== each-event/all-kinds | today
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=37458
+ PRE evan_events_kind_position_idx=0
+ PRE evan_events_pkey=0
+ PRE evan_events_tags_idx=575
+(6 rows)
+
+                                      QUERY PLAN                                       
+---------------------------------------------------------------------------------------
+ Sort (actual rows=700000.00 loops=1)
+   Sort Key: "position"
+   Sort Method: external merge  Disk: 277384kB
+   Buffers: shared hit=38033, temp read=69338 written=69412
+   ->  Bitmap Heap Scan on evan_events (actual rows=700000.00 loops=1)
+         Recheck Cond: (tags @> $2)
+         Filter: (kind = ANY ($1))
+         Heap Blocks: exact=37458
+         Buffers: shared hit=38033
+         ->  Bitmap Index Scan on evan_events_tags_idx (actual rows=700000.00 loops=1)
+               Index Cond: (tags @> $2)
+               Index Searches: 1
+               Buffers: shared hit=575
+ Planning Time: 0.008 ms
+ Execution Time: 598.062 ms
+(15 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=0
+ REL evan_event_tags_pkey=0
+ REL evan_events=74916
+ REL evan_events_kind_position_idx=0
+ REL evan_events_pkey=0
+ REL evan_events_tags_idx=1150
+(6 rows)
+
+ROLLBACK
+Timing is off.
+SET
+SET
+PREPARE
+== each-event/all-kinds | design
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=0
+ PRE evan_events_kind_position_idx=0
+ PRE evan_events_pkey=0
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                                QUERY PLAN                                                
+----------------------------------------------------------------------------------------------------------
+ Index Scan using evan_events_pkey on evan_events (actual rows=700000.00 loops=1)
+   Index Cond: ("position" = ANY ((InitPlan array_1).col1))
+   Index Searches: 1
+   Buffers: shared hit=27296 read=53358 dirtied=22329 written=1
+   InitPlan array_1
+     ->  Index Only Scan using evan_event_tags_pkey on evan_event_tags t0 (actual rows=700000.00 loops=1)
+           Index Cond: ((tag = $2) AND (kind = ANY ($1)))
+           Heap Fetches: 7199
+           Index Searches: 1
+           Buffers: shared hit=7189 read=13976 dirtied=7193
+ Planning:
+   Buffers: shared hit=230 read=17 dirtied=2
+ Planning Time: 0.362 ms
+ Execution Time: 2277.344 ms
+(14 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=14385
+ REL evan_event_tags_pkey=6781
+ REL evan_events=57574
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1916
+ REL evan_events_tags_idx=0
+(6 rows)
+
+ROLLBACK
+== each-event/all-kinds | design
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=0
+ PRE evan_events_kind_position_idx=0
+ PRE evan_events_pkey=0
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                                QUERY PLAN                                                
+----------------------------------------------------------------------------------------------------------
+ Index Scan using evan_events_pkey on evan_events (actual rows=700000.00 loops=1)
+   Index Cond: ("position" = ANY ((InitPlan array_1).col1))
+   Index Searches: 1
+   Buffers: shared hit=51137
+   InitPlan array_1
+     ->  Index Only Scan using evan_event_tags_pkey on evan_event_tags t0 (actual rows=700000.00 loops=1)
+           Index Cond: ((tag = $2) AND (kind = ANY ($1)))
+           Heap Fetches: 8
+           Index Searches: 1
+           Buffers: shared hit=6782
+ Planning Time: 0.007 ms
+ Execution Time: 321.387 ms
+(12 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=2
+ REL evan_event_tags_pkey=6780
+ REL evan_events=42440
+ REL evan_events_kind_position_idx=0
+ REL evan_events_pkey=1915
+ REL evan_events_tags_idx=0
+(6 rows)
+
+ROLLBACK
+== each-event/all-kinds | design
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=2
+ PRE evan_event_tags_pkey=6780
+ PRE evan_events=42440
+ PRE evan_events_kind_position_idx=0
+ PRE evan_events_pkey=1915
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                                QUERY PLAN                                                
+----------------------------------------------------------------------------------------------------------
+ Index Scan using evan_events_pkey on evan_events (actual rows=700000.00 loops=1)
+   Index Cond: ("position" = ANY ((InitPlan array_1).col1))
+   Index Searches: 1
+   Buffers: shared hit=51137
+   InitPlan array_1
+     ->  Index Only Scan using evan_event_tags_pkey on evan_event_tags t0 (actual rows=700000.00 loops=1)
+           Index Cond: ((tag = $2) AND (kind = ANY ($1)))
+           Heap Fetches: 8
+           Index Searches: 1
+           Buffers: shared hit=6782
+ Planning Time: 0.008 ms
+ Execution Time: 333.155 ms
+(12 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=4
+ REL evan_event_tags_pkey=13560
+ REL evan_events=84880
+ REL evan_events_kind_position_idx=0
+ REL evan_events_pkey=3830
+ REL evan_events_tags_idx=0
+(6 rows)
+
+ROLLBACK
+Timing is off.
+SET
+SET
+PREPARE
+== each-event/2-kinds | today
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=0
+ PRE evan_events_kind_position_idx=0
+ PRE evan_events_pkey=0
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                          QUERY PLAN                                           
+-----------------------------------------------------------------------------------------------
+ Sort (actual rows=233333.00 loops=1)
+   Sort Key: "position"
+   Sort Method: external merge  Disk: 91856kB
+   Buffers: shared hit=15129 read=38041 dirtied=15136 written=1, temp read=22956 written=22980
+   ->  Bitmap Heap Scan on evan_events (actual rows=233333.00 loops=1)
+         Recheck Cond: (tags @> $2)
+         Filter: (kind = ANY ($1))
+         Rows Removed by Filter: 466667
+         Heap Blocks: exact=37458
+         Buffers: shared hit=15126 read=38041 dirtied=15136 written=1
+         ->  Bitmap Index Scan on evan_events_tags_idx (actual rows=700000.00 loops=1)
+               Index Cond: (tags @> $2)
+               Index Searches: 1
+               Buffers: shared hit=1 read=574
+ Planning:
+   Buffers: shared hit=207 read=16 dirtied=2
+ Planning Time: 0.435 ms
+ Execution Time: 472.075 ms
+(18 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=0
+ REL evan_event_tags_pkey=0
+ REL evan_events=52592
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1
+ REL evan_events_tags_idx=576
+(6 rows)
+
+ROLLBACK
+== each-event/2-kinds | today
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=52592
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=1
+ PRE evan_events_tags_idx=576
+(6 rows)
+
+                                      QUERY PLAN                                       
+---------------------------------------------------------------------------------------
+ Sort (actual rows=233333.00 loops=1)
+   Sort Key: "position"
+   Sort Method: external merge  Disk: 91856kB
+   Buffers: shared hit=38033, temp read=22956 written=22980
+   ->  Bitmap Heap Scan on evan_events (actual rows=233333.00 loops=1)
+         Recheck Cond: (tags @> $2)
+         Filter: (kind = ANY ($1))
+         Rows Removed by Filter: 466667
+         Heap Blocks: exact=37458
+         Buffers: shared hit=38033
+         ->  Bitmap Index Scan on evan_events_tags_idx (actual rows=700000.00 loops=1)
+               Index Cond: (tags @> $2)
+               Index Searches: 1
+               Buffers: shared hit=575
+ Planning Time: 0.006 ms
+ Execution Time: 240.192 ms
+(16 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=0
+ REL evan_event_tags_pkey=0
+ REL evan_events=90050
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1
+ REL evan_events_tags_idx=1151
+(6 rows)
+
+ROLLBACK
+== each-event/2-kinds | today
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=90050
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=1
+ PRE evan_events_tags_idx=1151
+(6 rows)
+
+                                      QUERY PLAN                                       
+---------------------------------------------------------------------------------------
+ Sort (actual rows=233333.00 loops=1)
+   Sort Key: "position"
+   Sort Method: external merge  Disk: 91856kB
+   Buffers: shared hit=38033, temp read=22956 written=22980
+   ->  Bitmap Heap Scan on evan_events (actual rows=233333.00 loops=1)
+         Recheck Cond: (tags @> $2)
+         Filter: (kind = ANY ($1))
+         Rows Removed by Filter: 466667
+         Heap Blocks: exact=37458
+         Buffers: shared hit=38033
+         ->  Bitmap Index Scan on evan_events_tags_idx (actual rows=700000.00 loops=1)
+               Index Cond: (tags @> $2)
+               Index Searches: 1
+               Buffers: shared hit=575
+ Planning Time: 0.007 ms
+ Execution Time: 236.953 ms
+(16 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=0
+ REL evan_event_tags_pkey=0
+ REL evan_events=127508
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1
+ REL evan_events_tags_idx=1726
+(6 rows)
+
+ROLLBACK
+Timing is off.
+SET
+SET
+PREPARE
+== each-event/2-kinds | design
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=0
+ PRE evan_event_tags_pkey=0
+ PRE evan_events=0
+ PRE evan_events_kind_position_idx=0
+ PRE evan_events_pkey=0
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                                QUERY PLAN                                                
+----------------------------------------------------------------------------------------------------------
+ Index Scan using evan_events_pkey on evan_events (actual rows=233333.00 loops=1)
+   Index Cond: ("position" = ANY ((InitPlan array_1).col1))
+   Index Searches: 1
+   Buffers: shared hit=23976 read=48645 dirtied=22328 written=1
+   InitPlan array_1
+     ->  Index Only Scan using evan_event_tags_pkey on evan_event_tags t0 (actual rows=233333.00 loops=1)
+           Index Cond: ((tag = $2) AND (kind = ANY ($1)))
+           Heap Fetches: 7193
+           Index Searches: 1
+           Buffers: shared hit=7189 read=9264 dirtied=7193
+ Planning:
+   Buffers: shared hit=230 read=17 dirtied=2
+ Planning Time: 0.387 ms
+ Execution Time: 581.603 ms
+(14 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=14385
+ REL evan_event_tags_pkey=2069
+ REL evan_events=54253
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=1916
+ REL evan_events_tags_idx=0
+(6 rows)
+
+ROLLBACK
+== each-event/2-kinds | design
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=14385
+ PRE evan_event_tags_pkey=2069
+ PRE evan_events=54253
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=1916
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                                QUERY PLAN                                                
+----------------------------------------------------------------------------------------------------------
+ Index Scan using evan_events_pkey on evan_events (actual rows=233333.00 loops=1)
+   Index Cond: ("position" = ANY ((InitPlan array_1).col1))
+   Index Searches: 1
+   Buffers: shared hit=43104
+   InitPlan array_1
+     ->  Index Only Scan using evan_event_tags_pkey on evan_event_tags t0 (actual rows=233333.00 loops=1)
+           Index Cond: ((tag = $2) AND (kind = ANY ($1)))
+           Heap Fetches: 2
+           Index Searches: 1
+           Buffers: shared hit=2070
+ Planning Time: 0.007 ms
+ Execution Time: 127.258 ms
+(12 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=14387
+ REL evan_event_tags_pkey=4137
+ REL evan_events=93372
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=3831
+ REL evan_events_tags_idx=0
+(6 rows)
+
+ROLLBACK
+== each-event/2-kinds | design
+BEGIN
+              ?column?               
+-------------------------------------
+ PRE evan_event_tags=14387
+ PRE evan_event_tags_pkey=4137
+ PRE evan_events=93372
+ PRE evan_events_kind_position_idx=1
+ PRE evan_events_pkey=3831
+ PRE evan_events_tags_idx=0
+(6 rows)
+
+                                                QUERY PLAN                                                
+----------------------------------------------------------------------------------------------------------
+ Index Scan using evan_events_pkey on evan_events (actual rows=233333.00 loops=1)
+   Index Cond: ("position" = ANY ((InitPlan array_1).col1))
+   Index Searches: 1
+   Buffers: shared hit=43104
+   InitPlan array_1
+     ->  Index Only Scan using evan_event_tags_pkey on evan_event_tags t0 (actual rows=233333.00 loops=1)
+           Index Cond: ((tag = $2) AND (kind = ANY ($1)))
+           Heap Fetches: 2
+           Index Searches: 1
+           Buffers: shared hit=2070
+ Planning Time: 0.025 ms
+ Execution Time: 127.945 ms
+(12 rows)
+
+              ?column?               
+-------------------------------------
+ REL evan_event_tags=14389
+ REL evan_event_tags_pkey=6205
+ REL evan_events=132491
+ REL evan_events_kind_position_idx=1
+ REL evan_events_pkey=5746
+ REL evan_events_tags_idx=0
+(6 rows)
+
+ROLLBACK

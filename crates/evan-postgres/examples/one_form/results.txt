@@ -1,0 +1,208 @@
+#### st1
+ evan_event_tags |        0 |             0 |        -1
+ evan_events     |        0 |             0 |        -1
+one-account | today               38.84 ms  pages 4407/4354/4354         rows=     50 hf=0/0/0                                       [ev=100 ev_kind=4255 ev_pk=1 gin=51]  Sort BmpHeap:ev BitmapAnd BmpIdx:gin BmpIdx:ev_kind
+one-account | design               0.23 ms  pages 353/253/253            rows=     50 hf=0/0/0                                       [tg=100 tg_pk=4 ev=100 ev_kind=1 ev_pk=151]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+each-event/rare-kind | today      22.59 ms  pages 128/124/124            rows=      2 hf=0/0/0                                       [ev=2 ev_kind=4 ev_pk=1 gin=121]  Sort BmpHeap:ev BitmapAnd BmpIdx:gin BmpIdx:ev_kind
+each-event/rare-kind | design      0.02 ms  pages 10/8/8                 rows=      2 hf=0/0/0                                       [tg=2 tg_pk=4 ev=2 ev_kind=1 ev_pk=4]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+region/rare-kind | today           3.61 ms  pages 67/63/63               rows=      1 hf=0/0/0                                       [ev=2 ev_kind=4 ev_pk=1 gin=60]  Sort BmpHeap:ev BitmapAnd BmpIdx:gin BmpIdx:ev_kind
+region/rare-kind | design          0.03 ms  pages 10/8/8                 rows=      1 hf=0/0/0                                       [tg=2 tg_pk=4 ev=2 ev_kind=1 ev_pk=4]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+region/2-kinds | today            39.08 ms  pages 18206/9869/9869        rows=   8334 hf=0/0/0                                       [ev=16668 ev_kind=1477 ev_pk=1 gin=60]  Sort BmpHeap:ev BitmapAnd BmpIdx:gin BmpIdx:ev_kind
+region/2-kinds | design           49.06 ms  pages 37530/20862/20862      rows=   8334 hf=0/0/0                                       [tg=16668 tg_pk=94 ev=16668 ev_kind=1 ev_pk=4102]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+rare-1tag + rare-1tag | today     38.15 ms  pages 8711/8658/8658         rows=    100 hf=0/0/0                                       [ev=100 ev_kind=8509 ev_pk=1 gin=102]  Sort BmpHeap:ev BitmapOr BitmapAnd BmpIdx:gin BmpIdx:ev_kind
+rare-1tag + rare-1tag | design     0.21 ms  pages 564/457/457            rows=    100 hf=0/0/0                                       [tg=154 tg_pk=8 ev=100 ev_kind=1 ev_pk=301]  Sort BmpHeap:tg BmpIdx:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk
+rare-1tag + rare-2tags | today    64.07 ms  pages 8729/8676/8676         rows=    100 hf=0/0/0                                       [ev=100 ev_kind=8509 ev_pk=1 gin=120]  Sort BmpHeap:ev BitmapOr BitmapAnd BmpIdx:gin BmpIdx:ev_kind
+rare-1tag + rare-2tags | design    31.17 ms  pages 4678/4575/4575         rows=    100 hf=0/0/0                                       [tg=100 tg_pk=4 ev=100 ev_kind=4255 ev_pk=151 gin=69]  Sort BmpHeap:tg BmpIdx:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BitmapAnd BmpIdx:gin BmpIdx:ev_kind
+frequent-1tag + rare-2tags | today   232.99 ms  pages 55921/30918/30918      rows= 166700 hf=0/0/0                temp r=15422 w=15438   [ev=50000 ev_kind=5731 ev_pk=1 gin=190]  Sort BmpHeap:ev BitmapOr BitmapAnd BmpIdx:gin BmpIdx:ev_kind
+frequent-1tag + rare-2tags | design   243.65 ms  pages 79908/43537/43537      rows= 166700 hf=0/0/0                temp r=15422 w=15438   [tg=22737 tg_pk=1478 ev=50000 ev_kind=4255 ev_pk=1370 gin=69]  Sort BmpHeap:tg BmpIdx:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BitmapAnd BmpIdx:gin BmpIdx:ev_kind
+rare-1tag + frequent-2tags | today    46.57 ms  pages 22711/14340/14340      rows=   8368 hf=0/0/0                                       [ev=16736 ev_kind=5731 ev_pk=1 gin=244]  Sort BmpHeap:ev BitmapOr BitmapAnd BmpIdx:gin BmpIdx:ev_kind
+rare-1tag + frequent-2tags | design    21.60 ms  pages 18660/10239/10239      rows=   8368 hf=0/0/0                                       [tg=100 tg_pk=4 ev=16736 ev_kind=1477 ev_pk=151 gin=193]  Sort BmpHeap:tg BmpIdx:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BitmapAnd BmpIdx:gin BmpIdx:ev_kind
+no-tags + rare-1tag | today       93.17 ms  pages 4966/4912/4912         rows=     52 hf=0/0/0                                       [ev=102 ev_kind=4258 ev_pk=1 gin=606]  Sort BmpHeap:ev BitmapOr BitmapAnd BmpIdx:gin BmpIdx:ev_kind
+no-tags + rare-1tag | one         25.29 ms  pages 4412/4358/4358         rows=     52 hf=0/0/0                                       [ev=102 ev_kind=4258 ev_pk=1 gin=51]  Sort BmpHeap:ev BitmapOr BmpIdx:ev_kind BitmapAnd BmpIdx:gin
+no-tags + rare-1tag | design       0.25 ms  pages 361/257/257            rows=     52 hf=0/0/0                                       [tg=100 tg_pk=4 ev=102 ev_kind=4 ev_pk=151]  Sort BmpHeap:tg BmpIdx:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_kind BmpIdx:ev_pk
+no-tags + rare-1tag + rare-2tags | today    91.30 ms  pages 9288/9234/9234         rows=    102 hf=0/0/0                                       [ev=102 ev_kind=8512 ev_pk=1 gin=675]  Sort BmpHeap:ev BitmapOr BitmapAnd BmpIdx:gin BmpIdx:ev_kind
+no-tags + rare-1tag + rare-2tags | one    51.27 ms  pages 8734/8680/8680         rows=    102 hf=0/0/0                                       [ev=102 ev_kind=8512 ev_pk=1 gin=120]  Sort BmpHeap:ev BitmapOr BmpIdx:ev_kind BitmapAnd BmpIdx:gin
+no-tags + rare-1tag + rare-2tags | design    28.00 ms  pages 4683/4579/4579         rows=    102 hf=0/0/0                                       [tg=100 tg_pk=4 ev=102 ev_kind=4258 ev_pk=151 gin=69]  Sort BmpHeap:tg BmpIdx:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_kind BmpIdx:ev_pk BitmapAnd BmpIdx:gin
+
+#### st2
+ evan_event_tags |    11369 |             0 |   1.5e+06
+ evan_events     |    25000 |             0 |    500000
+one-account | today                0.36 ms  pages 153/100/100            rows=     50 hf=0/0/0                                       [ev=100 ev_kind=1 ev_pk=1 gin=51]  Sort BmpHeap:ev BmpIdx:gin
+one-account | design               0.16 ms  pages 353/253/253            rows=     50 hf=0/0/0                                       [tg=100 tg_pk=4 ev=100 ev_kind=1 ev_pk=151]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+each-event/rare-kind | today     150.12 ms  pages 50123/25120/25120      rows=      2 hf=0/0/0                                       [ev=50000 ev_kind=1 ev_pk=1 gin=121]  Sort BmpHeap:ev BmpIdx:gin
+each-event/rare-kind | design      0.06 ms  pages 10/8/8                 rows=      2 hf=0/0/0                                       [tg=2 tg_pk=4 ev=2 ev_kind=1 ev_pk=4]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+region/rare-kind | today          60.70 ms  pages 50062/25059/25059      rows=      1 hf=0/0/0                                       [ev=50000 ev_kind=1 ev_pk=1 gin=60]  Sort BmpHeap:ev BmpIdx:gin
+region/rare-kind | design          0.08 ms  pages 10/8/8                 rows=      1 hf=0/0/0                                       [tg=2 tg_pk=4 ev=2 ev_kind=1 ev_pk=4]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+region/2-kinds | today            74.36 ms  pages 50062/25059/25059      rows=   8334 hf=0/0/0                                       [ev=50000 ev_kind=1 ev_pk=1 gin=60]  Sort BmpHeap:ev BmpIdx:gin
+region/2-kinds | design           51.60 ms  pages 37530/20862/20862      rows=   8334 hf=0/0/0                                       [tg=16668 tg_pk=94 ev=16668 ev_kind=1 ev_pk=4102]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+rare-1tag + rare-1tag | today      0.76 ms  pages 203/150/150            rows=    100 hf=0/0/0                                       [ev=100 ev_kind=1 ev_pk=1 gin=102]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+rare-1tag + rare-1tag | design     0.29 ms  pages 564/457/457            rows=    100 hf=0/0/0                                       [tg=154 tg_pk=8 ev=100 ev_kind=1 ev_pk=301]  Sort BmpHeap:tg BmpIdx:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk
+rare-1tag + rare-2tags | today     1.14 ms  pages 221/168/168            rows=    100 hf=0/0/0                                       [ev=100 ev_kind=1 ev_pk=1 gin=120]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+rare-1tag + rare-2tags | design     0.72 ms  pages 424/321/321            rows=    100 hf=0/0/0                                       [tg=100 tg_pk=4 ev=100 ev_kind=1 ev_pk=151 gin=69]  Sort BmpHeap:tg BmpIdx:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BmpIdx:gin
+frequent-1tag + rare-2tags | today   379.17 ms  pages 50191/25188/25188      rows= 166700 hf=0/0/0                temp r=15422 w=15438   [ev=50000 ev_kind=1 ev_pk=1 gin=190]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+frequent-1tag + rare-2tags | design 29957.32 ms  pages 75654/39283/39283      rows= 166700 hf=0/0/0                temp r=15422 w=15438   [tg=22737 tg_pk=1478 ev=50000 ev_kind=1 ev_pk=1370 gin=69]  Sort BmpHeap:tg BmpIdx:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BmpIdx:gin
+rare-1tag + frequent-2tags | today    40.47 ms  pages 50245/25242/25242      rows=   8368 hf=0/0/0                                       [ev=50000 ev_kind=1 ev_pk=1 gin=244]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+rare-1tag + frequent-2tags | design    27.11 ms  pages 50448/25395/25395      rows=   8368 hf=0/0/0                                       [tg=100 tg_pk=4 ev=50000 ev_kind=1 ev_pk=151 gin=193]  Sort BmpHeap:tg BmpIdx:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BmpIdx:gin
+no-tags + rare-1tag | today      190.46 ms  pages 50607/25604/25604      rows=     52 hf=0/0/0                                       [ev=50000 ev_kind=1 ev_pk=1 gin=606]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+no-tags + rare-1tag | one        165.73 ms  pages 51369/26369/26369      rows=     52 hf=0/0/0                                       [ev=50000 ev_kind=1 ev_pk=1370 gin=1]  Index:ev_pk
+no-tags + rare-1tag | design     166.51 ms  pages 51472/26422/26422      rows=     52 hf=0/0/0                                       [tg=100 tg_pk=4 ev=50000 ev_kind=1 ev_pk=1370]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+no-tags + rare-1tag + rare-2tags | today   277.95 ms  pages 50675/25672/25672      rows=    102 hf=0/0/0                                       [ev=50000 ev_kind=1 ev_pk=1 gin=675]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+no-tags + rare-1tag + rare-2tags | one   235.41 ms  pages 51369/26369/26369      rows=    102 hf=0/0/0                                       [ev=50000 ev_kind=1 ev_pk=1370 gin=2]  Index:ev_pk
+no-tags + rare-1tag + rare-2tags | design   236.87 ms  pages 51472/26422/26422      rows=    102 hf=0/0/0                                       [tg=100 tg_pk=4 ev=50000 ev_kind=1 ev_pk=1370 gin=1]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+
+#### st3
+ evan_event_tags |    11369 |         11369 |   1.5e+06
+ evan_events     |    25000 |         25000 |    500000
+one-account | today                0.04 ms  pages 56/53/53               rows=     50 hf=0/0/0                                       [ev=50 ev_kind=1 ev_pk=1 gin=4]  Sort BmpHeap:ev BmpIdx:gin
+one-account | design               0.07 ms  pages 204/204/204            rows=     50 hf=0/0/0                                       [tg=1 tg_pk=4 ev=50 ev_kind=1 ev_pk=151]  Index:ev_pk IdxOnly:tg_pk
+each-event/rare-kind | today      81.92 ms  pages 25077/25074/25074      rows=      2 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=75]  Sort BmpHeap:ev BmpIdx:gin
+each-event/rare-kind | design      0.01 ms  pages 8/8/8                  rows=      2 hf=0/0/0                                       [tg=1 tg_pk=4 ev=1 ev_kind=1 ev_pk=4]  Index:ev_pk IdxOnly:tg_pk
+region/rare-kind | today          17.84 ms  pages 25015/25012/25012      rows=      1 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=13]  Sort BmpHeap:ev BmpIdx:gin
+region/rare-kind | design          0.02 ms  pages 8/8/8                  rows=      1 hf=0/0/0                                       [tg=1 tg_pk=4 ev=1 ev_kind=1 ev_pk=4]  Index:ev_pk IdxOnly:tg_pk
+region/2-kinds | today            19.58 ms  pages 25015/25012/25012      rows=   8334 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=13]  Sort BmpHeap:ev BmpIdx:gin
+region/2-kinds | design            9.54 ms  pages 12529/12529/12529      rows=   8334 hf=0/0/0                                       [tg=1 tg_pk=94 ev=8334 ev_kind=1 ev_pk=4102]  Index:ev_pk IdxOnly:tg_pk
+rare-1tag + rare-1tag | today      0.09 ms  pages 59/56/56               rows=    100 hf=0/0/0                                       [ev=50 ev_kind=1 ev_pk=1 gin=8]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+rare-1tag + rare-1tag | design     0.15 ms  pages 362/359/359            rows=    100 hf=0/0/0                                       [tg=2 tg_pk=8 ev=50 ev_kind=1 ev_pk=301]  Sort IdxOnly:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk
+rare-1tag + rare-2tags | today     0.15 ms  pages 77/74/74               rows=    100 hf=0/0/0                                       [ev=50 ev_kind=1 ev_pk=1 gin=26]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+rare-1tag + rare-2tags | design     0.27 ms  pages 228/225/225            rows=    100 hf=0/0/0                                       [tg=1 tg_pk=4 ev=50 ev_kind=1 ev_pk=151 gin=22]  Sort IdxOnly:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BmpIdx:gin
+frequent-1tag + rare-2tags | today   238.34 ms  pages 25098/25095/25095      rows= 166700 hf=0/0/0                temp r=15422 w=15438   [ev=25000 ev_kind=1 ev_pk=1 gin=97]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+frequent-1tag + rare-2tags | design 29724.68 ms  pages 27871/27868/27868      rows= 166700 hf=0/0/0                temp r=15422 w=15438   [tg=1 tg_pk=1478 ev=25000 ev_kind=1 ev_pk=1370 gin=22]  Sort IdxOnly:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BmpIdx:gin
+rare-1tag + frequent-2tags | today    38.92 ms  pages 25153/25150/25150      rows=   8368 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=152]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+rare-1tag + frequent-2tags | design    83.65 ms  pages 25304/25301/25301      rows=   8368 hf=0/0/0                                       [tg=1 tg_pk=4 ev=25000 ev_kind=1 ev_pk=151 gin=148]  Sort IdxOnly:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BmpIdx:gin
+no-tags + rare-1tag | today      223.48 ms  pages 25514/25511/25511      rows=     52 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=513]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+no-tags + rare-1tag | one        224.16 ms  pages 26369/26369/26369      rows=     52 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1370 gin=1]  Index:ev_pk
+no-tags + rare-1tag | design     225.94 ms  pages 26373/26373/26373      rows=     52 hf=0/0/0                                       [tg=1 tg_pk=4 ev=25000 ev_kind=1 ev_pk=1370]  Index:ev_pk IdxOnly:tg_pk
+no-tags + rare-1tag + rare-2tags | today   287.94 ms  pages 25535/25532/25532      rows=    102 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=535]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+no-tags + rare-1tag + rare-2tags | one   241.89 ms  pages 26369/26369/26369      rows=    102 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1370 gin=2]  Index:ev_pk
+no-tags + rare-1tag + rare-2tags | design   234.50 ms  pages 26373/26373/26373      rows=    102 hf=0/0/0                                       [tg=1 tg_pk=4 ev=25000 ev_kind=1 ev_pk=1370 gin=1]  Index:ev_pk IdxOnly:tg_pk
+
+#### st4
+ evan_event_tags |    11369 |         11369 |   1.5e+06
+ evan_events     |    25000 |         25000 |    500000
+one-account | today                3.41 ms  pages 426/402/402            rows=     70 hf=0/0/0                                       [ev=91 ev_kind=1 ev_pk=1 gin=333]  Sort BmpHeap:ev BmpIdx:gin
+one-account | design               0.18 ms  pages 348/284/284            rows=     70 hf=21/0/0                                      [tg=44 tg_pk=4 ev=91 ev_kind=1 ev_pk=211]  Index:ev_pk IdxOnly:tg_pk
+each-event/rare-kind | today     204.65 ms  pages 45430/35426/35426      rows=      2 hf=0/0/0                                       [ev=45001 ev_kind=1 ev_pk=1 gin=427]  Sort BmpHeap:ev BmpIdx:gin
+each-event/rare-kind | design      0.02 ms  pages 8/8/8                  rows=      2 hf=0/0/0                                       [tg=1 tg_pk=4 ev=1 ev_kind=1 ev_pk=4]  Index:ev_pk IdxOnly:tg_pk
+region/rare-kind | today         108.42 ms  pages 45348/35344/35344      rows=      1 hf=0/0/0                                       [ev=45001 ev_kind=1 ev_pk=1 gin=345]  Sort BmpHeap:ev BmpIdx:gin
+region/rare-kind | design          0.02 ms  pages 8/8/8                  rows=      1 hf=0/0/0                                       [tg=1 tg_pk=4 ev=1 ev_kind=1 ev_pk=4]  Index:ev_pk IdxOnly:tg_pk
+region/2-kinds | today           133.83 ms  pages 45348/35344/35344      rows=  11667 hf=0/0/0                temp r=541 w=542       [ev=45001 ev_kind=1 ev_pk=1 gin=345]  Sort BmpHeap:ev BmpIdx:gin
+region/2-kinds | design           27.43 ms  pages 27551/17536/17536      rows=  11667 hf=3340/0/0                                    [tg=6682 tg_pk=130 ev=15001 ev_kind=1 ev_pk=5740]  Index:ev_pk IdxOnly:tg_pk
+rare-1tag + rare-1tag | today      5.22 ms  pages 758/734/734            rows=    140 hf=0/0/0                                       [ev=91 ev_kind=1 ev_pk=1 gin=666]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+rare-1tag + rare-1tag | design     0.24 ms  pages 566/499/499            rows=    140 hf=21/0/0                                      [tg=45 tg_pk=8 ev=91 ev_kind=1 ev_pk=421]  Sort IdxOnly:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk
+rare-1tag + rare-2tags | today     8.16 ms  pages 783/759/759            rows=    140 hf=0/0/0                                       [ev=91 ev_kind=1 ev_pk=1 gin=691]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+rare-1tag + rare-2tags | design     4.43 ms  pages 708/641/641            rows=    140 hf=21/0/0                                      [tg=44 tg_pk=4 ev=91 ev_kind=1 ev_pk=211 gin=358]  Sort IdxOnly:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BmpIdx:gin
+frequent-1tag + rare-2tags | today   497.18 ms  pages 45787/35783/35783      rows= 233379 hf=0/0/0                temp r=21591 w=21614   [ev=45001 ev_kind=1 ev_pk=1 gin=785]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+frequent-1tag + rare-2tags | design 59789.27 ms  pages 57814/39341/39341      rows= 233379 hf=4240/6/6             temp r=21591 w=21614   [tg=8471 tg_pk=2068 ev=45001 ev_kind=1 ev_pk=1916 gin=358]  Sort IdxOnly:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BmpIdx:gin
+rare-1tag + frequent-2tags | today    77.94 ms  pages 45862/35858/35858      rows=  11714 hf=0/0/0                temp r=543 w=544       [ev=45001 ev_kind=1 ev_pk=1 gin=860]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+rare-1tag + frequent-2tags | design    49.25 ms  pages 45787/35740/35740      rows=  11714 hf=21/0/0               temp r=543 w=544       [tg=44 tg_pk=4 ev=45001 ev_kind=1 ev_pk=211 gin=527]  Sort IdxOnly:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BmpIdx:gin
+no-tags + rare-1tag | today      267.65 ms  pages 46506/36502/36502      rows=     72 hf=0/0/0                                       [ev=45001 ev_kind=1 ev_pk=1 gin=1504]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+no-tags + rare-1tag | one        224.55 ms  pages 46916/36915/36915      rows=     72 hf=0/0/0                                       [ev=45001 ev_kind=1 ev_pk=1916 gin=1]  Index:ev_pk
+no-tags + rare-1tag | design     275.51 ms  pages 46963/36919/36919      rows=     72 hf=21/0/0                                      [tg=44 tg_pk=4 ev=45001 ev_kind=1 ev_pk=1916]  Index:ev_pk IdxOnly:tg_pk
+no-tags + rare-1tag + rare-2tags | today   380.31 ms  pages 46863/36859/36859      rows=    142 hf=0/0/0                                       [ev=45001 ev_kind=1 ev_pk=1 gin=1862]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+no-tags + rare-1tag + rare-2tags | one   327.07 ms  pages 46916/36915/36915      rows=    142 hf=0/0/0                                       [ev=45001 ev_kind=1 ev_pk=1916 gin=2]  Index:ev_pk
+no-tags + rare-1tag + rare-2tags | design   345.19 ms  pages 46963/36919/36919      rows=    142 hf=21/0/0                                      [tg=44 tg_pk=4 ev=45001 ev_kind=1 ev_pk=1916 gin=1]  Index:ev_pk IdxOnly:tg_pk
+
+#### st5
+ evan_event_tags |    15594 |         11359 |   2.1e+06
+ evan_events     |    35000 |         25000 |    700000
+one-account | today                2.70 ms  pages 426/402/402            rows=     70 hf=0/0/0                                       [ev=91 ev_kind=1 ev_pk=1 gin=333]  Sort BmpHeap:ev BmpIdx:gin
+one-account | design               0.10 ms  pages 348/284/284            rows=     70 hf=21/0/0                                      [tg=44 tg_pk=4 ev=91 ev_kind=1 ev_pk=211]  Index:ev_pk IdxOnly:tg_pk
+each-event/rare-kind | today     142.12 ms  pages 45430/35426/35426      rows=      2 hf=0/0/0                                       [ev=45001 ev_kind=1 ev_pk=1 gin=427]  Sort BmpHeap:ev BmpIdx:gin
+each-event/rare-kind | design      0.02 ms  pages 8/8/8                  rows=      2 hf=0/0/0                                       [tg=1 tg_pk=4 ev=1 ev_kind=1 ev_pk=4]  Index:ev_pk IdxOnly:tg_pk
+region/rare-kind | today          33.87 ms  pages 45348/35344/35344      rows=      1 hf=0/0/0                                       [ev=45001 ev_kind=1 ev_pk=1 gin=345]  Sort BmpHeap:ev BmpIdx:gin
+region/rare-kind | design          0.01 ms  pages 8/8/8                  rows=      1 hf=0/0/0                                       [tg=1 tg_pk=4 ev=1 ev_kind=1 ev_pk=4]  Index:ev_pk IdxOnly:tg_pk
+region/2-kinds | today            64.79 ms  pages 45348/35344/35344      rows=  11667 hf=0/0/0                temp r=541 w=542       [ev=45001 ev_kind=1 ev_pk=1 gin=345]  Sort BmpHeap:ev BmpIdx:gin
+region/2-kinds | design           17.51 ms  pages 27551/17536/17536      rows=  11667 hf=3340/0/0                                    [tg=6682 tg_pk=130 ev=15001 ev_kind=1 ev_pk=5740]  Index:ev_pk IdxOnly:tg_pk
+rare-1tag + rare-1tag | today      4.45 ms  pages 758/734/734            rows=    140 hf=0/0/0                                       [ev=91 ev_kind=1 ev_pk=1 gin=666]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+rare-1tag + rare-1tag | design     0.36 ms  pages 566/499/499            rows=    140 hf=21/0/0                                      [tg=45 tg_pk=8 ev=91 ev_kind=1 ev_pk=421]  Sort IdxOnly:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk
+rare-1tag + rare-2tags | today     7.23 ms  pages 783/759/759            rows=    140 hf=0/0/0                                       [ev=91 ev_kind=1 ev_pk=1 gin=691]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+rare-1tag + rare-2tags | design     4.13 ms  pages 708/641/641            rows=    140 hf=21/0/0                                      [tg=44 tg_pk=4 ev=91 ev_kind=1 ev_pk=211 gin=358]  Sort IdxOnly:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BmpIdx:gin
+frequent-1tag + rare-2tags | today   360.82 ms  pages 45787/35783/35783      rows= 233379 hf=0/0/0                temp r=21591 w=21614   [ev=45001 ev_kind=1 ev_pk=1 gin=785]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+frequent-1tag + rare-2tags | design 59160.15 ms  pages 57814/39341/39341      rows= 233379 hf=4240/6/6             temp r=21591 w=21614   [tg=8471 tg_pk=2068 ev=45001 ev_kind=1 ev_pk=1916 gin=358]  Sort IdxOnly:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BmpIdx:gin
+rare-1tag + frequent-2tags | today    69.90 ms  pages 45862/35858/35858      rows=  11714 hf=0/0/0                temp r=543 w=544       [ev=45001 ev_kind=1 ev_pk=1 gin=860]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+rare-1tag + frequent-2tags | design   153.58 ms  pages 45787/35740/35740      rows=  11714 hf=21/0/0               temp r=543 w=544       [tg=44 tg_pk=4 ev=45001 ev_kind=1 ev_pk=211 gin=527]  Sort IdxOnly:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BmpIdx:gin
+no-tags + rare-1tag | today      335.00 ms  pages 46506/36502/36502      rows=     72 hf=0/0/0                                       [ev=45001 ev_kind=1 ev_pk=1 gin=1504]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+no-tags + rare-1tag | one        228.01 ms  pages 46916/36915/36915      rows=     72 hf=0/0/0                                       [ev=45001 ev_kind=1 ev_pk=1916 gin=1]  Index:ev_pk
+no-tags + rare-1tag | design     248.57 ms  pages 46963/36919/36919      rows=     72 hf=21/0/0                                      [tg=44 tg_pk=4 ev=45001 ev_kind=1 ev_pk=1916]  Index:ev_pk IdxOnly:tg_pk
+no-tags + rare-1tag + rare-2tags | today   379.26 ms  pages 46863/36859/36859      rows=    142 hf=0/0/0                                       [ev=45001 ev_kind=1 ev_pk=1 gin=1862]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+no-tags + rare-1tag + rare-2tags | one   310.64 ms  pages 46916/36915/36915      rows=    142 hf=0/0/0                                       [ev=45001 ev_kind=1 ev_pk=1916 gin=2]  Index:ev_pk
+no-tags + rare-1tag + rare-2tags | design   336.57 ms  pages 46963/36919/36919      rows=    142 hf=21/0/0                                      [tg=44 tg_pk=4 ev=45001 ev_kind=1 ev_pk=1916 gin=1]  Index:ev_pk IdxOnly:tg_pk
+
+#### mg1
+ evan_event_tags |        0 |             0 |        -1
+ evan_events     |    25000 |         25000 |    500000
+one-account | today                0.08 ms  pages 56/53/53               rows=     50 hf=0/0/0                                       [ev=50 ev_kind=1 ev_pk=1 gin=4]  Sort BmpHeap:ev BmpIdx:gin
+one-account | design               0.26 ms  pages 303/253/253            rows=     50 hf=0/0/0                                       [tg=100 tg_pk=4 ev=50 ev_kind=1 ev_pk=151]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+each-event/rare-kind | today     106.63 ms  pages 25077/25074/25074      rows=      2 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=75]  Sort BmpHeap:ev BmpIdx:gin
+each-event/rare-kind | design      0.03 ms  pages 9/8/8                  rows=      2 hf=0/0/0                                       [tg=2 tg_pk=4 ev=1 ev_kind=1 ev_pk=4]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+region/rare-kind | today          21.19 ms  pages 25015/25012/25012      rows=      1 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=13]  Sort BmpHeap:ev BmpIdx:gin
+region/rare-kind | design          0.02 ms  pages 9/8/8                  rows=      1 hf=0/0/0                                       [tg=2 tg_pk=4 ev=1 ev_kind=1 ev_pk=4]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+region/2-kinds | today            23.61 ms  pages 25015/25012/25012      rows=   8334 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=13]  Sort BmpHeap:ev BmpIdx:gin
+region/2-kinds | design           16.54 ms  pages 29196/20862/20862      rows=   8334 hf=0/0/0                                       [tg=16668 tg_pk=94 ev=8334 ev_kind=1 ev_pk=4102]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+rare-1tag + rare-1tag | today      0.12 ms  pages 59/56/56               rows=    100 hf=0/0/0                                       [ev=50 ev_kind=1 ev_pk=1 gin=8]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+rare-1tag + rare-1tag | design     0.23 ms  pages 513/457/457            rows=    100 hf=0/0/0                                       [tg=153 tg_pk=8 ev=50 ev_kind=1 ev_pk=301]  Sort BmpHeap:tg BmpIdx:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk
+rare-1tag + rare-2tags | today     0.15 ms  pages 77/74/74               rows=    100 hf=0/0/0                                       [ev=50 ev_kind=1 ev_pk=1 gin=26]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+rare-1tag + rare-2tags | design     0.24 ms  pages 327/274/274            rows=    100 hf=0/0/0                                       [tg=100 tg_pk=4 ev=50 ev_kind=1 ev_pk=151 gin=22]  Sort BmpHeap:tg BmpIdx:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BmpIdx:gin
+frequent-1tag + rare-2tags | today   228.85 ms  pages 25098/25095/25095      rows= 166700 hf=0/0/0                temp r=15422 w=15438   [ev=25000 ev_kind=1 ev_pk=1 gin=97]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+frequent-1tag + rare-2tags | design 31790.06 ms  pages 50607/39236/39236      rows= 166700 hf=0/0/0                temp r=15422 w=15438   [tg=22737 tg_pk=1478 ev=25000 ev_kind=1 ev_pk=1370 gin=22]  Sort BmpHeap:tg BmpIdx:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BmpIdx:gin
+rare-1tag + frequent-2tags | today    28.96 ms  pages 25153/25150/25150      rows=   8368 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=152]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+rare-1tag + frequent-2tags | design    31.03 ms  pages 25403/25350/25350      rows=   8368 hf=0/0/0                                       [tg=100 tg_pk=4 ev=25000 ev_kind=1 ev_pk=151 gin=148]  Sort BmpHeap:tg BmpIdx:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BmpIdx:gin
+no-tags + rare-1tag | today      186.58 ms  pages 25514/25511/25511      rows=     52 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=513]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+no-tags + rare-1tag | one        163.95 ms  pages 26369/26369/26369      rows=     52 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1370 gin=1]  Index:ev_pk
+no-tags + rare-1tag | design     159.55 ms  pages 26472/26422/26422      rows=     52 hf=0/0/0                                       [tg=100 tg_pk=4 ev=25000 ev_kind=1 ev_pk=1370]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+no-tags + rare-1tag + rare-2tags | today   271.48 ms  pages 25535/25532/25532      rows=    102 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=535]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+no-tags + rare-1tag + rare-2tags | one   271.86 ms  pages 26369/26369/26369      rows=    102 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1370 gin=2]  Index:ev_pk
+no-tags + rare-1tag + rare-2tags | design   235.54 ms  pages 26472/26422/26422      rows=    102 hf=0/0/0                                       [tg=100 tg_pk=4 ev=25000 ev_kind=1 ev_pk=1370 gin=1]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+
+#### mg2
+ evan_event_tags |    11369 |             0 |   1.5e+06
+ evan_events     |    25000 |         25000 |    500000
+one-account | today                0.04 ms  pages 56/53/53               rows=     50 hf=0/0/0                                       [ev=50 ev_kind=1 ev_pk=1 gin=4]  Sort BmpHeap:ev BmpIdx:gin
+one-account | design               0.21 ms  pages 303/253/253            rows=     50 hf=0/0/0                                       [tg=100 tg_pk=4 ev=50 ev_kind=1 ev_pk=151]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+each-event/rare-kind | today      80.00 ms  pages 25077/25074/25074      rows=      2 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=75]  Sort BmpHeap:ev BmpIdx:gin
+each-event/rare-kind | design      0.03 ms  pages 9/8/8                  rows=      2 hf=0/0/0                                       [tg=2 tg_pk=4 ev=1 ev_kind=1 ev_pk=4]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+region/rare-kind | today          20.31 ms  pages 25015/25012/25012      rows=      1 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=13]  Sort BmpHeap:ev BmpIdx:gin
+region/rare-kind | design          0.03 ms  pages 9/8/8                  rows=      1 hf=0/0/0                                       [tg=2 tg_pk=4 ev=1 ev_kind=1 ev_pk=4]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+region/2-kinds | today            73.46 ms  pages 25015/25012/25012      rows=   8334 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=13]  Sort BmpHeap:ev BmpIdx:gin
+region/2-kinds | design           55.28 ms  pages 29196/20862/20862      rows=   8334 hf=0/0/0                                       [tg=16668 tg_pk=94 ev=8334 ev_kind=1 ev_pk=4102]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+rare-1tag + rare-1tag | today      0.14 ms  pages 59/56/56               rows=    100 hf=0/0/0                                       [ev=50 ev_kind=1 ev_pk=1 gin=8]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+rare-1tag + rare-1tag | design     0.25 ms  pages 513/457/457            rows=    100 hf=0/0/0                                       [tg=153 tg_pk=8 ev=50 ev_kind=1 ev_pk=301]  Sort BmpHeap:tg BmpIdx:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk
+rare-1tag + rare-2tags | today     0.19 ms  pages 77/74/74               rows=    100 hf=0/0/0                                       [ev=50 ev_kind=1 ev_pk=1 gin=26]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+rare-1tag + rare-2tags | design     0.34 ms  pages 327/274/274            rows=    100 hf=0/0/0                                       [tg=100 tg_pk=4 ev=50 ev_kind=1 ev_pk=151 gin=22]  Sort BmpHeap:tg BmpIdx:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BmpIdx:gin
+frequent-1tag + rare-2tags | today   231.45 ms  pages 25098/25095/25095      rows= 166700 hf=0/0/0                temp r=15422 w=15438   [ev=25000 ev_kind=1 ev_pk=1 gin=97]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+frequent-1tag + rare-2tags | design 29138.57 ms  pages 50607/39236/39236      rows= 166700 hf=0/0/0                temp r=15422 w=15438   [tg=22737 tg_pk=1478 ev=25000 ev_kind=1 ev_pk=1370 gin=22]  Sort BmpHeap:tg BmpIdx:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BmpIdx:gin
+rare-1tag + frequent-2tags | today    34.51 ms  pages 25153/25150/25150      rows=   8368 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=152]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+rare-1tag + frequent-2tags | design    29.55 ms  pages 25403/25350/25350      rows=   8368 hf=0/0/0                                       [tg=100 tg_pk=4 ev=25000 ev_kind=1 ev_pk=151 gin=148]  Sort BmpHeap:tg BmpIdx:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BmpIdx:gin
+no-tags + rare-1tag | today      185.57 ms  pages 25514/25511/25511      rows=     52 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=513]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+no-tags + rare-1tag | one        167.72 ms  pages 26369/26369/26369      rows=     52 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1370 gin=1]  Index:ev_pk
+no-tags + rare-1tag | design     159.99 ms  pages 26472/26422/26422      rows=     52 hf=0/0/0                                       [tg=100 tg_pk=4 ev=25000 ev_kind=1 ev_pk=1370]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+no-tags + rare-1tag + rare-2tags | today   382.44 ms  pages 25535/25532/25532      rows=    102 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=535]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+no-tags + rare-1tag + rare-2tags | one   233.08 ms  pages 26369/26369/26369      rows=    102 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1370 gin=2]  Index:ev_pk
+no-tags + rare-1tag + rare-2tags | design   234.70 ms  pages 26472/26422/26422      rows=    102 hf=0/0/0                                       [tg=100 tg_pk=4 ev=25000 ev_kind=1 ev_pk=1370 gin=1]  Index:ev_pk BmpHeap:tg BmpIdx:tg_pk
+
+#### mg3
+ evan_event_tags |    11369 |         11369 |   1.5e+06
+ evan_events     |    25000 |         25000 |    500000
+one-account | today                0.04 ms  pages 56/53/53               rows=     50 hf=0/0/0                                       [ev=50 ev_kind=1 ev_pk=1 gin=4]  Sort BmpHeap:ev BmpIdx:gin
+one-account | design               0.11 ms  pages 204/204/204            rows=     50 hf=0/0/0                                       [tg=1 tg_pk=4 ev=50 ev_kind=1 ev_pk=151]  Index:ev_pk IdxOnly:tg_pk
+each-event/rare-kind | today      81.18 ms  pages 25077/25074/25074      rows=      2 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=75]  Sort BmpHeap:ev BmpIdx:gin
+each-event/rare-kind | design      0.02 ms  pages 8/8/8                  rows=      2 hf=0/0/0                                       [tg=1 tg_pk=4 ev=1 ev_kind=1 ev_pk=4]  Index:ev_pk IdxOnly:tg_pk
+region/rare-kind | today          19.25 ms  pages 25015/25012/25012      rows=      1 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=13]  Sort BmpHeap:ev BmpIdx:gin
+region/rare-kind | design          0.01 ms  pages 8/8/8                  rows=      1 hf=0/0/0                                       [tg=1 tg_pk=4 ev=1 ev_kind=1 ev_pk=4]  Index:ev_pk IdxOnly:tg_pk
+region/2-kinds | today            20.06 ms  pages 25015/25012/25012      rows=   8334 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=13]  Sort BmpHeap:ev BmpIdx:gin
+region/2-kinds | design           11.09 ms  pages 12529/12529/12529      rows=   8334 hf=0/0/0                                       [tg=1 tg_pk=94 ev=8334 ev_kind=1 ev_pk=4102]  Index:ev_pk IdxOnly:tg_pk
+rare-1tag + rare-1tag | today      0.09 ms  pages 59/56/56               rows=    100 hf=0/0/0                                       [ev=50 ev_kind=1 ev_pk=1 gin=8]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+rare-1tag + rare-1tag | design     0.74 ms  pages 362/359/359            rows=    100 hf=0/0/0                                       [tg=2 tg_pk=8 ev=50 ev_kind=1 ev_pk=301]  Sort IdxOnly:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk
+rare-1tag + rare-2tags | today     0.19 ms  pages 77/74/74               rows=    100 hf=0/0/0                                       [ev=50 ev_kind=1 ev_pk=1 gin=26]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+rare-1tag + rare-2tags | design     0.26 ms  pages 228/225/225            rows=    100 hf=0/0/0                                       [tg=1 tg_pk=4 ev=50 ev_kind=1 ev_pk=151 gin=22]  Sort IdxOnly:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BmpIdx:gin
+frequent-1tag + rare-2tags | today   231.48 ms  pages 25098/25095/25095      rows= 166700 hf=0/0/0                temp r=15422 w=15438   [ev=25000 ev_kind=1 ev_pk=1 gin=97]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+frequent-1tag + rare-2tags | design 29498.72 ms  pages 27871/27868/27868      rows= 166700 hf=0/0/0                temp r=15422 w=15438   [tg=1 tg_pk=1478 ev=25000 ev_kind=1 ev_pk=1370 gin=22]  Sort IdxOnly:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BmpIdx:gin
+rare-1tag + frequent-2tags | today    33.93 ms  pages 25153/25150/25150      rows=   8368 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=152]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+rare-1tag + frequent-2tags | design    32.04 ms  pages 25304/25301/25301      rows=   8368 hf=0/0/0                                       [tg=1 tg_pk=4 ev=25000 ev_kind=1 ev_pk=151 gin=148]  Sort IdxOnly:tg_pk BmpHeap:ev BitmapOr BmpIdx:ev_pk BmpIdx:gin
+no-tags + rare-1tag | today      225.28 ms  pages 25514/25511/25511      rows=     52 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=513]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+no-tags + rare-1tag | one        156.12 ms  pages 26369/26369/26369      rows=     52 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1370 gin=1]  Index:ev_pk
+no-tags + rare-1tag | design     175.75 ms  pages 26373/26373/26373      rows=     52 hf=0/0/0                                       [tg=1 tg_pk=4 ev=25000 ev_kind=1 ev_pk=1370]  Index:ev_pk IdxOnly:tg_pk
+no-tags + rare-1tag + rare-2tags | today   270.25 ms  pages 25535/25532/25532      rows=    102 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1 gin=535]  Sort BmpHeap:ev BitmapOr BmpIdx:gin
+no-tags + rare-1tag + rare-2tags | one   243.02 ms  pages 26369/26369/26369      rows=    102 hf=0/0/0                                       [ev=25000 ev_kind=1 ev_pk=1370 gin=2]  Index:ev_pk
+no-tags + rare-1tag + rare-2tags | design   217.41 ms  pages 26373/26373/26373      rows=    102 hf=0/0/0                                       [tg=1 tg_pk=4 ev=25000 ev_kind=1 ev_pk=1370 gin=1]  Index:ev_pk IdxOnly:tg_pk
+
