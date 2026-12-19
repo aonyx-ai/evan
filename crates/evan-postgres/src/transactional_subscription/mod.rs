@@ -200,14 +200,14 @@ impl TransactionalSubscription {
     ///
     /// # Cost
     ///
-    /// If no item of the query has tags, the function looks for the next event
-    /// of each kind of the query in the index on the kind and the position.
-    /// Thus PostgreSQL does not have to read each event between the place and
-    /// the next event that the query selects. The cost of a call increases
-    /// with the number of kinds of the query.
+    /// If no item of the query has tags, the function uses the index on the
+    /// kind and the position. In this index, it looks for the next event of
+    /// each kind of the query. Thus PostgreSQL does not have to read each
+    /// event between the place and the next event that the query selects. The
+    /// cost of a call increases with the number of kinds of the query.
     ///
     /// If an item of the query has tags, the function can read each event
-    /// after the place until it finds an event that the query selects. If no
+    /// after the place. It stops at an event that the query selects. If no
     /// such event follows, a call can read the log to its end, and each later
     /// call does the same.
     ///
@@ -490,11 +490,11 @@ mod tests {
     /// the kind `account.opened`
     ///
     /// The statistics then tell the planner that each tenth event has this
-    /// kind. Thus the planner expects such an event soon after each position,
-    /// and it reads the events in the order of the log when a statement lets
-    /// it. With a smaller share of the kind, the planner can find a cheap
-    /// plan for a statement that reads the whole log in a larger log. The
-    /// events after position 1,000 fill more than 100 pages.
+    /// kind. Thus the planner expects such an event soon after each position.
+    /// It then reads the events in the order of the log when a statement lets
+    /// it. With a smaller share of the kind, the planner can select a cheap
+    /// plan here for a statement that walks a larger log. The events after
+    /// position 1,000 fill more than 100 pages.
     ///
     /// The table gets no automatic vacuum, so each run of a test measures the
     /// same state of the table.
@@ -540,7 +540,7 @@ mod tests {
     /// expects a lower cost for some plans. A lookup that walks the log in a
     /// table without a vacuum can thus get a different plan after a vacuum.
     /// PostgreSQL starts the automatic vacuum at a time that a test does not
-    /// control, so a test of the plan stops it before it fills the table.
+    /// control. Thus a test of the plan stops it before it fills the table.
     async fn stop_automatic_vacuum(pool: &PgPool) {
         sqlx::query("ALTER TABLE evan_events SET (autovacuum_enabled = false)")
             .execute(pool)

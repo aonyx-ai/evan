@@ -8,9 +8,9 @@
 //!
 //! The read of a transactional subscription needs only the first event that
 //! the query selects after a position. Thus it has a condition of its own.
-//! For a query in which no item has tags, this condition does not make
-//! PostgreSQL read the log to its end if no such event follows. An item with
-//! tags keeps the comparison of the other statements.
+//! If no item of the query has tags, PostgreSQL does not read the log to its
+//! end with this condition. An item with tags keeps the comparison of the
+//! other statements.
 
 use evan::{Kind, Query, QueryItem, Tag};
 use sqlx::{Postgres, QueryBuilder};
@@ -95,9 +95,11 @@ fn push_selected_by_item(statement: &mut QueryBuilder<Postgres>, item: &QueryIte
 /// asks for the order of the kind and the position. Only the index on the
 /// kind and the position gives this order. In each measured state of the
 /// table, PostgreSQL then read that index from its root to one leaf for each
-/// kind, also with statistics that were out of date. With a plain comparison
-/// of the kind and the order of the position, PostgreSQL read the primary key
-/// to the end of the log in some of these states.
+/// kind. Some of these states had statistics that were out of date.
+///
+/// A lookup with a plain comparison of the kind and the order of the position
+/// is not sufficient. In some of these states, PostgreSQL read the primary
+/// key to the end of the log for it.
 ///
 /// A kind without a later event gives `NULL` in place of a position. No
 /// position is equal to `NULL`, so the comparison selects no row if no kind
