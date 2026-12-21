@@ -10,7 +10,7 @@
 [tools]
 # Mise builds a tool of the cargo backend from source, unless cargo-binstall is
 # available. With cargo-binstall, it downloads a prebuilt binary instead.
-cargo-binstall = "1.30.0"
+cargo-binstall = "1.31.0"
 
 # Prettier runs on node, and mise puts no node on the path for a tool of its
 # npm backend, so the pin below is what lets the format actions start prettier.
