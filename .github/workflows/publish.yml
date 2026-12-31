@@ -47,7 +47,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         with:
-          version: 2026.12.22
+          version: 2026.12.23
           install_args: jq rust
           cache: false
 
